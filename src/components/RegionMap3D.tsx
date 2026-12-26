@@ -1134,6 +1134,16 @@ export function RegionMap3D({
         </button>
       </div>
 
+      {/* Escudo de Nogales, Veracruz — top-right corner over map */}
+      <div className="map-emblem-wrap" aria-hidden="true">
+        <img
+          src="/escudo-nogales.svg"
+          alt="Escudo de Nogales, Veracruz"
+          className="map-emblem-img"
+          draggable={false}
+        />
+      </div>
+
       {/* Compact legend when viewing thematic zones or CONEVAL choropleth */}
       {layerMode !== 'boundaries' && (
         <div className={`gm-legend ${panelOpen ? 'is-shifted' : ''}`}>
