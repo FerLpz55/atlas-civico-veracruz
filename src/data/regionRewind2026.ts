@@ -83,15 +83,15 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     institution: 'Secretaría de Economía',
     documentTitle: 'Perfiles Municipales y Zona Metropolitana de Orizaba',
     year: '2025–2026',
-    url: 'https://www.economia.gob.mx/datamexico/es/profile/geo/orizaba-30118',
+    url: 'https://www.economia.gob.mx/datamexico/es/profile/geo/orizaba',
   },
   coneval_orfis: {
     id: 'coneval_orfis',
     shortName: 'CONEVAL / ORFIS',
     institution: 'CONEVAL · Órgano de Fiscalización Superior del Estado de Veracruz',
-    documentTitle: 'Fichas Municipales de Pobreza Multidimensional y Rezago Social',
+    documentTitle: 'Medición de Pobreza Multidimensional a Nivel Municipal',
     year: '2020–2026',
-    url: 'https://www.orfis.gob.mx/',
+    url: 'https://www.coneval.org.mx/Medicion/Paginas/Pobreza-municipio-2010-2020.aspx',
   },
   sefiplan_congreso: {
     id: 'sefiplan_congreso',
@@ -107,7 +107,7 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     institution: 'Secretaría de Infraestructura y Obras Públicas de Veracruz',
     documentTitle: 'Licitaciones y Proyectos Ejecutivos de Infraestructura Vial Altas Montañas',
     year: '2026',
-    url: 'https://www.veracruz.gob.mx/obraspublicas/',
+    url: 'https://www.veracruz.gob.mx/infraestructura/',
   },
   sectur_pueblos: {
     id: 'sectur_pueblos',
@@ -147,7 +147,7 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     institution: 'Organización Editorial Mexicana · El Sol de Orizaba',
     documentTitle: 'Cobertura documental de informes municipales, obras hídricas y turismo 2026',
     year: '2026',
-    url: 'https://www.elsoldeorizaba.com.mx/',
+    url: 'https://oem.com.mx/elsoldeorizaba/',
   },
   prensa_alcalor: {
     id: 'prensa_alcalor',
