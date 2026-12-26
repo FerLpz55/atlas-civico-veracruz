@@ -37,7 +37,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     title: 'Elige un municipio',
     description:
-      'Toca cualquiera de los seis municipios directamente sobre el mapa o selecciónalo en la lista del lado izquierdo.',
+      'Toca cualquiera de los seis municipios directamente sobre el mapa o selecciónalo en la lista de municipios.',
     items: [
       {
         icon: MapPin,
