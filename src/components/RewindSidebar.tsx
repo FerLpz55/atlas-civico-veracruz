@@ -89,7 +89,7 @@ const REGIONAL_TABS: Array<{ id: RegionalTab; label: string }> = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'eventos', label: 'Eventos' },
   { id: 'vialidad', label: 'Vialidad' },
-  { id: 'comparativa', label: 'Comparativa' },
+  { id: 'comparativa', label: 'Cifras' },
   { id: 'lugares', label: 'Lugares' },
   { id: 'fuentes', label: 'Fuentes' },
 ];
@@ -396,6 +396,13 @@ export function RewindSidebar({
     setShowAllOrfis(false);
   }, [selectedMunicipality?.id, orfisFilter]);
 
+  // Reset scroll to top whenever the user changes municipality or tab
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [selectedMunicipality?.id, regionalTab, municipalTab]);
+
   const heroTargetId = selectedMunicipality?.id ?? 'orizaba';
   const photo = getPhoto(heroTargetId);
   const handleShare = useCallback(async () => {
@@ -649,16 +656,13 @@ export function RewindSidebar({
               }}
             />
 
-            {(query || selectedMunicipality) && (
+            {query && (
               <button
                 type="button"
                 className="gm-search-icon-btn"
-                onClick={() => {
-                  setQuery('');
-                  if (selectedMunicipality) onResetRegion();
-                }}
-                aria-label="Limpiar selección"
-                title="Limpiar"
+                onClick={() => setQuery('')}
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
               >
                 <Icon name="close" size={19} />
               </button>
@@ -788,12 +792,18 @@ export function RewindSidebar({
             </div>
             <p className="gm-place-sub">
               {selectedMunicipality
-                ? `Veracruz · ${intFmt.format(selectedMunicipality.altitudeM)} metros sobre el nivel del mar`
+                ? `Veracruz · ${intFmt.format(selectedMunicipality.altitudeM)} m s.n.m.`
                 : CORRIDOR_SUMMARY.subtitle}
             </p>
             {(() => {
               const wx = weatherByMuni[selectedMunicipality?.id ?? 'orizaba'];
-              if (!wx) return null;
+              if (!wx) {
+                return (
+                  <p className="gm-weather-line gm-weather-placeholder" aria-hidden="true">
+                    &nbsp;
+                  </p>
+                );
+              }
               const wxIconName = wx.isFogRisk
                 ? 'foggy'
                 : wx.isRainRisk
@@ -1405,8 +1415,8 @@ export function RewindSidebar({
                               </span>
                             </span>
                             <span className="gm-place-item-sub">
-                              Presupuesto 2026: ${decFmt.format(m.budget2026Mxn)}M MXN ·{' '}
-                              {intFmt.format(m.altitudeM)} m
+                              Presupuesto 2026: ${decFmt.format(m.budget2026Mxn)} M MXN ·{' '}
+                              {intFmt.format(m.altitudeM)} m s.n.m.
                             </span>
                           </span>
                         </button>
@@ -1486,21 +1496,18 @@ export function RewindSidebar({
                 <div className="gm-section">
                   <h2 className="gm-section-title">Clima y visibilidad actual (Open-Meteo)</h2>
                   <div className="gm-facts">
-                    {(['ciudad-mendoza', 'nogales', 'orizaba', 'ixtaczoquitlan'] as const).map(
-                      (id) => {
-                        const muni = MUNICIPALITIES.find((m) => m.id === id);
-                        const wx = weatherByMuni[id];
-                        if (!muni || !wx) return null;
-                        return (
-                          <div key={id} className="gm-fact-row">
-                            <span>{muni.name}</span>
-                            <strong className="tabular-nums">
-                              {wx.temperatureC}°C · {wx.label} · {wx.rainProbPct}% lluvia
-                            </strong>
-                          </div>
-                        );
-                      }
-                    )}
+                    {MUNICIPALITIES.map((muni) => {
+                      const wx = weatherByMuni[muni.id];
+                      if (!wx) return null;
+                      return (
+                        <div key={muni.id} className="gm-fact-row">
+                          <strong className="gm-climate-muni">{muni.name}</strong>
+                          <span className="gm-climate-val tabular-nums">
+                            {wx.temperatureC}°C · {wx.label} · {wx.rainProbPct}% lluvia
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                   {Object.values(weatherByMuni).some((w) => w.isFogRisk || w.isRainRisk) ? (
                     <p className="gm-weather-alert">
