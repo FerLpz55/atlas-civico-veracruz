@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:photos": "node scripts/fetch-orfis-photos.mjs"
   },
   "dependencies": {
     "@turf/turf": "^7.5.1",

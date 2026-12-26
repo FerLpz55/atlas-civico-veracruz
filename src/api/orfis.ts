@@ -108,6 +108,19 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   return cache.get(path) as Promise<T>;
 }
 
+let staticPhotosPromise: Promise<Record<string, OrfisObraPhoto[]>> | null = null;
+function loadStaticPhotosSnapshot(): Promise<Record<string, OrfisObraPhoto[]>> {
+  if (!staticPhotosPromise) {
+    staticPhotosPromise = fetch('/data/orfis-photos.json')
+      .then((r) => {
+        const ct = r.headers.get('content-type') ?? '';
+        return r.ok && ct.includes('application/json') ? r.json() : {};
+      })
+      .catch(() => ({}));
+  }
+  return staticPhotosPromise;
+}
+
 export const orfis = {
   ejercicios: () => get<OrfisEjercicio[]>('EjercicioFiscal/Lista'),
   entes: (tipo = 1) => get<OrfisEnte[]>(`Municipios/ObtenerMunicipios?t=${tipo}`),
@@ -123,11 +136,19 @@ export const orfis = {
     const key = `detail:${obraId}`;
     if (!cache.has(key)) {
       const p = fetch(`/api/orfis-obra?id=${obraId}`)
-        .then((r) => {
+        .then(async (r) => {
           const ct = r.headers.get('content-type') ?? '';
-          return r.ok && ct.includes('application/json') ? r.json() : { photos: [] };
+          if (r.ok && ct.includes('application/json')) {
+            return (await r.json()) as OrfisObraDetail;
+          }
+          // Static hosting fallback (AWS Amplify Gen 3): read pre-indexed ORFIS photo URLs
+          const snapshot = await loadStaticPhotosSnapshot();
+          return { photos: snapshot[String(obraId)] ?? [] };
         })
-        .catch(() => ({ photos: [] }));
+        .catch(async () => {
+          const snapshot = await loadStaticPhotosSnapshot();
+          return { photos: snapshot[String(obraId)] ?? [] };
+        });
       cache.set(key, p);
     }
     return cache.get(key) as Promise<OrfisObraDetail>;
