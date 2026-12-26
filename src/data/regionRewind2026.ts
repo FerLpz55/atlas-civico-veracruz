@@ -167,8 +167,8 @@ export const REGION_BOUNDS = {
   minZoom: 10.4,
   maxZoom: 17.8,
   maxBounds: [
-    [-97.31, 18.71],
-    [-96.91, 18.99],
+    [-97.38, 18.67],
+    [-96.84, 19.04],
   ] as [[number, number], [number, number]],
 };
 

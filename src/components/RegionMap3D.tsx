@@ -154,14 +154,31 @@ export function RegionMap3D({
   onSelectObraRef.current = onSelectOrfisObra;
 
   const getMapPadding = (open: boolean) => {
-    const isDesktop = typeof window !== 'undefined' && window.innerWidth > 780;
+    if (typeof window === 'undefined') {
+      return { left: 420, top: 72, right: 64, bottom: 72 };
+    }
+    const isDesktop = window.innerWidth > 860;
+    if (isDesktop) {
+      return {
+        left: open ? 436 : 56,
+        top: 72,
+        right: 68,
+        bottom: 76,
+      };
+    }
+    // Mobile bottom sheet occupies ~60dvh + 60px bottom nav when open
     return {
-      left: open && isDesktop ? 476 : 56,
-      top: 72,
-      right: 68,
-      bottom: 84,
+      left: 24,
+      top: 108,
+      right: 24,
+      bottom: open ? Math.round(window.innerHeight * 0.62) : 96,
     };
   };
+
+  const smoothEaseOut = (t: number) => 1 - Math.pow(1 - t, 3);
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -315,9 +332,17 @@ export function RegionMap3D({
       pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
       bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
       maxPitch: 68,
+      dragPan: {
+        linearity: 0.28,
+        maxSpeed: 1800,
+        deceleration: 2200,
+      },
       dragRotate: true,
       pitchWithRotate: true,
       touchPitch: true,
+      touchZoomRotate: true,
+      doubleClickZoom: true,
+      keyboard: true,
       attributionControl: false,
       fadeDuration: 150,
       maxTileCacheSize: 90,
@@ -749,6 +774,11 @@ export function RegionMap3D({
       };
 
       const handleMuniClick = (e: maplibregl.MapLayerMouseEvent) => {
+        const orfisHits = map.getLayer('orfis-obras-points')
+          ? map.queryRenderedFeatures(e.point, { layers: ['orfis-obras-points'] })
+          : [];
+        if (orfisHits.length > 0) return;
+
         if (map.getLayoutProperty('zones-fill', 'visibility') !== 'none') {
           const zHits = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] });
           if (zHits.length > 0) return;
@@ -980,23 +1010,28 @@ export function RegionMap3D({
     }
   }, [is3D]);
 
-  // Precision Turf fitBounds framing on region / municipality / zone selection in BOTH 2D & 3D
+  // Precision Google Maps–style flight & Turf fitBounds framing on region / municipality / zone / point selection
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current || !focusRequest) return;
 
     const pad = getMapPadding(panelOpen);
-    const targetPitch = is3D ? (focusRequest.type === 'zone' ? 50 : 46) : 0;
+    const reduced = prefersReducedMotion();
+    const targetPitch = is3D ? (focusRequest.type === 'zone' ? 46 : focusRequest.type === 'point' ? 32 : 42) : 0;
     const targetBearing = is3D ? -10 : 0;
 
     if (focusRequest.type === 'point' && focusRequest.coords) {
       map.flyTo({
         center: focusRequest.coords,
-        zoom: 13.8,
+        zoom: 14.0,
         padding: pad,
-        pitch: is3D ? 34 : 0,
+        pitch: targetPitch,
         bearing: targetBearing,
-        duration: 850,
+        curve: 1.35,
+        speed: 1.15,
+        easing: smoothEaseOut,
+        duration: reduced ? 0 : 950,
+        essential: true,
       });
       return;
     }
@@ -1006,15 +1041,17 @@ export function RegionMap3D({
       if (bb) {
         map.fitBounds(bb, {
           padding: {
-            left: pad.left + 40,
-            top: 90,
-            right: 90,
-            bottom: 90,
+            left: pad.left + 24,
+            top: pad.top + 12,
+            right: pad.right + 24,
+            bottom: pad.bottom + 12,
           },
-          maxZoom: 15.6,
+          maxZoom: 15.2,
           pitch: targetPitch,
           bearing: targetBearing,
-          duration: 900,
+          easing: smoothEaseOut,
+          duration: reduced ? 0 : 950,
+          essential: true,
         });
         return;
       }
@@ -1025,10 +1062,12 @@ export function RegionMap3D({
       if (bb) {
         map.fitBounds(bb, {
           padding: pad,
-          maxZoom: 14.2,
+          maxZoom: 13.8,
           pitch: targetPitch,
           bearing: targetBearing,
-          duration: 900,
+          easing: smoothEaseOut,
+          duration: reduced ? 0 : 950,
+          essential: true,
         });
         return;
       }
@@ -1038,7 +1077,9 @@ export function RegionMap3D({
       padding: pad,
       pitch: targetPitch,
       bearing: targetBearing,
-      duration: 850,
+      easing: smoothEaseOut,
+      duration: reduced ? 0 : 900,
+      essential: true,
     });
   }, [focusRequest, is3D, panelOpen, carto]);
 
