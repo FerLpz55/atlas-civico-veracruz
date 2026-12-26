@@ -9,12 +9,12 @@ import {
   type OrfisResumen,
 } from '../api/orfis';
 
+const ORFIS_EJERCICIO_2026: OrfisEjercicio = { Id: 14, Ds: '2026' };
+
 export function useOrfisData(
   municipalityId: string | null,
   selectedObraId: number | null
 ) {
-  const [ejercicios, setEjercicios] = useState<OrfisEjercicio[]>([]);
-  const [selectedEjercicioId, setSelectedEjercicioId] = useState<number>(14); // 2026
   const [resumen, setResumen] = useState<OrfisResumen | null>(null);
   const [pgiTechos, setPgiTechos] = useState<OrfisPgiTecho[]>([]);
   const [loading, setLoading] = useState(false);
@@ -22,25 +22,6 @@ export function useOrfisData(
 
   const [obraPhotos, setObraPhotos] = useState<OrfisObraPhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    orfis
-      .ejercicios()
-      .then((list) => {
-        if (cancelled) return;
-        setEjercicios(list);
-        if (list.length > 0 && !list.some((e) => e.Id === selectedEjercicioId)) {
-          setSelectedEjercicioId(list[0].Id);
-        }
-      })
-      .catch(() => {
-        // Silent fallback
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedEjercicioId]);
 
   useEffect(() => {
     if (!municipalityId) {
@@ -57,19 +38,13 @@ export function useOrfisData(
     setLoading(true);
     setError(null);
 
-    const ejObj =
-      ejercicios.find((e) => e.Id === selectedEjercicioId) ?? {
-        Id: selectedEjercicioId,
-        Ds: selectedEjercicioId === 14 ? '2026' : String(selectedEjercicioId),
-      };
-
     Promise.all([
-      orfis.obras(enteId, selectedEjercicioId),
-      orfis.pgiTechos(enteId, selectedEjercicioId).catch(() => [] as OrfisPgiTecho[]),
+      orfis.obras(enteId, ORFIS_EJERCICIO_2026.Id),
+      orfis.pgiTechos(enteId, ORFIS_EJERCICIO_2026.Id).catch(() => [] as OrfisPgiTecho[]),
     ])
       .then(([obras, techos]) => {
         if (cancelled) return;
-        setResumen(resumir(ejObj, obras));
+        setResumen(resumir(ORFIS_EJERCICIO_2026, obras));
         setPgiTechos(techos);
       })
       .catch((err: unknown) => {
@@ -85,7 +60,7 @@ export function useOrfisData(
     return () => {
       cancelled = true;
     };
-  }, [municipalityId, selectedEjercicioId, ejercicios]);
+  }, [municipalityId]);
 
   useEffect(() => {
     if (!selectedObraId) {
@@ -112,9 +87,6 @@ export function useOrfisData(
   }, [selectedObraId]);
 
   return {
-    ejercicios,
-    selectedEjercicioId,
-    setSelectedEjercicioId,
     resumen,
     pgiTechos,
     loading,

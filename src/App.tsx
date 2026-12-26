@@ -224,8 +224,6 @@ export function App() {
         selectedMunicipality={selectedMunicipality}
         selectedZone={selectedZone}
         selectedOrfisObra={selectedOrfisObra}
-        orfisEjercicios={orfisState.ejercicios}
-        orfisEjercicioId={orfisState.selectedEjercicioId}
         orfisResumen={orfisState.resumen}
         orfisPgiTechos={orfisState.pgiTechos}
         orfisObraPhotos={orfisState.obraPhotos}
@@ -239,7 +237,6 @@ export function App() {
         onHoverMunicipality={setHoveredMunicipalityId}
         onChangeRegionalTab={setRegionalTab}
         onChangeMunicipalTab={setMunicipalTab}
-        onChangeOrfisEjercicio={orfisState.setSelectedEjercicioId}
         onSelectMunicipality={handleSelectMunicipality}
         onSelectZone={handleSelectZone}
         onSelectEvent={handleSelectEvent}

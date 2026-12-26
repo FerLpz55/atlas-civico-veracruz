@@ -21,7 +21,6 @@ import {
 import {
   ORFIS_OBRA_URL,
   obraLngLat,
-  type OrfisEjercicio,
   type OrfisObra,
   type OrfisObraPhoto,
   type OrfisPgiTecho,
@@ -54,8 +53,6 @@ interface GoogleMapsPanelProps {
   selectedMunicipality: MunicipalityRecord | null;
   selectedZone: MappedZone | null;
   selectedOrfisObra: OrfisObra | null;
-  orfisEjercicios: OrfisEjercicio[];
-  orfisEjercicioId: number;
   orfisResumen: OrfisResumen | null;
   orfisPgiTechos: OrfisPgiTecho[];
   orfisObraPhotos: OrfisObraPhoto[];
@@ -69,7 +66,6 @@ interface GoogleMapsPanelProps {
   onHoverMunicipality: (id: string | null) => void;
   onChangeRegionalTab: (tab: RegionalTab) => void;
   onChangeMunicipalTab: (tab: MunicipalTab) => void;
-  onChangeOrfisEjercicio: (id: number) => void;
   onSelectMunicipality: (muni: MunicipalityRecord) => void;
   onSelectZone: (zone: MappedZone) => void;
   onSelectEvent?: (event: SocialEvent2026) => void;
@@ -288,8 +284,6 @@ export function RewindSidebar({
   selectedMunicipality,
   selectedZone,
   selectedOrfisObra,
-  orfisEjercicios,
-  orfisEjercicioId,
   orfisResumen,
   orfisPgiTechos,
   orfisObraPhotos,
@@ -303,7 +297,6 @@ export function RewindSidebar({
   onHoverMunicipality,
   onChangeRegionalTab,
   onChangeMunicipalTab,
-  onChangeOrfisEjercicio,
   onSelectMunicipality,
   onSelectZone,
   onSelectEvent,
@@ -817,25 +810,9 @@ export function RewindSidebar({
                     <h2 className="gm-section-title" style={{ margin: 0 }}>
                       Obras y gastos reportados (ORFIS)
                     </h2>
-                    <select
-                      aria-label="Ejercicio fiscal ORFIS"
-                      className="orfis-year-select"
-                      value={orfisEjercicioId}
-                      onChange={(e) => onChangeOrfisEjercicio(Number(e.target.value))}
-                    >
-                      {(orfisEjercicios.length > 0
-                        ? orfisEjercicios
-                        : [
-                            { Id: 14, Ds: '2026' },
-                            { Id: 13, Ds: '2025' },
-                            { Id: 12, Ds: '2024' },
-                          ]
-                      ).map((ej) => (
-                        <option key={ej.Id} value={ej.Id}>
-                          {ej.Ds}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="gm-note tabular-nums" style={{ margin: 0, fontWeight: 500 }}>
+                      2026
+                    </span>
                   </div>
 
                   {orfisLoading && (
