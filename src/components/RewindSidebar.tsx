@@ -23,6 +23,7 @@ import {
   type SocialEvent2026,
 } from '../data/regionRewind2026';
 import type { PlacePhoto } from '../hooks/usePlacePhotos';
+import type { OrfisMuniCount } from '../hooks/useOrfisData';
 import type { MunicipalityWeather } from '../hooks/useWeatherData';
 
 export type RegionalTab = 'resumen' | 'eventos' | 'vialidad' | 'comparativa' | 'lugares' | 'fuentes';
@@ -38,6 +39,7 @@ interface GoogleMapsPanelProps {
   selectedZone: MappedZone | null;
   selectedOrfisObra: OrfisObra | null;
   orfisResumen: OrfisResumen | null;
+  orfisCountsByMuni: Record<string, OrfisMuniCount>;
   orfisPgiTechos: OrfisPgiTecho[];
   orfisObraPhotos: OrfisObraPhoto[];
   orfisPhotosLoading: boolean;
@@ -271,6 +273,7 @@ export function RewindSidebar({
   selectedZone,
   selectedOrfisObra,
   orfisResumen,
+  orfisCountsByMuni,
   orfisPgiTechos,
   orfisObraPhotos,
   orfisPhotosLoading,
@@ -1221,6 +1224,60 @@ export function RewindSidebar({
                     </a>
                   </div>
                 </div>
+
+                {Object.keys(orfisCountsByMuni).length > 0 && (
+                  <div className="gm-section">
+                    <h2 className="gm-section-title">
+                      Obras totales por municipio (ORFIS 2026)
+                    </h2>
+                    <table className="gm-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Municipio</th>
+                          <th scope="col" className="num">Obras</th>
+                          <th scope="col" className="num">Total reg.</th>
+                          <th scope="col" className="num">Monto</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...MUNICIPALITIES]
+                          .sort(
+                            (a, b) =>
+                              (orfisCountsByMuni[b.id]?.fisicas ?? 0) -
+                              (orfisCountsByMuni[a.id]?.fisicas ?? 0)
+                          )
+                          .map((m) => {
+                            const c = orfisCountsByMuni[m.id];
+                            if (!c) return null;
+                            return (
+                              <tr key={m.id} onClick={() => onSelectMunicipality(m)}>
+                                <td>{m.name}</td>
+                                <td className="num tabular-nums">{c.fisicas}</td>
+                                <td className="num tabular-nums">{c.total}</td>
+                                <td className="num tabular-nums">
+                                  ${decFmt.format(c.monto / 1e6)}M
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                    <p className="gm-note tabular-nums" style={{ marginTop: '6px' }}>
+                      Corredor completo:{' '}
+                      <strong>
+                        {Object.values(orfisCountsByMuni).reduce((s, c) => s + c.fisicas, 0)} obras
+                        físicas
+                      </strong>{' '}
+                      ·{' '}
+                      {Object.values(orfisCountsByMuni).reduce((s, c) => s + c.total, 0)} registros
+                      activos · $
+                      {decFmt.format(
+                        Object.values(orfisCountsByMuni).reduce((s, c) => s + c.monto, 0) / 1e6
+                      )}{' '}
+                      M MXN.
+                    </p>
+                  </div>
+                )}
 
                 <div className="gm-section">
                   <h2 className="gm-section-title">Rezagos y retos documentados</h2>

@@ -325,6 +325,7 @@ export function App() {
         selectedZone={selectedZone}
         selectedOrfisObra={selectedOrfisObra}
         orfisResumen={orfisState.resumen}
+        orfisCountsByMuni={orfisState.countsByMuni}
         orfisPgiTechos={orfisState.pgiTechos}
         orfisObraPhotos={orfisState.obraPhotos}
         orfisPhotosLoading={orfisState.photosLoading}
