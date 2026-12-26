@@ -2095,3 +2095,16 @@ body,
     width: 48px;
   }
 }
+
+/* ==================== EXTERNAL SAFETY ROWS (VIALIDAD) ==================== */
+.gm-external-row {
+  text-decoration: none;
+  color: inherit;
+  align-items: center;
+}
+
+.gm-row-ext {
+  color: var(--gm-ink-sub);
+  flex-shrink: 0;
+  margin-left: 4px;
+}

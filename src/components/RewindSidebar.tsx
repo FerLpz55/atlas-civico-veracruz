@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Calendar,
+  Car,
   ChevronLeft,
   ChevronRight,
   Droplets,
@@ -11,6 +13,7 @@ import {
   Landmark,
   MapPin,
   Music,
+  Phone,
   Route,
   Search,
   Snowflake,
@@ -41,7 +44,7 @@ import {
 } from '../data/regionRewind2026';
 import type { PlacePhoto } from '../hooks/usePlacePhotos';
 
-export type RegionalTab = 'resumen' | 'eventos' | 'comparativa' | 'lugares' | 'fuentes';
+export type RegionalTab = 'resumen' | 'eventos' | 'vialidad' | 'comparativa' | 'lugares' | 'fuentes';
 export type MunicipalTab = 'resumen' | 'informe' | 'datos' | 'fuentes';
 
 interface GoogleMapsPanelProps {
@@ -103,6 +106,7 @@ const EVENT_ICONS: Record<EventCategory, typeof Calendar> = {
 const REGIONAL_TABS: Array<{ id: RegionalTab; label: string }> = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'eventos', label: 'Eventos' },
+  { id: 'vialidad', label: 'Vialidad' },
   { id: 'comparativa', label: 'Comparativa' },
   { id: 'lugares', label: 'Lugares' },
   { id: 'fuentes', label: 'Fuentes' },
@@ -1275,6 +1279,158 @@ export function RewindSidebar({
                       );
                     })}
                   </ul>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-vialidad"
+                hidden={regionalTab !== 'vialidad'}
+              >
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Reportes en vivo (Autopista 150D)</h2>
+                  <p className="gm-copy">
+                    Canales oficiales para revisar cierres, choques, obras o neblina en el tramo Puebla – Cumbres de Maltrata – Orizaba – Veracruz antes de salir.
+                  </p>
+                  <ul className="gm-place-list">
+                    <li>
+                      <a
+                        href="https://x.com/CAPUFE"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="gm-place-item gm-external-row"
+                      >
+                        <AlertTriangle
+                          size={16}
+                          className="gm-zone-icon"
+                          style={{ color: '#b45309' }}
+                          aria-hidden="true"
+                        />
+                        <span className="gm-place-item-body">
+                          <span className="gm-place-item-name">
+                            CAPUFE (@CAPUFE)
+                          </span>
+                          <span className="gm-place-item-sub">
+                            Cierres totales o parciales, accidentes y estado de casetas
+                          </span>
+                        </span>
+                        <ExternalLink size={13} className="gm-row-ext" aria-hidden="true" />
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="tel:074"
+                        className="gm-place-item gm-external-row"
+                      >
+                        <Phone
+                          size={16}
+                          className="gm-zone-icon"
+                          style={{ color: '#00695c' }}
+                          aria-hidden="true"
+                        />
+                        <span className="gm-place-item-body">
+                          <span className="gm-place-item-name">
+                            Línea CAPUFE 074
+                          </span>
+                          <span className="gm-place-item-sub">
+                            Auxilio vial, grúa, atención médica y reporte de incidentes
+                          </span>
+                        </span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="https://x.com/GN_Carreteras"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="gm-place-item gm-external-row"
+                      >
+                        <Car
+                          size={16}
+                          className="gm-zone-icon"
+                          style={{ color: '#37474f' }}
+                          aria-hidden="true"
+                        />
+                        <span className="gm-place-item-body">
+                          <span className="gm-place-item-name">
+                            Guardia Nacional Carreteras (@GN_Carreteras)
+                          </span>
+                          <span className="gm-place-item-sub">
+                            Alertas oficiales por vehículos varados, lluvia y bloqueos
+                          </span>
+                        </span>
+                        <ExternalLink size={13} className="gm-row-ext" aria-hidden="true" />
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="https://www.waze.com/es/live-map"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="gm-place-item gm-external-row"
+                      >
+                        <Route
+                          size={16}
+                          className="gm-zone-icon"
+                          style={{ color: '#1565c0' }}
+                          aria-hidden="true"
+                        />
+                        <span className="gm-place-item-body">
+                          <span className="gm-place-item-name">
+                            Mapa en vivo de tráfico (Waze)
+                          </span>
+                          <span className="gm-place-item-sub">
+                            Filas vehiculares y reportes en tiempo real de conductores
+                          </span>
+                        </span>
+                        <ExternalLink size={13} className="gm-row-ext" aria-hidden="true" />
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Carreteras federales (IMT / SICT)</h2>
+                  <p className="gm-copy">
+                    El <strong>Anuario Estadístico de Colisiones en Carreteras Federales</strong> del Instituto Mexicano del Transporte (IMT) registra los siniestros vigilados por la Guardia Nacional en tramos como la autopista <strong>MEX-150D</strong> (Puebla – Córdoba / Veracruz).
+                  </p>
+                  <div className="gm-facts">
+                    <div className="gm-fact-row">
+                      <span>Colisiones federales 2024 (nacional)</span>
+                      <strong className="tabular-nums">13,771 (1,812 fallecidos)</strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Colisiones federales 2025 (nacional)</span>
+                      <strong className="tabular-nums">~15,000 (+8.9%)</strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Referencia tramo Puebla – Córdoba (150D)</span>
+                      <strong className="tabular-nums">270–400 colisiones/año</strong>
+                    </div>
+                  </div>
+                  <p className="gm-note">
+                    El descenso de Cumbres de Maltrata hacia Ciudad Mendoza y Nogales se mantiene entre los tramos de mayor atención por transporte pesado, pendientes pronunciadas y neblina.
+                  </p>
+                  <SourceLinks ids={['imt_sict', 'capufe_gn']} />
+                </div>
+
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Accidentes urbanos (INEGI ATUS)</h2>
+                  <p className="gm-copy">
+                    El programa <strong>ATUS</strong> registra únicamente los accidentes en calles y zonas urbanas o suburbanas (sin autopistas federales). Puedes consultar y descargar los datos abiertos oficiales usando la clave INEGI de cada municipio:
+                  </p>
+                  <div className="gm-facts">
+                    {MUNICIPALITIES.map((m) => (
+                      <div key={m.id} className="gm-fact-row">
+                        <span>{m.officialName}</span>
+                        <strong className="tabular-nums">Clave {m.inegiCode}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="gm-note">
+                    Incluye tipo de accidente, vehículos involucrados, hora, día, heridos y fallecidos en el sitio.
+                  </p>
+                  <SourceLinks ids={['inegi_atus']} />
                 </div>
               </div>
 

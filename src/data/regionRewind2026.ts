@@ -174,6 +174,30 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     year: '2026',
     url: 'https://www.alcalorpolitico.com/',
   },
+  inegi_atus: {
+    id: 'inegi_atus',
+    shortName: 'INEGI ATUS',
+    institution: 'INEGI · Estadística ATUS',
+    documentTitle: 'Accidentes de Tránsito Terrestre en Zonas Urbanas y Suburbanas (Datos abiertos)',
+    year: 'Anual oficial',
+    url: 'https://www.inegi.org.mx/programas/accidentes/',
+  },
+  imt_sict: {
+    id: 'imt_sict',
+    shortName: 'IMT / SICT',
+    institution: 'Instituto Mexicano del Transporte · SICT',
+    documentTitle: 'Anuario Estadístico de Colisiones en Carreteras Federales (MEX-150D)',
+    year: '2023–2025',
+    url: 'https://www.imt.mx/',
+  },
+  capufe_gn: {
+    id: 'capufe_gn',
+    shortName: 'CAPUFE / GN',
+    institution: 'Caminos y Puentes Federales · Guardia Nacional Carreteras',
+    documentTitle: 'Avisos oficiales de incidentes y cierres en tiempo real (línea 074)',
+    year: 'En vivo',
+    url: 'https://x.com/CAPUFE',
+  },
 };
 
 export const REGION_BOUNDS = {
