@@ -26,11 +26,13 @@ import {
 } from './data/regionRewind2026';
 import { useOrfisData } from './hooks/useOrfisData';
 import { usePlacePhotos } from './hooks/usePlacePhotos';
+import { useWeatherData } from './hooks/useWeatherData';
 
 export function App() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [is3D, setIs3D] = useState(true);
   const [showContours, setShowContours] = useState(true);
+  const [showRainRadar, setShowRainRadar] = useState(false);
   const [layerMode, setLayerMode] = useState<MapLayerMode>('zones');
   const [regionalTab, setRegionalTab] = useState<RegionalTab>('resumen');
   const [municipalTab, setMunicipalTab] = useState<MunicipalTab>('resumen');
@@ -85,6 +87,7 @@ export function App() {
   }, []);
 
   const { getPhoto } = usePlacePhotos(MUNICIPALITIES, selectedMunicipality);
+  const { weatherByMuni, rainTileUrl } = useWeatherData(showRainRadar);
   const orfisState = useOrfisData(
     selectedMunicipality?.id ?? null,
     selectedOrfisObra?.Id ?? null
@@ -223,6 +226,8 @@ export function App() {
       <RegionMap3D
         is3D={is3D}
         showContours={showContours}
+        showRainRadar={showRainRadar}
+        rainTileUrl={rainTileUrl}
         panelOpen={panelOpen}
         layerMode={layerMode}
         selectedMunicipality={selectedMunicipality}
@@ -234,6 +239,7 @@ export function App() {
         hoveredMunicipalityId={hoveredMunicipalityId}
         onToggle3D={() => setIs3D((v) => !v)}
         onToggleContours={() => setShowContours((v) => !v)}
+        onToggleRainRadar={() => setShowRainRadar((v) => !v)}
         onOpenHelp={() => setHelpOpen(true)}
         onChangeLayerMode={setLayerMode}
         onResetRegion={handleResetRegion}
@@ -259,6 +265,7 @@ export function App() {
         orfisError={orfisState.error}
         orfisPortalUrl={ORFIS_PORTAL}
         hoveredMunicipalityId={hoveredMunicipalityId}
+        weatherByMuni={weatherByMuni}
         getPhoto={getPhoto}
         onTogglePanel={() => setPanelOpen((v) => !v)}
         onHoverMunicipality={setHoveredMunicipalityId}

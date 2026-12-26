@@ -2151,3 +2151,27 @@ body,
   flex-shrink: 0;
   margin-left: 4px;
 }
+
+.gm-weather-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 0.79rem;
+  color: var(--gm-ink-body);
+}
+
+.gm-weather-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #9a3412;
+}
+
+.gm-weather-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

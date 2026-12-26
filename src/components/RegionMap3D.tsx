@@ -3,6 +3,7 @@ import maplibregl, { type Map as MapLibreMap } from 'maplibre-gl';
 import mlcontour from 'maplibre-contour';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
+  CloudRain,
   Droplets,
   Factory,
   HelpCircle,
@@ -37,6 +38,8 @@ export interface FocusRequest {
 interface RegionMap3DProps {
   is3D: boolean;
   showContours: boolean;
+  showRainRadar: boolean;
+  rainTileUrl: string | null;
   panelOpen: boolean;
   layerMode: MapLayerMode;
   selectedMunicipality: MunicipalityRecord | null;
@@ -48,6 +51,7 @@ interface RegionMap3DProps {
   hoveredMunicipalityId: string | null;
   onToggle3D: () => void;
   onToggleContours: () => void;
+  onToggleRainRadar: () => void;
   onOpenHelp: () => void;
   onChangeLayerMode: (mode: MapLayerMode) => void;
   onResetRegion: () => void;
@@ -117,6 +121,8 @@ const LAYER_CHIPS: Array<{ id: MapLayerMode; label: string }> = [
 export function RegionMap3D({
   is3D,
   showContours,
+  showRainRadar,
+  rainTileUrl,
   panelOpen,
   layerMode,
   selectedMunicipality,
@@ -128,6 +134,7 @@ export function RegionMap3D({
   hoveredMunicipalityId,
   onToggle3D,
   onToggleContours,
+  onToggleRainRadar,
   onOpenHelp,
   onChangeLayerMode,
   onResetRegion,
@@ -953,6 +960,46 @@ export function RegionMap3D({
       map.setLayoutProperty('contours-labels', 'visibility', vis);
   }, [showContours]);
 
+  // Mount/toggle live RainViewer precipitation radar layer
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    const sourceId = 'rainviewer-radar';
+    const layerId = 'rainviewer-radar-layer';
+
+    if (!showRainRadar || !rainTileUrl) {
+      if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', 'none');
+      return;
+    }
+
+    const existingSource = map.getSource(sourceId) as maplibregl.RasterTileSource | undefined;
+    if (!existingSource) {
+      map.addSource(sourceId, {
+        type: 'raster',
+        tiles: [rainTileUrl],
+        tileSize: 256,
+        attribution: 'Radar: RainViewer',
+      });
+      const beforeId = map.getLayer('muni-internal-casing')
+        ? 'muni-internal-casing'
+        : undefined;
+      map.addLayer(
+        {
+          id: layerId,
+          type: 'raster',
+          source: sourceId,
+          paint: {
+            'raster-opacity': 0.62,
+            'raster-fade-duration': 200,
+          },
+        },
+        beforeId
+      );
+    } else if (map.getLayer(layerId)) {
+      map.setLayoutProperty(layerId, 'visibility', 'visible');
+    }
+  }, [showRainRadar, rainTileUrl]);
+
   // Sync active municipality & active zone outlines
   useEffect(() => {
     const map = mapRef.current;
@@ -1128,6 +1175,17 @@ export function RegionMap3D({
         >
           <Mountain size={14} aria-hidden="true" />
           <span>Alturas del terreno</span>
+        </button>
+
+        <button
+          type="button"
+          className={`gm-chip gm-chip-topo ${showRainRadar ? 'is-active' : ''}`}
+          aria-pressed={showRainRadar}
+          onClick={onToggleRainRadar}
+          title="Mostrar u ocultar el radar de lluvia en vivo (RainViewer)"
+        >
+          <CloudRain size={14} aria-hidden="true" />
+          <span>Lluvia</span>
         </button>
 
         <button

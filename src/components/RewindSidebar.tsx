@@ -6,6 +6,9 @@ import {
   Car,
   ChevronLeft,
   ChevronRight,
+  Cloud,
+  CloudFog,
+  CloudRain,
   Droplets,
   ExternalLink,
   Factory,
@@ -18,6 +21,7 @@ import {
   Search,
   Snowflake,
   Sparkles,
+  Sun,
   Trees,
   X,
 } from 'lucide-react';
@@ -31,6 +35,7 @@ import {
 } from '../api/orfis';
 import {
   CORRIDOR_SUMMARY,
+  EMERGENCY_CONTACTS,
   EVENT_CATEGORY_META,
   MAPPED_ZONES_2026,
   MUNICIPALITIES,
@@ -43,6 +48,7 @@ import {
   type SocialEvent2026,
 } from '../data/regionRewind2026';
 import type { PlacePhoto } from '../hooks/usePlacePhotos';
+import type { MunicipalityWeather } from '../hooks/useWeatherData';
 
 export type RegionalTab = 'resumen' | 'eventos' | 'vialidad' | 'comparativa' | 'lugares' | 'fuentes';
 export type MunicipalTab = 'resumen' | 'informe' | 'datos' | 'fuentes';
@@ -64,6 +70,7 @@ interface GoogleMapsPanelProps {
   orfisError: string | null;
   orfisPortalUrl: string;
   hoveredMunicipalityId: string | null;
+  weatherByMuni: Record<string, MunicipalityWeather>;
   getPhoto: (muniId: string) => PlacePhoto | null;
   onTogglePanel: () => void;
   onHoverMunicipality: (id: string | null) => void;
@@ -296,6 +303,7 @@ export function RewindSidebar({
   orfisError,
   orfisPortalUrl,
   hoveredMunicipalityId,
+  weatherByMuni,
   getPhoto,
   onTogglePanel,
   onHoverMunicipality,
@@ -764,6 +772,28 @@ export function RewindSidebar({
                 ? `Veracruz · ${intFmt.format(selectedMunicipality.altitudeM)} metros sobre el nivel del mar`
                 : CORRIDOR_SUMMARY.subtitle}
             </p>
+            {(() => {
+              const wx = weatherByMuni[selectedMunicipality?.id ?? 'orizaba'];
+              if (!wx) return null;
+              const WxIcon = wx.isFogRisk
+                ? CloudFog
+                : wx.isRainRisk
+                  ? CloudRain
+                  : wx.cloudCoverPct >= 45
+                    ? Cloud
+                    : Sun;
+              return (
+                <p className="gm-weather-line tabular-nums">
+                  <WxIcon size={14} aria-hidden="true" />
+                  <span>
+                    {wx.temperatureC}°C · {wx.label} · {wx.rainProbPct}% lluvia
+                    {wx.isFogRisk
+                      ? ` · Vis. baja (${wx.visibilityKm} km)`
+                      : ` · Viento ${wx.windKmh} km/h`}
+                  </span>
+                </p>
+              );
+            })()}
           </div>
 
           {/* 4-item Tab Bar (Miller's Law: 4 clear cognitive chunks) */}
@@ -927,6 +957,34 @@ export function RewindSidebar({
                     </ul>
                   </div>
                 )}
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Teléfonos de emergencia</h2>
+                  <ul className="gm-place-list">
+                    {EMERGENCY_CONTACTS.filter(
+                      (c) =>
+                        c.municipalityIds === 'all' ||
+                        c.municipalityIds.includes(selectedMunicipality.id)
+                    ).map((contact) => (
+                      <li key={contact.id}>
+                        <a
+                          href={`tel:${contact.phone}`}
+                          className="gm-place-item gm-external-row"
+                        >
+                          <Phone
+                            size={15}
+                            className="gm-zone-icon"
+                            style={{ color: '#00695c' }}
+                            aria-hidden="true"
+                          />
+                          <span className="gm-place-item-body">
+                            <span className="gm-place-item-name">{contact.label}</span>
+                            <span className="gm-place-item-sub">{contact.detail}</span>
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
 
               <div
@@ -1440,6 +1498,39 @@ export function RewindSidebar({
                 aria-labelledby="gm-tab-vialidad"
                 hidden={regionalTab !== 'vialidad'}
               >
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Clima y visibilidad actual (Open-Meteo)</h2>
+                  <div className="gm-facts">
+                    {(['ciudad-mendoza', 'nogales', 'orizaba', 'ixtaczoquitlan'] as const).map(
+                      (id) => {
+                        const muni = MUNICIPALITIES.find((m) => m.id === id);
+                        const wx = weatherByMuni[id];
+                        if (!muni || !wx) return null;
+                        return (
+                          <div key={id} className="gm-fact-row">
+                            <span>{muni.name}</span>
+                            <strong className="tabular-nums">
+                              {wx.temperatureC}°C · {wx.label} · {wx.rainProbPct}% lluvia
+                            </strong>
+                          </div>
+                        );
+                      }
+                    )}
+                  </div>
+                  {Object.values(weatherByMuni).some((w) => w.isFogRisk || w.isRainRisk) ? (
+                    <p className="gm-weather-alert">
+                      <AlertTriangle size={14} aria-hidden="true" />
+                      <span>
+                        Precaución en carretera: se detecta lluvia o baja visibilidad en la zona. Activa el botón <strong>Lluvia</strong> en el mapa para ver el radar en vivo.
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="gm-note">
+                      Sin alertas de neblina densa o lluvia fuerte en este momento. Activa <strong>Lluvia</strong> en el mapa para ver el radar en vivo.
+                    </p>
+                  )}
+                </div>
+
                 <div className="gm-section">
                   <h2 className="gm-section-title">Reportes en vivo (Autopista 150D)</h2>
                   <p className="gm-copy">

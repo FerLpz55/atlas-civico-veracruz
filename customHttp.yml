@@ -12,7 +12,7 @@ customHeaders:
       - key: 'Permissions-Policy'
         value: 'camera=(), microphone=(), geolocation=()'
       - key: 'Content-Security-Policy'
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://s3.amazonaws.com https://sim.orfis.gob.mx https://upload.wikimedia.org; connect-src 'self' https://server.arcgisonline.com https://s3.amazonaws.com https://demotiles.maplibre.org https://sistemas.orfis.gob.mx https://es.wikipedia.org https://en.wikipedia.org; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://s3.amazonaws.com https://sim.orfis.gob.mx https://upload.wikimedia.org https://tilecache.rainviewer.com; connect-src 'self' https://server.arcgisonline.com https://s3.amazonaws.com https://demotiles.maplibre.org https://sistemas.orfis.gob.mx https://es.wikipedia.org https://en.wikipedia.org https://api.open-meteo.com https://api.rainviewer.com https://tilecache.rainviewer.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
   - pattern: '/index.html'
     headers:
       - key: 'Cache-Control'
