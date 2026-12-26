@@ -407,7 +407,7 @@ export function RewindSidebar({
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {selectedMunicipality
           ? `Municipio seleccionado: ${selectedMunicipality.officialName}`
-          : 'Vista general del Valle de Orizaba'}
+          : 'Vista general de Rewind Altas Montañas 2026'}
       </div>
       {/* Collapsed floating search trigger (only shown when sidebar is collapsed) */}
       {!panelOpen && (
@@ -418,7 +418,7 @@ export function RewindSidebar({
           aria-label="Abrir buscador y panel"
         >
           <Search size={16} aria-hidden="true" />
-          <span>Buscar en Valle de Orizaba</span>
+          <span>Buscar en Altas Montañas</span>
         </button>
       )}
 
@@ -449,7 +449,7 @@ export function RewindSidebar({
                   setQuery('');
                   onResetRegion();
                 }}
-                aria-label="Volver al Valle de Orizaba"
+                aria-label="Volver a Altas Montañas"
                 title="Volver a la vista general"
               >
                 <ArrowLeft size={17} />
@@ -558,7 +558,7 @@ export function RewindSidebar({
                 alt={
                   selectedMunicipality
                     ? selectedMunicipality.officialName
-                    : 'Valle de Orizaba'
+                    : 'Rewind Altas Montañas 2026'
                 }
                 referrerPolicy="no-referrer"
                 decoding="async"

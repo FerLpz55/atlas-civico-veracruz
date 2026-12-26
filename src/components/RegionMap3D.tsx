@@ -187,7 +187,7 @@ export function RegionMap3D({
 
     const style: maplibregl.StyleSpecification = {
       version: 8,
-      name: 'Valle de Orizaba Topographic Satellite',
+      name: 'Rewind Altas Montañas 2026',
       glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
       sources: {
         'esri-imagery': {
@@ -1088,7 +1088,7 @@ export function RegionMap3D({
       <div
         ref={containerRef}
         className="earth-canvas"
-        aria-label="Mapa topográfico y satelital del Valle de Orizaba"
+        aria-label="Mapa satelital Rewind Altas Montañas 2026"
       />
 
       {/* Top-left floating layer & contour filter chips (Jakob's Law + Hick's Law) */}

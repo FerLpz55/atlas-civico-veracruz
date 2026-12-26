@@ -173,8 +173,8 @@ export const REGION_BOUNDS = {
 };
 
 export const CORRIDOR_SUMMARY = {
-  name: 'Valle de Orizaba',
-  subtitle: '6 municipios · Corredor Camerino Z. Mendoza – Ixtaczoquitlán',
+  name: 'Rewind Altas Montañas',
+  subtitle: '2026 · Camerino Z. Mendoza – Ixtaczoquitlán',
   corridorPop: 325834,
   metroPop: 468923,
   metroCount: 13,
