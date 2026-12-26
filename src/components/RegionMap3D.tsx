@@ -42,6 +42,7 @@ interface RegionMap3DProps {
   selectedMunicipality: MunicipalityRecord | null;
   selectedZone: MappedZone | null;
   orfisResumen: OrfisResumen | null;
+  allOrfisObras: OrfisObra[];
   selectedOrfisObra: OrfisObra | null;
   focusRequest: FocusRequest | null;
   hoveredMunicipalityId: string | null;
@@ -121,6 +122,7 @@ export function RegionMap3D({
   selectedMunicipality,
   selectedZone,
   orfisResumen,
+  allOrfisObras,
   selectedOrfisObra,
   focusRequest,
   hoveredMunicipalityId,
@@ -883,10 +885,13 @@ export function RegionMap3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync live ORFIS SIMVER GPS points onto the map for the selected municipality
+  // Sync live ORFIS SIMVER GPS points onto the map:
+  // selected municipality's obras when drilled in, or all 6 municipalities in regional view
   useEffect(() => {
     const map = mapRef.current;
-    const obras = orfisResumen?.obras ?? [];
+    const obras = selectedMunicipality
+      ? orfisResumen?.obras ?? []
+      : allOrfisObras;
     orfisObrasRef.current = obras;
     if (!map || !readyRef.current) return;
 
@@ -911,7 +916,7 @@ export function RegionMap3D({
       }));
 
     src.setData({ type: 'FeatureCollection', features });
-  }, [orfisResumen]);
+  }, [selectedMunicipality, orfisResumen, allOrfisObras]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -983,6 +988,8 @@ export function RegionMap3D({
       'zones-selected-stroke',
       'zone-labels-layer',
       'teleferico-line',
+      'orfis-obras-points',
+      'orfis-obras-selected',
     ]) {
       if (map.getLayer(lyr)) {
         map.setLayoutProperty(lyr, 'visibility', showZones ? 'visible' : 'none');
@@ -1158,6 +1165,10 @@ export function RegionMap3D({
                   </span>
                 );
               })}
+              <span className="gm-legend-item">
+                <span className="gm-dot" style={{ background: '#1a73e8', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span>Obras ORFIS 2026</span>
+              </span>
             </div>
           ) : (
             <div className="gm-choro-box">

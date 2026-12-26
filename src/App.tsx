@@ -13,6 +13,7 @@ import {
   type MapLayerMode,
 } from './components/RegionMap3D';
 import {
+  ORFIS_ENTE_IDS,
   ORFIS_PORTAL,
   obraLngLat,
   type OrfisObra,
@@ -117,6 +118,13 @@ export function App() {
       setSelectedZone(null);
       setSelectedOrfisObra(obra);
       if (!obra) return;
+      const slugEntry = Object.entries(ORFIS_ENTE_IDS).find(
+        ([, enteId]) => enteId === obra.MunicipioId
+      );
+      if (slugEntry) {
+        const muni = MUNICIPALITIES.find((m) => m.id === slugEntry[0]) ?? null;
+        if (muni) setSelectedMunicipality(muni);
+      }
       setMunicipalTab('informe');
       const coords = obraLngLat(obra);
       if (coords) {
@@ -202,6 +210,7 @@ export function App() {
         selectedMunicipality={selectedMunicipality}
         selectedZone={selectedZone}
         orfisResumen={orfisState.resumen}
+        allOrfisObras={orfisState.allObras}
         selectedOrfisObra={selectedOrfisObra}
         focusRequest={focusRequest}
         hoveredMunicipalityId={hoveredMunicipalityId}

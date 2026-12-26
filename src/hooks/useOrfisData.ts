@@ -4,6 +4,7 @@ import {
   orfis,
   resumir,
   type OrfisEjercicio,
+  type OrfisObra,
   type OrfisObraPhoto,
   type OrfisPgiTecho,
   type OrfisResumen,
@@ -15,6 +16,7 @@ export function useOrfisData(
   municipalityId: string | null,
   selectedObraId: number | null
 ) {
+  const [allObras, setAllObras] = useState<OrfisObra[]>([]);
   const [resumen, setResumen] = useState<OrfisResumen | null>(null);
   const [pgiTechos, setPgiTechos] = useState<OrfisPgiTecho[]>([]);
   const [loading, setLoading] = useState(false);
@@ -22,6 +24,27 @@ export function useOrfisData(
 
   const [obraPhotos, setObraPhotos] = useState<OrfisObraPhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
+
+  // Preload 2026 ORFIS obras for all 6 municipalities so map points appear immediately
+  // in "Lugares y obras" even before drilling into a single municipality.
+  useEffect(() => {
+    let cancelled = false;
+    const enteIds = Object.values(ORFIS_ENTE_IDS);
+    Promise.all(
+      enteIds.map((enteId) =>
+        orfis.obras(enteId, ORFIS_EJERCICIO_2026.Id).catch(() => [] as OrfisObra[])
+      )
+    ).then((groups) => {
+      if (cancelled) return;
+      const merged = groups
+        .flat()
+        .filter((o) => o.Activo && o.EsObra && o.Lat && o.Lng && o.Lat !== 0 && o.Lng !== 0);
+      setAllObras(merged);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!municipalityId) {
@@ -87,6 +110,7 @@ export function useOrfisData(
   }, [selectedObraId]);
 
   return {
+    allObras,
     resumen,
     pgiTechos,
     loading,
