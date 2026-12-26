@@ -978,6 +978,7 @@ export function RegionMap3D({
         type: 'raster',
         tiles: [rainTileUrl],
         tileSize: 256,
+        maxzoom: 7,
         attribution: 'Radar: RainViewer',
       });
       const beforeId = map.getLayer('muni-internal-casing')
