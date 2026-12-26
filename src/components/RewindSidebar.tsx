@@ -317,7 +317,82 @@ export function RewindSidebar({
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const touchStartYRef = useRef<number | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startY: number;
+    startTime: number;
+    lastY: number;
+    fromScrollTop: boolean;
+    moved: boolean;
+  }>({
+    active: false,
+    startY: 0,
+    startTime: 0,
+    lastY: 0,
+    fromScrollTop: false,
+    moved: false,
+  });
+
+  const isMobileViewport = () =>
+    typeof window !== 'undefined' && window.innerWidth <= 860;
+
+  const beginSheetDrag = useCallback((clientY: number, fromScrollTop: boolean) => {
+    if (!isMobileViewport() || !panelRef.current) return;
+    dragStateRef.current = {
+      active: true,
+      startY: clientY,
+      startTime: performance.now(),
+      lastY: clientY,
+      fromScrollTop,
+      moved: false,
+    };
+  }, []);
+
+  const moveSheetDrag = useCallback((clientY: number) => {
+    const st = dragStateRef.current;
+    const panel = panelRef.current;
+    if (!st.active || !panel) return;
+    const dy = clientY - st.startY;
+    // If pulling from inside the scroll container, only hijack downward pulls when at top
+    if (st.fromScrollTop && dy <= 0) {
+      panel.classList.remove('is-dragging');
+      panel.style.transform = '';
+      return;
+    }
+    if (Math.abs(dy) < 6 && !st.moved) return;
+    st.moved = true;
+    st.lastY = clientY;
+    panel.classList.add('is-dragging');
+    // Slight elastic resistance when pulling up past expanded height
+    const clampedDy = sheetExpanded && dy < 0 ? dy * 0.22 : dy < 0 ? Math.max(dy, -220) : dy;
+    panel.style.transform = `translate3d(0, ${clampedDy.toFixed(1)}px, 0)`;
+  }, [sheetExpanded]);
+
+  const endSheetDrag = useCallback((clientY: number) => {
+    const st = dragStateRef.current;
+    const panel = panelRef.current;
+    if (!st.active) return;
+    st.active = false;
+    if (!panel) return;
+    panel.classList.remove('is-dragging');
+    panel.style.transform = '';
+    if (!st.moved) return;
+
+    const dy = clientY - st.startY;
+    const elapsed = Math.max(16, performance.now() - st.startTime);
+    const velocity = dy / elapsed; // px/ms
+
+    if (dy > 65 || velocity > 0.45) {
+      // Flick / drag down: shrink if expanded, otherwise collapse to map
+      if (sheetExpanded) onToggleSheetExpand?.();
+      else onTogglePanel();
+    } else if (!st.fromScrollTop && (dy < -50 || velocity < -0.4)) {
+      // Flick / drag up: expand sheet
+      if (!sheetExpanded) onToggleSheetExpand?.();
+    }
+  }, [onTogglePanel, onToggleSheetExpand, sheetExpanded]);
 
   useEffect(() => {
     const dlg = dialogRef.current;
@@ -476,30 +551,27 @@ export function RewindSidebar({
 
       {/* Docked Google Maps / Earth Left Panel (becomes Bottom Sheet on mobile <= 860px) */}
       <aside
+        ref={panelRef}
         className={`gm-panel ${panelOpen ? 'is-open' : 'is-collapsed'} ${sheetExpanded ? 'is-sheet-expanded' : ''}`}
         aria-label="Información regional y municipal 2026"
       >
         <button
           type="button"
           className="mobile-sheet-grabber"
-          onClick={onToggleSheetExpand}
+          onClick={() => {
+            if (!dragStateRef.current.moved) onToggleSheetExpand?.();
+          }}
           onTouchStart={(e) => {
-            touchStartYRef.current = e.touches[0]?.clientY ?? null;
+            const y = e.touches[0]?.clientY;
+            if (y !== undefined) beginSheetDrag(y, false);
+          }}
+          onTouchMove={(e) => {
+            const y = e.touches[0]?.clientY;
+            if (y !== undefined) moveSheetDrag(y);
           }}
           onTouchEnd={(e) => {
-            const startY = touchStartYRef.current;
-            touchStartYRef.current = null;
-            if (startY === null) return;
-            const endY = e.changedTouches[0]?.clientY ?? startY;
-            const deltaY = endY - startY;
-            if (deltaY > 40) {
-              // Swipe down: shrink if expanded, otherwise collapse to map
-              if (sheetExpanded) onToggleSheetExpand?.();
-              else onTogglePanel();
-            } else if (deltaY < -40) {
-              // Swipe up: expand sheet
-              if (!sheetExpanded) onToggleSheetExpand?.();
-            }
+            const y = e.changedTouches[0]?.clientY ?? dragStateRef.current.lastY;
+            endSheetDrag(y);
           }}
           aria-label={sheetExpanded ? 'Reducir panel para ver más mapa' : 'Ampliar panel para leer mejor'}
         >
@@ -507,7 +579,23 @@ export function RewindSidebar({
         </button>
 
         {/* Integrated, crisp Search Navbar inside the panel header */}
-        <div className="gm-panel-search-bar">
+        <div
+          className="gm-panel-search-bar"
+          onTouchStart={(e) => {
+            const tag = (e.target as HTMLElement).tagName;
+            if (tag === 'INPUT' || tag === 'BUTTON') return;
+            const y = e.touches[0]?.clientY;
+            if (y !== undefined) beginSheetDrag(y, false);
+          }}
+          onTouchMove={(e) => {
+            const y = e.touches[0]?.clientY;
+            if (y !== undefined) moveSheetDrag(y);
+          }}
+          onTouchEnd={(e) => {
+            const y = e.changedTouches[0]?.clientY ?? dragStateRef.current.lastY;
+            endSheetDrag(y);
+          }}
+        >
           <div
             className={`gm-search-box ${searchFocused && searchResults.length > 0 ? 'has-results' : ''}`}
           >
@@ -618,7 +706,35 @@ export function RewindSidebar({
           )}
         </div>
 
-        <div className="gm-panel-scroll">
+        <div
+          ref={scrollRef}
+          className="gm-panel-scroll"
+          onTouchStart={(e) => {
+            const sc = scrollRef.current;
+            if (!sc || sc.scrollTop > 1) return;
+            const y = e.touches[0]?.clientY;
+            if (y !== undefined) beginSheetDrag(y, true);
+          }}
+          onTouchMove={(e) => {
+            if (!dragStateRef.current.fromScrollTop) return;
+            const sc = scrollRef.current;
+            if (sc && sc.scrollTop > 1) {
+              dragStateRef.current.active = false;
+              if (panelRef.current) {
+                panelRef.current.classList.remove('is-dragging');
+                panelRef.current.style.transform = '';
+              }
+              return;
+            }
+            const y = e.touches[0]?.clientY;
+            if (y !== undefined) moveSheetDrag(y);
+          }}
+          onTouchEnd={(e) => {
+            if (!dragStateRef.current.fromScrollTop) return;
+            const y = e.changedTouches[0]?.clientY ?? dragStateRef.current.lastY;
+            endSheetDrag(y);
+          }}
+        >
 
           {validPhotoUrl && (
             <div className="gm-hero-photo">
