@@ -310,12 +310,14 @@ export function RewindSidebar({
 }: GoogleMapsPanelProps) {
   const [query, setQuery] = useState('');
   const [orfisFilter, setOrfisFilter] = useState('');
+  const [showAllOrfis, setShowAllOrfis] = useState(false);
   const [eventMuniFilter, setEventMuniFilter] = useState<string>('todos');
   const [searchFocused, setSearchFocused] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const touchStartYRef = useRef<number | null>(null);
 
   useEffect(() => {
     const dlg = dialogRef.current;
@@ -330,6 +332,10 @@ export function RewindSidebar({
   useEffect(() => {
     setLightboxIdx(null);
   }, [selectedOrfisObra?.Id]);
+
+  useEffect(() => {
+    setShowAllOrfis(false);
+  }, [selectedMunicipality?.id, orfisFilter]);
 
   const heroTargetId = selectedMunicipality?.id ?? 'orizaba';
   const photo = getPhoto(heroTargetId);
@@ -424,10 +430,10 @@ export function RewindSidebar({
     return [...list].sort((a, b) => a.month - b.month);
   }, [eventMuniFilter]);
 
-  const filteredOrfisObras = useMemo(() => {
+  const allFilteredOrfisObras = useMemo(() => {
     if (!orfisResumen) return [];
     const q = orfisFilter.trim().toLowerCase();
-    const list = q
+    return q
       ? orfisResumen.obras.filter(
           (o) =>
             o.Descripcion.toLowerCase().includes(q) ||
@@ -436,8 +442,12 @@ export function RewindSidebar({
             o.Localidad.toLowerCase().includes(q)
         )
       : orfisResumen.obras;
-    return list.slice(0, 30);
   }, [orfisResumen, orfisFilter]);
+
+  const filteredOrfisObras = useMemo(
+    () => (showAllOrfis ? allFilteredOrfisObras : allFilteredOrfisObras.slice(0, 25)),
+    [allFilteredOrfisObras, showAllOrfis]
+  );
 
   const activePhoto =
     lightboxIdx !== null && orfisObraPhotos[lightboxIdx]
@@ -473,6 +483,24 @@ export function RewindSidebar({
           type="button"
           className="mobile-sheet-grabber"
           onClick={onToggleSheetExpand}
+          onTouchStart={(e) => {
+            touchStartYRef.current = e.touches[0]?.clientY ?? null;
+          }}
+          onTouchEnd={(e) => {
+            const startY = touchStartYRef.current;
+            touchStartYRef.current = null;
+            if (startY === null) return;
+            const endY = e.changedTouches[0]?.clientY ?? startY;
+            const deltaY = endY - startY;
+            if (deltaY > 40) {
+              // Swipe down: shrink if expanded, otherwise collapse to map
+              if (sheetExpanded) onToggleSheetExpand?.();
+              else onTogglePanel();
+            } else if (deltaY < -40) {
+              // Swipe up: expand sheet
+              if (!sheetExpanded) onToggleSheetExpand?.();
+            }
+          }}
           aria-label={sheetExpanded ? 'Reducir panel para ver más mapa' : 'Ampliar panel para leer mejor'}
         >
           <span className="grabber-bar" aria-hidden="true" />
@@ -987,6 +1015,15 @@ export function RewindSidebar({
                             );
                           })}
                         </ul>
+                      )}
+                      {allFilteredOrfisObras.length > filteredOrfisObras.length && (
+                        <button
+                          type="button"
+                          className="gm-clear-filter-btn orfis-more-btn"
+                          onClick={() => setShowAllOrfis(true)}
+                        >
+                          Ver todas las obras ({allFilteredOrfisObras.length})
+                        </button>
                       )}
                     </>
                   )}
