@@ -1988,3 +1988,80 @@ body,
   line-height: 1.56;
   color: var(--gm-ink-body);
 }
+
+/* ==================== SOCIAL & CULTURAL EVENTS 2026 (CARD-FREE, DIVIDER-FREE) ==================== */
+.gm-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.gm-text-link-btn {
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--gm-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gm-text-link-btn:hover {
+  color: var(--gm-blue);
+}
+
+.gm-event-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -4px 10px;
+  padding: 2px 4px 4px;
+}
+
+.gm-event-filter-btn {
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 14px;
+  background: var(--gm-bg-hover);
+  color: var(--gm-ink-body);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.gm-event-filter-btn:hover {
+  background: #e2e5e9;
+  color: var(--gm-ink);
+}
+
+.gm-event-filter-btn.is-active {
+  background: #202124;
+  color: #ffffff;
+}
+
+.gm-event-desc {
+  font-size: 0.79rem;
+  line-height: 1.44;
+  color: var(--gm-ink-body);
+  margin-top: 2px;
+}
+
+.gm-event-source {
+  font-size: 0.72rem;
+  color: var(--gm-ink-sub);
+  margin-top: 2px;
+}

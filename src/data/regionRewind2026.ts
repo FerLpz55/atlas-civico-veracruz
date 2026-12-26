@@ -27,6 +27,23 @@ export interface MappedZone {
   geometry: Polygon | MultiPolygon;
 }
 
+export type EventCategory = 'feria' | 'festival' | 'civico' | 'navidad' | 'patronal';
+
+export interface SocialEvent2026 {
+  id: string;
+  municipalityId: string;
+  municipalityName: string;
+  month: number;
+  dateLabel: string;
+  title: string;
+  category: EventCategory;
+  featured?: boolean;
+  summary: string;
+  venue: string;
+  sourceLabel: string;
+  coords: [number, number];
+}
+
 export interface ReportSection {
   heading: string;
   body: string;
@@ -644,5 +661,217 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
       'Polígono real de la localidad de Cuautlapan, atendida en 2026 mediante la nueva línea de conducción desde el manantial El Ameyal y obras complementarias en pozos.',
     sourceIds: ['ayto_ixtac', 'prensa_oem'],
     geometry: EXACT_ZONE_GEOMETRIES['cuautlapan-ameyal'],
+  },
+];
+
+export const EVENT_CATEGORY_META: Record<EventCategory, { label: string; color: string }> = {
+  civico: { label: 'Cívico', color: '#37474f' },
+  festival: { label: 'Festival', color: '#00695c' },
+  feria: { label: 'Feria y expo', color: '#b45309' },
+  patronal: { label: 'Fiesta patronal', color: '#6a1b9a' },
+  navidad: { label: 'Temporada decembrina', color: '#1565c0' },
+};
+
+export const SOCIAL_EVENTS_2026: SocialEvent2026[] = [
+  {
+    id: 'ev-rio-blanco-martires',
+    municipalityId: 'rio-blanco',
+    municipalityName: 'Río Blanco',
+    month: 1,
+    dateLabel: '7 ene 2026',
+    title: 'Aniversario de la Huelga y Mártires de Río Blanco',
+    category: 'civico',
+    summary:
+      'Ceremonia cívica solemne y guardia de honor en memoria de los obreros textiles de 1907.',
+    venue: 'Plazoleta Cívica / Monumento a los Mártires',
+    sourceLabel: 'Ayuntamiento de Río Blanco (redes oficiales)',
+    coords: [-97.1455, 18.8336],
+  },
+  {
+    id: 'ev-rio-blanco-feria-juguete',
+    municipalityId: 'rio-blanco',
+    municipalityName: 'Río Blanco',
+    month: 1,
+    dateLabel: 'Ene 2026',
+    title: 'Feria del Juguete y eventos comunitarios',
+    category: 'feria',
+    summary:
+      'Actividades culturales, comerciales y de reactivación ciudadana en el recinto histórico textil.',
+    venue: 'Ex-Fábrica Textil de Río Blanco',
+    sourceLabel: 'Ayuntamiento de Río Blanco / Prensa regional',
+    coords: [-97.1462, 18.8342],
+  },
+  {
+    id: 'ev-ixtac-xochitlalli',
+    municipalityId: 'ixtaczoquitlan',
+    municipalityName: 'Ixtaczoquitlán',
+    month: 3,
+    dateLabel: '6–8 mar 2026',
+    title: 'Festival Xochitlalli 2026',
+    category: 'festival',
+    featured: true,
+    summary:
+      'Ritual tradicional de agradecimiento a la Madre Tierra con danzas, música y acceso con un kilo de ayuda.',
+    venue: 'Cuesta del Mexicano / Grutas de Galicia',
+    sourceLabel: 'Ayuntamiento de Ixtaczoquitlán (Facebook)',
+    coords: [-97.0432, 18.8675],
+  },
+  {
+    id: 'ev-nogales-pato-fest',
+    municipalityId: 'nogales',
+    municipalityName: 'Nogales',
+    month: 3,
+    dateLabel: '27 mar – 5 abr 2026',
+    title: 'Pato Fest 2026',
+    category: 'festival',
+    featured: true,
+    summary:
+      'Festival gratuito con más de 100 expositores gastronómicos, actividades de conservación de fauna y conciertos con La Sonora Dinamita y Grupo Capaz.',
+    venue: 'Laguna de Nogales',
+    sourceLabel: 'Ayuntamiento de Nogales (Facebook) / Prensa regional',
+    coords: [-97.1636, 18.8211],
+  },
+  {
+    id: 'ev-orizaba-expori',
+    municipalityId: 'orizaba',
+    municipalityName: 'Orizaba',
+    month: 4,
+    dateLabel: 'Mar–abr 2026',
+    title: 'Feria Expori 2026',
+    category: 'feria',
+    summary:
+      'Feria regional con exposición ganadera, comercial y artesanal, juegos mecánicos y cartelera de conciertos.',
+    venue: 'Recinto Ferial Expori',
+    sourceLabel: 'Feria Expori / Ayto. de Orizaba (redes oficiales)',
+    coords: [-97.0955, 18.859],
+  },
+  {
+    id: 'ev-orizaba-pambazo',
+    municipalityId: 'orizaba',
+    municipalityName: 'Orizaba',
+    month: 7,
+    dateLabel: '31 jul – 2 ago 2026',
+    title: '3er Festival del Pambazo 2026',
+    category: 'festival',
+    featured: true,
+    summary:
+      'Tercera edición gratuita con alrededor de 30 expositores gastronómicos de Veracruz, Puebla, Oaxaca y Jalisco.',
+    venue: 'Plaza Bicentenario',
+    sourceLabel: 'Ayuntamiento de Orizaba (Facebook)',
+    coords: [-97.1058, 18.8492],
+  },
+  {
+    id: 'ev-mendoza-santarrosinas',
+    municipalityId: 'ciudad-mendoza',
+    municipalityName: 'Camerino Z. Mendoza',
+    month: 8,
+    dateLabel: '23–30 ago 2026',
+    title: 'Fiestas Santarrosinas 2026',
+    category: 'patronal',
+    featured: true,
+    summary:
+      'Ceremonia ancestral y desfile por Av. Miguel Hidalgo, concierto de la OSEV, Flor de Piña, Danza de los Tiliches, carrera Santa Rosa y cierre con Luis Ángel «El Flaco».',
+    venue: 'Centro histórico y Estadio Esfuerzo Obrero',
+    sourceLabel: 'Ayuntamiento de Camerino Z. Mendoza (Facebook)',
+    coords: [-97.1812, 18.8041],
+  },
+  {
+    id: 'ev-huiloapan-patrias',
+    municipalityId: 'huiloapan',
+    municipalityName: 'Huiloapan de Cuauhtémoc',
+    month: 9,
+    dateLabel: '15–16 sep 2026',
+    title: 'Fiestas Patrias «Viva México 2026»',
+    category: 'civico',
+    summary:
+      'Celebración gratuita con Grito de Independencia, rodeo y presentaciones de El Mexicano de Caballo Blanco, Grupo Pirata, Banda Imparable y Fregón Norteño.',
+    venue: 'Explanada municipal de Huiloapan',
+    sourceLabel: 'Ayuntamiento de Huiloapan (Facebook)',
+    coords: [-97.1435, 18.8145],
+  },
+  {
+    id: 'ev-orizaba-exppo',
+    municipalityId: 'orizaba',
+    municipalityName: 'Orizaba',
+    month: 10,
+    dateLabel: '24–25 oct 2026',
+    title: 'Festival EXPPO Orizaba 2026',
+    category: 'feria',
+    summary:
+      'Edición de 15° aniversario dedicada al anime, cosplay y doblaje con invitados especiales como Magda Giner y Gerardo Vázquez.',
+    venue: 'Orizaba Centro',
+    sourceLabel: 'Cartelera cultural de Orizaba (redes oficiales)',
+    coords: [-97.1015, 18.8515],
+  },
+  {
+    id: 'ev-nogales-laguna-iluminada',
+    municipalityId: 'nogales',
+    municipalityName: 'Nogales',
+    month: 11,
+    dateLabel: '28 nov 2026 – 6 ene 2027',
+    title: 'La Laguna Iluminada 2026',
+    category: 'navidad',
+    featured: true,
+    summary:
+      'Más de un millón de luces, figuras acuáticas, corredor gastronómico y cartelera artística gratuita (Michelle Denisse, Grupo Sadaña, Chelista Ismerai, Danzón Piel Canela y Coro Quechuligo).',
+    venue: 'Laguna de Nogales',
+    sourceLabel: 'Ayuntamiento de Nogales (Facebook)',
+    coords: [-97.1636, 18.8211],
+  },
+  {
+    id: 'ev-ixtac-expo-patronal',
+    municipalityId: 'ixtaczoquitlan',
+    municipalityName: 'Ixtaczoquitlán',
+    month: 12,
+    dateLabel: '5–13 dic 2026',
+    title: 'Expo Ixtac Fiesta Patronal 2026',
+    category: 'patronal',
+    summary:
+      '1er Encuentro Nacional de Artesanos, festival navideño y conciertos con Cuisillos, Chicapalá, Tex Tex, Banda La Nueva Edición, Banda Staccato y Los Viejos Cadetes.',
+    venue: 'Unidad Deportiva Kimberly Scribe',
+    sourceLabel: 'Ayuntamiento de Ixtaczoquitlán (Facebook)',
+    coords: [-97.0622, 18.8536],
+  },
+  {
+    id: 'ev-huiloapan-inmaculada',
+    municipalityId: 'huiloapan',
+    municipalityName: 'Huiloapan de Cuauhtémoc',
+    month: 12,
+    dateLabel: '8 dic 2026',
+    title: 'Fiesta Patronal de la Inmaculada Concepción',
+    category: 'patronal',
+    summary:
+      'Celebración tradicional del municipio con actividades religiosas, culturales y verbena popular.',
+    venue: 'Parroquia y centro de Huiloapan',
+    sourceLabel: 'Ayuntamiento de Huiloapan / Comunidad local',
+    coords: [-97.1435, 18.8145],
+  },
+  {
+    id: 'ev-orizaba-orizabazo',
+    municipalityId: 'orizaba',
+    municipalityName: 'Orizaba',
+    month: 12,
+    dateLabel: '20 dic 2026',
+    title: 'El Orizabazo (Día de Orizaba)',
+    category: 'festival',
+    summary:
+      'Celebración oficial anual por el Día de Orizaba con acceso gratuito mediante boletos entregados en Palacio Municipal.',
+    venue: 'Palacio Municipal / Sedes oficiales',
+    sourceLabel: 'Ayuntamiento de Orizaba (Facebook)',
+    coords: [-97.1012, 18.8495],
+  },
+  {
+    id: 'ev-orizaba-navidad',
+    municipalityId: 'orizaba',
+    municipalityName: 'Orizaba',
+    month: 12,
+    dateLabel: 'Dic 2026',
+    title: 'Navidad en Orizaba',
+    category: 'navidad',
+    summary:
+      'Encendido navideño en Palacio Municipal, Palacio de Hierro, Poliforum Mier y Pesado, Casa de las Leyendas y pino en el Cerro del Borrego.',
+    venue: 'Centro histórico y Cerro del Borrego',
+    sourceLabel: 'Ayuntamiento de Orizaba (Facebook)',
+    coords: [-97.1028, 18.8511],
   },
 ];

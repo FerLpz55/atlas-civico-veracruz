@@ -21,6 +21,7 @@ import {
   MUNICIPALITIES,
   type MappedZone,
   type MunicipalityRecord,
+  type SocialEvent2026,
 } from './data/regionRewind2026';
 import { useOrfisData } from './hooks/useOrfisData';
 import { usePlacePhotos } from './hooks/usePlacePhotos';
@@ -125,6 +126,22 @@ export function App() {
     [requestFocus]
   );
 
+  const handleSelectEvent = useCallback(
+    (event: SocialEvent2026) => {
+      setPanelOpen(true);
+      setHoveredMunicipalityId(null);
+      setSelectedZone(null);
+      setSelectedOrfisObra(null);
+      const muni = MUNICIPALITIES.find((m) => m.id === event.municipalityId) ?? null;
+      if (muni) {
+        setSelectedMunicipality(muni);
+        setMunicipalTab('resumen');
+      }
+      requestFocus('point', event.id, event.coords);
+    },
+    [requestFocus]
+  );
+
   const handleResetRegion = useCallback(() => {
     setSelectedMunicipality(null);
     setSelectedZone(null);
@@ -225,6 +242,7 @@ export function App() {
         onChangeOrfisEjercicio={orfisState.setSelectedEjercicioId}
         onSelectMunicipality={handleSelectMunicipality}
         onSelectZone={handleSelectZone}
+        onSelectEvent={handleSelectEvent}
         onSelectOrfisObra={handleSelectOrfisObra}
         onOpenLegal={() => setLegalOpen(true)}
         onResetRegion={handleResetRegion}

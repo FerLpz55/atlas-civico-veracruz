@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Droplets,
   ExternalLink,
   Factory,
+  Flag,
   Landmark,
   MapPin,
+  Music,
   Route,
   Search,
+  Snowflake,
+  Sparkles,
   Trees,
   X,
 } from 'lucide-react';
@@ -24,16 +29,20 @@ import {
 } from '../api/orfis';
 import {
   CORRIDOR_SUMMARY,
+  EVENT_CATEGORY_META,
   MAPPED_ZONES_2026,
   MUNICIPALITIES,
+  SOCIAL_EVENTS_2026,
   SOURCES_CATALOG,
   THEME_META,
+  type EventCategory,
   type MappedZone,
   type MunicipalityRecord,
+  type SocialEvent2026,
 } from '../data/regionRewind2026';
 import type { PlacePhoto } from '../hooks/usePlacePhotos';
 
-export type RegionalTab = 'resumen' | 'comparativa' | 'lugares' | 'fuentes';
+export type RegionalTab = 'resumen' | 'eventos' | 'comparativa' | 'lugares' | 'fuentes';
 export type MunicipalTab = 'resumen' | 'informe' | 'datos' | 'fuentes';
 
 interface GoogleMapsPanelProps {
@@ -63,6 +72,7 @@ interface GoogleMapsPanelProps {
   onChangeOrfisEjercicio: (id: number) => void;
   onSelectMunicipality: (muni: MunicipalityRecord) => void;
   onSelectZone: (zone: MappedZone) => void;
+  onSelectEvent?: (event: SocialEvent2026) => void;
   onSelectOrfisObra: (obra: OrfisObra | null) => void;
   onOpenLegal: () => void;
   onResetRegion: () => void;
@@ -86,8 +96,17 @@ const THEME_ICONS: Record<string, typeof Droplets> = {
   turismo: Trees,
 };
 
+const EVENT_ICONS: Record<EventCategory, typeof Calendar> = {
+  civico: Flag,
+  festival: Sparkles,
+  feria: Calendar,
+  patronal: Music,
+  navidad: Snowflake,
+};
+
 const REGIONAL_TABS: Array<{ id: RegionalTab; label: string }> = [
   { id: 'resumen', label: 'Resumen' },
+  { id: 'eventos', label: 'Eventos' },
   { id: 'comparativa', label: 'Comparativa' },
   { id: 'lugares', label: 'Lugares' },
   { id: 'fuentes', label: 'Fuentes' },
@@ -287,12 +306,14 @@ export function RewindSidebar({
   onChangeOrfisEjercicio,
   onSelectMunicipality,
   onSelectZone,
+  onSelectEvent,
   onSelectOrfisObra,
   onOpenLegal,
   onResetRegion,
 }: GoogleMapsPanelProps) {
   const [query, setQuery] = useState('');
   const [orfisFilter, setOrfisFilter] = useState('');
+  const [eventMuniFilter, setEventMuniFilter] = useState<string>('todos');
   const [searchFocused, setSearchFocused] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -381,6 +402,30 @@ export function RewindSidebar({
   const muniZones = selectedMunicipality
     ? MAPPED_ZONES_2026.filter((z) => z.municipalityId === selectedMunicipality.id)
     : MAPPED_ZONES_2026;
+
+  const muniEvents = useMemo(
+    () =>
+      selectedMunicipality
+        ? SOCIAL_EVENTS_2026.filter((ev) => ev.municipalityId === selectedMunicipality.id).sort(
+            (a, b) => a.month - b.month
+          )
+        : [],
+    [selectedMunicipality]
+  );
+
+  const featuredEvents = useMemo(
+    () =>
+      SOCIAL_EVENTS_2026.filter((ev) => ev.featured).sort((a, b) => a.month - b.month),
+    []
+  );
+
+  const filteredEvents = useMemo(() => {
+    const list =
+      eventMuniFilter === 'todos'
+        ? SOCIAL_EVENTS_2026
+        : SOCIAL_EVENTS_2026.filter((ev) => ev.municipalityId === eventMuniFilter);
+    return [...list].sort((a, b) => a.month - b.month);
+  }, [eventMuniFilter]);
 
   const filteredOrfisObras = useMemo(() => {
     if (!orfisResumen) return [];
@@ -698,6 +743,41 @@ export function RewindSidebar({
                               <span className="gm-place-item-body">
                                 <span className="gm-place-item-name">{zone.name}</span>
                                 <span className="gm-place-item-sub">{zone.keyFigure}</span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {muniEvents.length > 0 && (
+                  <div className="gm-section">
+                    <h2 className="gm-section-title">Eventos sociales y culturales 2026</h2>
+                    <ul className="gm-place-list">
+                      {muniEvents.map((ev) => {
+                        const EvIcon = EVENT_ICONS[ev.category] || Calendar;
+                        return (
+                          <li key={ev.id}>
+                            <button
+                              type="button"
+                              className="gm-place-item"
+                              onClick={() => onSelectEvent?.(ev)}
+                            >
+                              <EvIcon
+                                size={16}
+                                className="gm-zone-icon"
+                                style={{ color: EVENT_CATEGORY_META[ev.category].color }}
+                                aria-hidden="true"
+                              />
+                              <span className="gm-place-item-body">
+                                <span className="gm-place-item-name">{ev.title}</span>
+                                <span className="gm-place-item-sub">
+                                  {ev.dateLabel} · {ev.venue}
+                                </span>
+                                <span className="gm-event-desc">{ev.summary}</span>
+                                <span className="gm-event-source">{ev.sourceLabel}</span>
                               </span>
                             </button>
                           </li>
@@ -1080,6 +1160,48 @@ export function RewindSidebar({
                 </div>
 
                 <div className="gm-section">
+                  <div className="gm-section-head">
+                    <h2 className="gm-section-title" style={{ margin: 0 }}>
+                      Eventos sociales y culturales 2026
+                    </h2>
+                    <button
+                      type="button"
+                      className="gm-text-link-btn"
+                      onClick={() => onChangeRegionalTab('eventos')}
+                    >
+                      Ver todos
+                    </button>
+                  </div>
+                  <ul className="gm-place-list">
+                    {featuredEvents.map((ev) => {
+                      const EvIcon = EVENT_ICONS[ev.category] || Calendar;
+                      return (
+                        <li key={ev.id}>
+                          <button
+                            type="button"
+                            className="gm-place-item"
+                            onClick={() => onSelectEvent?.(ev)}
+                          >
+                            <EvIcon
+                              size={16}
+                              className="gm-zone-icon"
+                              style={{ color: EVENT_CATEGORY_META[ev.category].color }}
+                              aria-hidden="true"
+                            />
+                            <span className="gm-place-item-body">
+                              <span className="gm-place-item-name">{ev.title}</span>
+                              <span className="gm-place-item-sub">
+                                {ev.municipalityName} · {ev.dateLabel}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                <div className="gm-section">
                   <h2 className="gm-section-title">Municipios del corredor</h2>
                   <ul className="gm-place-list">
                     {MUNICIPALITIES.map((m) => (
@@ -1114,6 +1236,68 @@ export function RewindSidebar({
                       Aviso legal y términos
                     </button>
                   </p>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-eventos"
+                hidden={regionalTab !== 'eventos'}
+              >
+                <div className="gm-section">
+                  <p className="gm-note" style={{ marginTop: 0, marginBottom: '10px' }}>
+                    Ferias, festivales, fiestas patronales y eventos cívicos difundidos por los seis ayuntamientos durante 2026.
+                  </p>
+                  <div className="gm-event-filters" role="group" aria-label="Filtrar eventos por municipio">
+                    <button
+                      type="button"
+                      className={`gm-event-filter-btn ${eventMuniFilter === 'todos' ? 'is-active' : ''}`}
+                      aria-pressed={eventMuniFilter === 'todos'}
+                      onClick={() => setEventMuniFilter('todos')}
+                    >
+                      Todos ({SOCIAL_EVENTS_2026.length})
+                    </button>
+                    {MUNICIPALITIES.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`gm-event-filter-btn ${eventMuniFilter === m.id ? 'is-active' : ''}`}
+                        aria-pressed={eventMuniFilter === m.id}
+                        onClick={() => setEventMuniFilter(m.id)}
+                      >
+                        {m.name}
+                      </button>
+                    ))}
+                  </div>
+                  <ul className="gm-place-list">
+                    {filteredEvents.map((ev) => {
+                      const EvIcon = EVENT_ICONS[ev.category] || Calendar;
+                      return (
+                        <li key={ev.id}>
+                          <button
+                            type="button"
+                            className="gm-place-item"
+                            onClick={() => onSelectEvent?.(ev)}
+                          >
+                            <EvIcon
+                              size={16}
+                              className="gm-zone-icon"
+                              style={{ color: EVENT_CATEGORY_META[ev.category].color }}
+                              aria-hidden="true"
+                            />
+                            <span className="gm-place-item-body">
+                              <span className="gm-place-item-name">{ev.title}</span>
+                              <span className="gm-place-item-sub">
+                                {ev.municipalityName} · {ev.dateLabel} · {ev.venue}
+                              </span>
+                              <span className="gm-event-desc">{ev.summary}</span>
+                              <span className="gm-event-source">{ev.sourceLabel}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               </div>
 
