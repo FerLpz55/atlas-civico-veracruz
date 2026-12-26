@@ -95,7 +95,7 @@ export function LegalDialog({ open, onClose }: LegalDialogProps) {
             <p>
               Este sitio no solicita registro, no recopila datos personales ni emplea rastreadores
               publicitarios. Únicamente guarda en el almacenamiento local del navegador si el
-              usuario ya cerró la guía rápida de uso.
+              usuario ya aceptó este aviso y si cerró la guía rápida de uso.
             </p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export function LegalDialog({ open, onClose }: LegalDialogProps) {
             className="tutorial-btn-solid"
             onClick={onClose}
           >
-            <span>Entendido</span>
+            <span>Aceptar y continuar</span>
           </button>
         </div>
       </div>

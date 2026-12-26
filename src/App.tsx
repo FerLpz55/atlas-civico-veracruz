@@ -48,12 +48,30 @@ export function App() {
 
   useEffect(() => {
     try {
+      const legalSeen = window.localStorage.getItem('valle-orizaba:legal-accepted:v1');
+      if (!legalSeen) {
+        setLegalOpen(true);
+        return;
+      }
       const seen = window.localStorage.getItem('valle-orizaba:tutorial-seen:v1');
       if (!seen) {
         setHelpOpen(true);
       }
     } catch {
       // ignore storage access errors
+    }
+  }, []);
+
+  const handleCloseLegal = useCallback(() => {
+    setLegalOpen(false);
+    try {
+      window.localStorage.setItem('valle-orizaba:legal-accepted:v1', '1');
+      const seen = window.localStorage.getItem('valle-orizaba:tutorial-seen:v1');
+      if (!seen) {
+        setHelpOpen(true);
+      }
+    } catch {
+      // ignore
     }
   }, []);
 
@@ -255,7 +273,7 @@ export function App() {
       />
 
       <HelpTutorialDialog open={helpOpen} onClose={handleCloseHelp} />
-      <LegalDialog open={legalOpen} onClose={() => setLegalOpen(false)} />
+      <LegalDialog open={legalOpen} onClose={handleCloseLegal} />
 
       {/* Mobile-only thumb-friendly bottom navigation bar (<= 860px) */}
       <nav className="mobile-bottom-nav" aria-label="Navegación principal">
