@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { Icon } from './Icon';
 
 interface LegalDialogProps {
   open: boolean;
@@ -38,7 +38,7 @@ export function LegalDialog({ open, onClose }: LegalDialogProps) {
             onClick={onClose}
             aria-label="Cerrar aviso legal"
           >
-            <X size={18} />
+            <Icon name="close" size={20} />
           </button>
         </div>
 

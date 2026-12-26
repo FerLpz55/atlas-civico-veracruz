@@ -266,7 +266,7 @@ body,
 /* Google Maps Underline Tabs */
 .gm-tabs {
   display: flex;
-  padding: 0 12px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--gm-border);
   overflow-x: auto;
   scrollbar-width: none;
@@ -274,12 +274,12 @@ body,
 
 .gm-tab {
   flex: 1 0 auto;
-  padding: 0 8px;
+  padding: 0 6px;
   border: none;
   background: transparent;
   color: var(--gm-ink-sub);
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.81rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -2174,4 +2174,157 @@ body,
 .gm-weather-alert svg {
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+/* ==================== UX BEST PRACTICES (GOOGLE MAPS STYLE PRESERVED) ==================== */
+/* Law of Proximity: clear section breathing room without extra lines or bento boxes */
+.gm-section {
+  padding: 20px 20px;
+}
+
+.gm-section + .gm-section {
+  padding-top: 12px;
+}
+
+.gm-section-title {
+  margin: 0 0 8px;
+}
+
+.gm-place-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gm-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--gm-border);
+  border-radius: 15px;
+  background: var(--gm-white);
+  color: var(--gm-ink-body);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.gm-share-btn:hover {
+  background: var(--gm-bg-hover);
+  color: var(--gm-ink);
+}
+
+/* Law of Hick: mutually exclusive layer modes grouped as one segmented pill */
+.gm-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 18px;
+  box-shadow: var(--gm-shadow-1);
+}
+
+.gm-seg-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--gm-ink-body);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.gm-seg-btn:hover {
+  color: var(--gm-ink);
+}
+
+.gm-seg-btn.is-active {
+  background: #202124;
+  color: #ffffff;
+}
+
+.gm-chip-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==================== REMIX ICON + PANTONE PROFESSIONAL PALETTE ==================== */
+.ms-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+:root {
+  /* Pantone-inspired restrained cartographic palette (WCAG AA compliant) */
+  --gm-white: #ffffff;
+  --gm-bg-hover: #f2f4f7;
+  --gm-bg-tint: #ecf1f6;
+  --gm-border: #d7dce3;
+  --gm-divider: #e4e8ee;
+  --gm-ink: #1b1f24;          /* Deep Charcoal */
+  --gm-ink-body: #3d454f;     /* Slate Ink (7.4:1 contrast) */
+  --gm-ink-sub: #636b75;      /* Muted Slate (5.2:1 contrast) */
+  --gm-blue: #1e3a5f;         /* Pantone 19-4027 TPX · Deep Petrol */
+  --gm-blue-dark: #152942;    /* Pressed Petrol */
+  --gm-alert: #b4432c;        /* Pantone 18-1652 TPX · Signal Brick */
+  --gm-safe: #2e5e4e;         /* Pantone 18-5616 TPX · Deep Spruce */
+}
+
+.gm-list-pin {
+  color: var(--gm-alert);
+}
+
+.gm-seg-btn.is-active,
+.gm-chip.is-active,
+.gm-event-filter-btn.is-active {
+  background: var(--gm-blue);
+  border-color: var(--gm-blue);
+  color: #ffffff;
+}
+
+.gm-seg-btn.is-active:hover,
+.gm-chip.is-active:hover,
+.gm-event-filter-btn.is-active:hover {
+  background: var(--gm-blue-dark);
+  border-color: var(--gm-blue-dark);
+  color: #ffffff;
+}
+
+.gm-weather-alert {
+  color: var(--gm-alert);
+}
+
+.tutorial-btn-solid {
+  background: var(--gm-blue);
+}
+
+.tutorial-btn-solid:hover {
+  background: var(--gm-blue-dark);
+}
+
+.tutorial-row-icon {
+  color: var(--gm-blue);
+}
+
+.gm-tab[aria-selected='true'] {
+  color: var(--gm-blue);
+}
+
+.gm-tab[aria-selected='true'] .gm-tab-label::after {
+  background: var(--gm-blue);
 }

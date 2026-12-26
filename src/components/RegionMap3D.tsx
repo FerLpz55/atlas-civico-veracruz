@@ -2,19 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { type Map as MapLibreMap } from 'maplibre-gl';
 import mlcontour from 'maplibre-contour';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import {
-  CloudRain,
-  Droplets,
-  Factory,
-  HelpCircle,
-  Landmark,
-  LocateFixed,
-  Minus,
-  Mountain,
-  Plus,
-  Route,
-  Trees,
-} from 'lucide-react';
+import { Icon } from './Icon';
 import type { OrfisObra, OrfisResumen } from '../api/orfis';
 import {
   MAPPED_ZONES_2026,
@@ -89,12 +77,12 @@ function formatDMS(deg: number, posHem: string, negHem: string): string {
 
 const intFmt = new Intl.NumberFormat('es-MX');
 
-const THEME_ICONS: Record<string, typeof Droplets> = {
-  hidraulica: Droplets,
-  vialidad: Route,
-  patrimonio: Landmark,
-  industria: Factory,
-  turismo: Trees,
+const THEME_ICON_NAMES: Record<string, string> = {
+  hidraulica: 'water_drop',
+  vialidad: 'route',
+  patrimonio: 'account_balance',
+  industria: 'factory',
+  turismo: 'park',
 };
 
 function buildPopupDom(title: string, subtitle: string, stat: string): HTMLElement {
@@ -564,7 +552,7 @@ export function RegionMap3D({
         filter: ['==', ['get', 'id'], ''],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': '#ea4335',
+          'line-color': '#B4432C',
           'line-width': 2.5,
           'line-opacity': 1,
         },
@@ -783,9 +771,11 @@ export function RegionMap3D({
       };
 
       const handleMuniClick = (e: maplibregl.MapLayerMouseEvent) => {
-        const orfisHits = map.getLayer('orfis-obras-points')
-          ? map.queryRenderedFeatures(e.point, { layers: ['orfis-obras-points'] })
-          : [];
+        const hitLayers = ['orfis-obras-points', 'orfis-obras-clusters'].filter((l) =>
+          map.getLayer(l)
+        );
+        const orfisHits =
+          hitLayers.length > 0 ? map.queryRenderedFeatures(e.point, { layers: hitLayers }) : [];
         if (orfisHits.length > 0) return;
 
         if (map.getLayoutProperty('zones-fill', 'visibility') !== 'none') {
@@ -809,18 +799,50 @@ export function RegionMap3D({
         if (found) onSelectZoneRef.current(found);
       });
 
-      // 6. Live ORFIS SIMVER Obras GPS Points Layer
+      // 6. Live ORFIS SIMVER Obras GPS Points Layer (clustered at regional zoom so labels stay legible)
       map.addSource('orfis-obras', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
+        cluster: true,
+        clusterMaxZoom: 13,
+        clusterRadius: 42,
+      });
+      map.addLayer({
+        id: 'orfis-obras-clusters',
+        type: 'circle',
+        source: 'orfis-obras',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': '#1E3A5F',
+          'circle-opacity': 0.92,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+          'circle-radius': ['step', ['get', 'point_count'], 12, 10, 15, 25, 18],
+        },
+      });
+      map.addLayer({
+        id: 'orfis-obras-cluster-count',
+        type: 'symbol',
+        source: 'orfis-obras',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 11,
+          'text-allow-overlap': true,
+        },
+        paint: {
+          'text-color': '#ffffff',
+        },
       });
       map.addLayer({
         id: 'orfis-obras-points',
         type: 'circle',
         source: 'orfis-obras',
+        filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-radius': ['case', ['==', ['get', 'id'], -1], 7, 5],
-          'circle-color': '#1a73e8',
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 15, 6.2],
+          'circle-color': '#1E3A5F',
           'circle-stroke-width': 1.8,
           'circle-stroke-color': '#ffffff',
           'circle-opacity': 0.92,
@@ -833,10 +855,33 @@ export function RegionMap3D({
         filter: ['==', ['get', 'id'], -1],
         paint: {
           'circle-radius': 8.5,
-          'circle-color': '#ea4335',
+          'circle-color': '#B4432C',
           'circle-stroke-width': 2.4,
           'circle-stroke-color': '#ffffff',
         },
+      });
+
+      // Keep municipality names readable above clusters and obra dots
+      if (map.getLayer('muni-labels-layer')) {
+        map.moveLayer('muni-labels-layer');
+      }
+
+      map.on('mouseenter', 'orfis-obras-clusters', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'orfis-obras-clusters', () => {
+        map.getCanvas().style.cursor = '';
+      });
+      map.on('click', 'orfis-obras-clusters', (e) => {
+        const feat = e.features?.[0];
+        const clusterId = feat?.properties?.cluster_id;
+        if (clusterId === undefined || !feat || feat.geometry.type !== 'Point') return;
+        const src = map.getSource('orfis-obras') as maplibregl.GeoJSONSource | undefined;
+        if (!src) return;
+        const coords = feat.geometry.coordinates as [number, number];
+        src.getClusterExpansionZoom(Number(clusterId)).then((zoom) => {
+          map.easeTo({ center: coords, zoom: Math.min(zoom + 0.5, 15.2), duration: 480 });
+        });
       });
 
       map.on('mousemove', 'orfis-obras-points', (e) => {
@@ -1036,6 +1081,8 @@ export function RegionMap3D({
       'zones-selected-stroke',
       'zone-labels-layer',
       'teleferico-line',
+      'orfis-obras-clusters',
+      'orfis-obras-cluster-count',
       'orfis-obras-points',
       'orfis-obras-selected',
     ]) {
@@ -1147,57 +1194,60 @@ export function RegionMap3D({
       />
 
       {/* Top-left floating layer & contour filter chips (Jakob's Law + Hick's Law) */}
-      <div
-        className={`gm-chips-bar ${panelOpen ? 'is-shifted' : ''}`}
-        role="group"
-        aria-label="Capas cartográficas"
-      >
-        {LAYER_CHIPS.map((chip) => {
-          const active = layerMode === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              className={`gm-chip ${active ? 'is-active' : ''}`}
-              aria-pressed={active}
-              onClick={() => onChangeLayerMode(chip.id)}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
+      <div className={`gm-chips-bar ${panelOpen ? 'is-shifted' : ''}`}>
+        {/* Law of Hick: mutually exclusive map views grouped as one segmented control */}
+        <div className="gm-segmented" role="radiogroup" aria-label="Capas cartográficas">
+          {LAYER_CHIPS.map((chip) => {
+            const active = layerMode === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`gm-seg-btn ${active ? 'is-active' : ''}`}
+                onClick={() => onChangeLayerMode(chip.id)}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
 
-        <button
-          type="button"
-          className={`gm-chip gm-chip-topo ${showContours ? 'is-active' : ''}`}
-          aria-pressed={showContours}
-          onClick={onToggleContours}
-          title="Mostrar u ocultar las líneas de altura de los cerros"
-        >
-          <Mountain size={14} aria-hidden="true" />
-          <span>Alturas del terreno</span>
-        </button>
+        {/* Independent map overlay toggles */}
+        <div className="gm-chip-group" role="group" aria-label="Capas opcionales">
+          <button
+            type="button"
+            className={`gm-chip gm-chip-topo ${showContours ? 'is-active' : ''}`}
+            aria-pressed={showContours}
+            onClick={onToggleContours}
+            title="Mostrar u ocultar las líneas de altura de los cerros"
+          >
+            <Icon name="terrain" size={16} />
+            <span>Alturas del terreno</span>
+          </button>
 
-        <button
-          type="button"
-          className={`gm-chip gm-chip-topo ${showRainRadar ? 'is-active' : ''}`}
-          aria-pressed={showRainRadar}
-          onClick={onToggleRainRadar}
-          title="Mostrar u ocultar el radar de lluvia en vivo (RainViewer)"
-        >
-          <CloudRain size={14} aria-hidden="true" />
-          <span>Lluvia</span>
-        </button>
+          <button
+            type="button"
+            className={`gm-chip gm-chip-topo ${showRainRadar ? 'is-active' : ''}`}
+            aria-pressed={showRainRadar}
+            onClick={onToggleRainRadar}
+            title="Mostrar u ocultar el radar de lluvia en vivo (RainViewer)"
+          >
+            <Icon name="rainy" size={16} />
+            <span>Lluvia</span>
+          </button>
 
-        <button
-          type="button"
-          className="gm-chip gm-chip-help"
-          onClick={onOpenHelp}
-          title="Abrir guía rápida de cómo usar el mapa"
-        >
-          <HelpCircle size={14} aria-hidden="true" />
-          <span>Ayuda</span>
-        </button>
+          <button
+            type="button"
+            className="gm-chip gm-chip-help"
+            onClick={onOpenHelp}
+            title="Abrir guía rápida de cómo usar el mapa"
+          >
+            <Icon name="help" size={16} />
+            <span>Ayuda</span>
+          </button>
+        </div>
       </div>
 
       {/* Escudo de Nogales, Veracruz — top-right corner over map */}
@@ -1215,17 +1265,19 @@ export function RegionMap3D({
         <div className={`gm-legend ${panelOpen ? 'is-shifted' : ''}`}>
           {layerMode === 'zones' ? (
             <div className="gm-legend-row">
-              {Object.entries(THEME_META).map(([k, meta]) => {
-                const Icon = THEME_ICONS[k] || Landmark;
-                return (
-                  <span key={k} className="gm-legend-item">
-                    <Icon size={13} style={{ color: meta.color }} aria-hidden="true" />
-                    <span>{meta.label}</span>
-                  </span>
-                );
-              })}
+              {Object.entries(THEME_META).map(([k, meta]) => (
+                <span key={k} className="gm-legend-item">
+                  <Icon
+                    name={THEME_ICON_NAMES[k] || 'account_balance'}
+                    size={15}
+                    filled
+                    style={{ color: meta.color }}
+                  />
+                  <span>{meta.label}</span>
+                </span>
+              ))}
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#1a73e8', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span className="gm-dot" style={{ background: '#1E3A5F', border: '1.5px solid #fff' }} aria-hidden="true" />
                 <span>Obras ORFIS 2026</span>
               </span>
             </div>
@@ -1305,7 +1357,7 @@ export function RegionMap3D({
             aria-label="Ver corredor completo"
             title="Encuadrar los 6 municipios"
           >
-            <LocateFixed size={17} />
+            <Icon name="my_location" size={18} />
           </button>
         </div>
 
@@ -1317,7 +1369,7 @@ export function RegionMap3D({
             aria-label="Acercar"
             title="Acercar"
           >
-            <Plus size={18} />
+            <Icon name="add" size={20} />
           </button>
           <button
             type="button"
@@ -1326,7 +1378,7 @@ export function RegionMap3D({
             aria-label="Alejar"
             title="Alejar"
           >
-            <Minus size={18} />
+            <Icon name="remove" size={20} />
           </button>
         </div>
       </div>

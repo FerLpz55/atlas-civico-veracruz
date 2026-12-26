@@ -1,30 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Calendar,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  Cloud,
-  CloudFog,
-  CloudRain,
-  Droplets,
-  ExternalLink,
-  Factory,
-  Flag,
-  Landmark,
-  MapPin,
-  Music,
-  Phone,
-  Route,
-  Search,
-  Snowflake,
-  Sparkles,
-  Sun,
-  Trees,
-  X,
-} from 'lucide-react';
+import { Icon } from './Icon';
 import {
   ORFIS_OBRA_URL,
   obraLngLat,
@@ -94,20 +69,20 @@ const oneDecFmt = new Intl.NumberFormat('es-MX', {
   maximumFractionDigits: 1,
 });
 
-const THEME_ICONS: Record<string, typeof Droplets> = {
-  hidraulica: Droplets,
-  vialidad: Route,
-  patrimonio: Landmark,
-  industria: Factory,
-  turismo: Trees,
+const THEME_ICON_NAMES: Record<string, string> = {
+  hidraulica: 'water_drop',
+  vialidad: 'route',
+  patrimonio: 'account_balance',
+  industria: 'factory',
+  turismo: 'park',
 };
 
-const EVENT_ICONS: Record<EventCategory, typeof Calendar> = {
-  civico: Flag,
-  festival: Sparkles,
-  feria: Calendar,
-  patronal: Music,
-  navidad: Snowflake,
+const EVENT_ICON_NAMES: Record<EventCategory, string> = {
+  civico: 'flag',
+  festival: 'celebration',
+  feria: 'calendar_month',
+  patronal: 'music_note',
+  navidad: 'ac_unit',
 };
 
 const REGIONAL_TABS: Array<{ id: RegionalTab; label: string }> = [
@@ -141,7 +116,7 @@ function SourceLinks({ ids }: { ids: string[] }) {
           title={`${src.institution} — ${src.documentTitle}`}
         >
           <span>{src.shortName}</span>
-          <ExternalLink size={11} aria-hidden="true" />
+          <Icon name="open_in_new" size={13} />
         </a>
       ))}
     </div>
@@ -201,8 +176,8 @@ function ValleyElevationProfile({
       >
         <defs>
           <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1a73e8" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#1a73e8" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#1E3A5F" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#1E3A5F" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -224,7 +199,7 @@ function ValleyElevationProfile({
         />
 
         <path d={areaPath} fill="url(#elevFill)" />
-        <path d={linePath} fill="none" stroke="#1a73e8" strokeWidth="2" />
+        <path d={linePath} fill="none" stroke="#1E3A5F" strokeWidth="2" />
 
         {pts.map((p, idx) => {
           const isHovered = hoveredId === p.muni.id;
@@ -246,7 +221,7 @@ function ValleyElevationProfile({
                 y1={p.y}
                 x2={p.x}
                 y2={height - padBottom}
-                stroke={isHovered ? '#ea4335' : '#dadce0'}
+                stroke={isHovered ? '#B4432C' : '#dadce0'}
                 strokeWidth={isHovered ? 1.5 : 1}
                 strokeDasharray={isHovered ? undefined : '2 2'}
               />
@@ -256,8 +231,8 @@ function ValleyElevationProfile({
                 cx={p.x}
                 cy={p.y}
                 r={isHovered ? 4.8 : 3.4}
-                fill={isHovered ? '#ea4335' : '#ffffff'}
-                stroke={isHovered ? '#ffffff' : '#1a73e8'}
+                fill={isHovered ? '#B4432C' : '#ffffff'}
+                stroke={isHovered ? '#ffffff' : '#1E3A5F'}
                 strokeWidth="2"
               />
               {(idx === 0 || idx === 4 || idx === 5 || isHovered) && (
@@ -319,6 +294,7 @@ export function RewindSidebar({
   const [query, setQuery] = useState('');
   const [orfisFilter, setOrfisFilter] = useState('');
   const [showAllOrfis, setShowAllOrfis] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [eventMuniFilter, setEventMuniFilter] = useState<string>('todos');
   const [searchFocused, setSearchFocused] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -422,6 +398,28 @@ export function RewindSidebar({
 
   const heroTargetId = selectedMunicipality?.id ?? 'orizaba';
   const photo = getPhoto(heroTargetId);
+  const handleShare = useCallback(async () => {
+    const shareUrl = window.location.href;
+    const shareTitle = selectedMunicipality
+      ? `${selectedMunicipality.officialName} — Rewind Altas Montañas 2026`
+      : 'Rewind Altas Montañas 2026';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+        return;
+      }
+    } catch {
+      // User cancelled or share unsupported — fall back to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  }, [selectedMunicipality]);
+
   const validPhotoUrl =
     photo?.imageUrl && photo.imageUrl !== failedUrl ? photo.imageUrl : null;
 
@@ -552,7 +550,7 @@ export function RewindSidebar({
           onClick={onTogglePanel}
           aria-label="Abrir buscador y panel"
         >
-          <Search size={16} aria-hidden="true" />
+          <Icon name="search" size={18} />
           <span>Buscar en Altas Montañas</span>
         </button>
       )}
@@ -618,11 +616,11 @@ export function RewindSidebar({
                 aria-label="Volver a Altas Montañas"
                 title="Volver a la vista general"
               >
-                <ArrowLeft size={17} />
+                <Icon name="arrow_back" size={19} />
               </button>
             ) : (
               <span className="gm-search-leading" aria-hidden="true">
-                <Search size={17} />
+                <Icon name="search" size={19} />
               </span>
             )}
 
@@ -662,7 +660,7 @@ export function RewindSidebar({
                 aria-label="Limpiar selección"
                 title="Limpiar"
               >
-                <X size={17} />
+                <Icon name="close" size={19} />
               </button>
             )}
           </div>
@@ -701,7 +699,7 @@ export function RewindSidebar({
                         }
                       }}
                     >
-                      <MapPin size={16} className="gm-auto-pin" aria-hidden="true" />
+                      <Icon name="location_on" size={18} filled className="gm-auto-pin" />
                       <span className="gm-auto-text">
                         <span className="gm-auto-title">{item.title}</span>
                         <span className="gm-auto-sub">{item.subtitle}</span>
@@ -762,11 +760,32 @@ export function RewindSidebar({
           )}
 
           <div className="gm-place-header">
-            <h1 className="gm-place-title">
-              {selectedMunicipality
-                ? selectedMunicipality.officialName
-                : CORRIDOR_SUMMARY.name}
-            </h1>
+            <div className="gm-place-title-row">
+              <h1 className="gm-place-title">
+                {selectedMunicipality
+                  ? selectedMunicipality.officialName
+                  : CORRIDOR_SUMMARY.name}
+              </h1>
+              <button
+                type="button"
+                className="gm-share-btn"
+                onClick={handleShare}
+                title="Compartir enlace de esta vista"
+                aria-label={copiedShare ? 'Enlace copiado' : 'Compartir enlace'}
+              >
+                {copiedShare ? (
+                  <>
+                    <Icon name="check" size={16} />
+                    <span>Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon name="share" size={16} />
+                    <span>Compartir</span>
+                  </>
+                )}
+              </button>
+            </div>
             <p className="gm-place-sub">
               {selectedMunicipality
                 ? `Veracruz · ${intFmt.format(selectedMunicipality.altitudeM)} metros sobre el nivel del mar`
@@ -775,16 +794,16 @@ export function RewindSidebar({
             {(() => {
               const wx = weatherByMuni[selectedMunicipality?.id ?? 'orizaba'];
               if (!wx) return null;
-              const WxIcon = wx.isFogRisk
-                ? CloudFog
+              const wxIconName = wx.isFogRisk
+                ? 'foggy'
                 : wx.isRainRisk
-                  ? CloudRain
+                  ? 'rainy'
                   : wx.cloudCoverPct >= 45
-                    ? Cloud
-                    : Sun;
+                    ? 'cloud'
+                    : 'wb_sunny';
               return (
                 <p className="gm-weather-line tabular-nums">
-                  <WxIcon size={14} aria-hidden="true" />
+                  <Icon name={wxIconName} size={16} filled />
                   <span>
                     {wx.temperatureC}°C · {wx.label} · {wx.rainProbPct}% lluvia
                     {wx.isFogRisk
@@ -841,15 +860,10 @@ export function RewindSidebar({
               >
                 <div className="gm-section">
                   {selectedZone && selectedZone.municipalityId === selectedMunicipality.id && (() => {
-                    const ZoneIcon = THEME_ICONS[selectedZone.theme] || Landmark;
                     return (
                       <div className="gm-active-zone">
                         <div className="gm-zone-head">
-                          <ZoneIcon
-                            size={15}
-                            style={{ color: THEME_META[selectedZone.theme].color, flexShrink: 0 }}
-                            aria-hidden="true"
-                          />
+                          <Icon name={THEME_ICON_NAMES[selectedZone.theme] || "account_balance"} size={17} filled style={{ color: THEME_META[selectedZone.theme].color }} />
                           <strong>{selectedZone.name}</strong>
                         </div>
                         <p className="gm-zone-meta">
@@ -897,7 +911,6 @@ export function RewindSidebar({
                     <h2 className="gm-section-title">Zonas trazadas en el mapa</h2>
                     <ul className="gm-place-list">
                       {muniZones.map((zone) => {
-                        const ZoneIcon = THEME_ICONS[zone.theme] || Landmark;
                         return (
                           <li key={zone.id}>
                             <button
@@ -905,12 +918,7 @@ export function RewindSidebar({
                               className={`gm-place-item ${selectedZone?.id === zone.id ? 'is-selected' : ''}`}
                               onClick={() => onSelectZone(zone)}
                             >
-                              <ZoneIcon
-                                size={16}
-                                className="gm-zone-icon"
-                                style={{ color: THEME_META[zone.theme].color }}
-                                aria-hidden="true"
-                              />
+                              <Icon name={THEME_ICON_NAMES[zone.theme] || "account_balance"} size={18} filled className="gm-zone-icon" style={{ color: THEME_META[zone.theme].color }} />
                               <span className="gm-place-item-body">
                                 <span className="gm-place-item-name">{zone.name}</span>
                                 <span className="gm-place-item-sub">{zone.keyFigure}</span>
@@ -928,7 +936,6 @@ export function RewindSidebar({
                     <h2 className="gm-section-title">Eventos sociales y culturales 2026</h2>
                     <ul className="gm-place-list">
                       {muniEvents.map((ev) => {
-                        const EvIcon = EVENT_ICONS[ev.category] || Calendar;
                         return (
                           <li key={ev.id}>
                             <button
@@ -936,12 +943,7 @@ export function RewindSidebar({
                               className="gm-place-item"
                               onClick={() => onSelectEvent?.(ev)}
                             >
-                              <EvIcon
-                                size={16}
-                                className="gm-zone-icon"
-                                style={{ color: EVENT_CATEGORY_META[ev.category].color }}
-                                aria-hidden="true"
-                              />
+                              <Icon name={EVENT_ICON_NAMES[ev.category] || "calendar_month"} size={18} filled className="gm-zone-icon" style={{ color: EVENT_CATEGORY_META[ev.category].color }} />
                               <span className="gm-place-item-body">
                                 <span className="gm-place-item-name">{ev.title}</span>
                                 <span className="gm-place-item-sub">
@@ -970,12 +972,7 @@ export function RewindSidebar({
                           href={`tel:${contact.phone}`}
                           className="gm-place-item gm-external-row"
                         >
-                          <Phone
-                            size={15}
-                            className="gm-zone-icon"
-                            style={{ color: '#00695c' }}
-                            aria-hidden="true"
-                          />
+                          <Icon name="call" size={18} filled className="gm-zone-icon" style={{ color: '#2E5E4E' }} />
                           <span className="gm-place-item-body">
                             <span className="gm-place-item-name">{contact.label}</span>
                             <span className="gm-place-item-sub">{contact.detail}</span>
@@ -1075,7 +1072,7 @@ export function RewindSidebar({
                                 className="gm-source-link"
                               >
                                 <span>Ficha ORFIS</span>
-                                <ExternalLink size={11} aria-hidden="true" />
+                                <Icon name="open_in_new" size={13} />
                               </a>
                               <button
                                 type="button"
@@ -1084,7 +1081,7 @@ export function RewindSidebar({
                                 aria-label="Cerrar detalle de obra"
                                 title="Cerrar"
                               >
-                                <X size={14} />
+                                <Icon name="close" size={16} />
                               </button>
                             </div>
                           </div>
@@ -1210,7 +1207,7 @@ export function RewindSidebar({
                       className="gm-source-link"
                     >
                       <span>Portal oficial SIMVER / COMVER (ORFIS)</span>
-                      <ExternalLink size={11} aria-hidden="true" />
+                      <Icon name="open_in_new" size={13} />
                     </a>
                   </div>
                 </div>
@@ -1302,7 +1299,7 @@ export function RewindSidebar({
                             className="gm-biblio-link"
                           >
                             <span>{src.institution}</span>
-                            <ExternalLink size={12} aria-hidden="true" />
+                            <Icon name="open_in_new" size={14} />
                           </a>
                           <span className="gm-biblio-doc">{src.documentTitle}</span>
                         </li>
@@ -1366,20 +1363,14 @@ export function RewindSidebar({
                   </div>
                   <ul className="gm-place-list">
                     {featuredEvents.map((ev) => {
-                      const EvIcon = EVENT_ICONS[ev.category] || Calendar;
                       return (
-                        <li key={ev.id}>
+                          <li key={ev.id}>
                           <button
                             type="button"
                             className="gm-place-item"
                             onClick={() => onSelectEvent?.(ev)}
                           >
-                            <EvIcon
-                              size={16}
-                              className="gm-zone-icon"
-                              style={{ color: EVENT_CATEGORY_META[ev.category].color }}
-                              aria-hidden="true"
-                            />
+                            <Icon name={EVENT_ICON_NAMES[ev.category] || "calendar_month"} size={18} filled className="gm-zone-icon" style={{ color: EVENT_CATEGORY_META[ev.category].color }} />
                             <span className="gm-place-item-body">
                               <span className="gm-place-item-name">{ev.title}</span>
                               <span className="gm-place-item-sub">
@@ -1405,7 +1396,7 @@ export function RewindSidebar({
                           onMouseLeave={() => onHoverMunicipality(null)}
                           onClick={() => onSelectMunicipality(m)}
                         >
-                          <MapPin size={17} className="gm-list-pin" aria-hidden="true" />
+                          <Icon name="location_on" size={19} filled className="gm-list-pin" />
                           <span className="gm-place-item-body">
                             <span className="gm-place-item-head">
                               <span className="gm-place-item-name">{m.officialName}</span>
@@ -1463,20 +1454,14 @@ export function RewindSidebar({
                   </div>
                   <ul className="gm-place-list">
                     {filteredEvents.map((ev) => {
-                      const EvIcon = EVENT_ICONS[ev.category] || Calendar;
                       return (
-                        <li key={ev.id}>
+                          <li key={ev.id}>
                           <button
                             type="button"
                             className="gm-place-item"
                             onClick={() => onSelectEvent?.(ev)}
                           >
-                            <EvIcon
-                              size={16}
-                              className="gm-zone-icon"
-                              style={{ color: EVENT_CATEGORY_META[ev.category].color }}
-                              aria-hidden="true"
-                            />
+                            <Icon name={EVENT_ICON_NAMES[ev.category] || "calendar_month"} size={18} filled className="gm-zone-icon" style={{ color: EVENT_CATEGORY_META[ev.category].color }} />
                             <span className="gm-place-item-body">
                               <span className="gm-place-item-name">{ev.title}</span>
                               <span className="gm-place-item-sub">
@@ -1519,7 +1504,7 @@ export function RewindSidebar({
                   </div>
                   {Object.values(weatherByMuni).some((w) => w.isFogRisk || w.isRainRisk) ? (
                     <p className="gm-weather-alert">
-                      <AlertTriangle size={14} aria-hidden="true" />
+                      <Icon name="warning" size={16} filled />
                       <span>
                         Precaución en carretera: se detecta lluvia o baja visibilidad en la zona. Activa el botón <strong>Lluvia</strong> en el mapa para ver el radar en vivo.
                       </span>
@@ -1544,12 +1529,7 @@ export function RewindSidebar({
                         rel="noopener noreferrer"
                         className="gm-place-item gm-external-row"
                       >
-                        <AlertTriangle
-                          size={16}
-                          className="gm-zone-icon"
-                          style={{ color: '#b45309' }}
-                          aria-hidden="true"
-                        />
+                        <Icon name="warning" size={18} filled className="gm-zone-icon" style={{ color: '#B4532A' }} />
                         <span className="gm-place-item-body">
                           <span className="gm-place-item-name">
                             CAPUFE (@CAPUFE)
@@ -1558,7 +1538,7 @@ export function RewindSidebar({
                             Cierres totales o parciales, accidentes y estado de casetas
                           </span>
                         </span>
-                        <ExternalLink size={13} className="gm-row-ext" aria-hidden="true" />
+                        <Icon name="open_in_new" size={14} className="gm-row-ext" />
                       </a>
                     </li>
                     <li>
@@ -1566,12 +1546,7 @@ export function RewindSidebar({
                         href="tel:074"
                         className="gm-place-item gm-external-row"
                       >
-                        <Phone
-                          size={16}
-                          className="gm-zone-icon"
-                          style={{ color: '#00695c' }}
-                          aria-hidden="true"
-                        />
+                        <Icon name="call" size={18} filled className="gm-zone-icon" style={{ color: '#2E5E4E' }} />
                         <span className="gm-place-item-body">
                           <span className="gm-place-item-name">
                             Línea CAPUFE 074
@@ -1589,12 +1564,7 @@ export function RewindSidebar({
                         rel="noopener noreferrer"
                         className="gm-place-item gm-external-row"
                       >
-                        <Car
-                          size={16}
-                          className="gm-zone-icon"
-                          style={{ color: '#37474f' }}
-                          aria-hidden="true"
-                        />
+                        <Icon name="directions_car" size={18} filled className="gm-zone-icon" style={{ color: '#37474f' }} />
                         <span className="gm-place-item-body">
                           <span className="gm-place-item-name">
                             Guardia Nacional Carreteras (@GN_Carreteras)
@@ -1603,7 +1573,7 @@ export function RewindSidebar({
                             Alertas oficiales por vehículos varados, lluvia y bloqueos
                           </span>
                         </span>
-                        <ExternalLink size={13} className="gm-row-ext" aria-hidden="true" />
+                        <Icon name="open_in_new" size={14} className="gm-row-ext" />
                       </a>
                     </li>
                     <li>
@@ -1613,12 +1583,7 @@ export function RewindSidebar({
                         rel="noopener noreferrer"
                         className="gm-place-item gm-external-row"
                       >
-                        <Route
-                          size={16}
-                          className="gm-zone-icon"
-                          style={{ color: '#1565c0' }}
-                          aria-hidden="true"
-                        />
+                        <Icon name="route" size={18} filled className="gm-zone-icon" style={{ color: '#1E5F74' }} />
                         <span className="gm-place-item-body">
                           <span className="gm-place-item-name">
                             Mapa en vivo de tráfico (Waze)
@@ -1627,7 +1592,7 @@ export function RewindSidebar({
                             Filas vehiculares y reportes en tiempo real de conductores
                           </span>
                         </span>
-                        <ExternalLink size={13} className="gm-row-ext" aria-hidden="true" />
+                        <Icon name="open_in_new" size={14} className="gm-row-ext" />
                       </a>
                     </li>
                   </ul>
@@ -1761,20 +1726,14 @@ export function RewindSidebar({
                   </p>
                   <ul className="gm-place-list">
                     {MAPPED_ZONES_2026.map((zone) => {
-                      const ZoneIcon = THEME_ICONS[zone.theme] || Landmark;
                       return (
-                        <li key={zone.id}>
+                          <li key={zone.id}>
                           <button
                             type="button"
                             className="gm-place-item"
                             onClick={() => onSelectZone(zone)}
                           >
-                            <ZoneIcon
-                              size={16}
-                              className="gm-zone-icon"
-                              style={{ color: THEME_META[zone.theme].color }}
-                              aria-hidden="true"
-                            />
+                            <Icon name={THEME_ICON_NAMES[zone.theme] || "account_balance"} size={18} filled className="gm-zone-icon" style={{ color: THEME_META[zone.theme].color }} />
                             <span className="gm-place-item-body">
                               <span className="gm-place-item-name">{zone.name}</span>
                               <span className="gm-place-item-sub">
@@ -1808,7 +1767,7 @@ export function RewindSidebar({
                           className="gm-biblio-link"
                         >
                           <span>{src.institution}</span>
-                          <ExternalLink size={12} aria-hidden="true" />
+                          <Icon name="open_in_new" size={14} />
                         </a>
                         <span className="gm-biblio-doc">
                           {src.documentTitle} ({src.year})
@@ -1836,7 +1795,7 @@ export function RewindSidebar({
           aria-label={panelOpen ? 'Contraer panel lateral' : 'Expandir panel lateral'}
           title={panelOpen ? 'Contraer panel lateral' : 'Expandir panel lateral'}
         >
-          {panelOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+          {panelOpen ? <Icon name="chevron_left" size={18} /> : <Icon name="chevron_right" size={18} />}
         </button>
       </aside>
 
@@ -1865,7 +1824,7 @@ export function RewindSidebar({
                 onClick={() => setLightboxIdx(null)}
                 aria-label="Cerrar fotografía"
               >
-                <X size={18} />
+                <Icon name="close" size={20} />
               </button>
             </div>
 
@@ -1891,7 +1850,7 @@ export function RewindSidebar({
                     setLightboxIdx((i) => (i !== null && i > 0 ? i - 1 : i))
                   }
                 >
-                  <ChevronLeft size={15} />
+                  <Icon name="chevron_left" size={17} />
                   <span>Anterior</span>
                 </button>
                 <span className="lightbox-count tabular-nums">
@@ -1908,7 +1867,7 @@ export function RewindSidebar({
                   }
                 >
                   <span>Siguiente</span>
-                  <ChevronRight size={15} />
+                  <Icon name="chevron_right" size={17} />
                 </button>
               </div>
               <a
@@ -1918,7 +1877,7 @@ export function RewindSidebar({
                 className="gm-source-link"
               >
                 <span>Abrir imagen original</span>
-                <ExternalLink size={12} aria-hidden="true" />
+                <Icon name="open_in_new" size={14} />
               </a>
             </div>
           </div>

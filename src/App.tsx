@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Building2, HardHat, HelpCircle, Map as MapIcon } from 'lucide-react';
+import { Icon } from './components/Icon';
 import { HelpTutorialDialog } from './components/HelpTutorialDialog';
 import { LegalDialog } from './components/LegalDialog';
 import {
@@ -92,6 +92,7 @@ export function App() {
     selectedMunicipality?.id ?? null,
     selectedOrfisObra?.Id ?? null
   );
+  const urlInitDoneRef = useRef(false);
 
   const requestFocus = useCallback(
     (type: FocusRequest['type'], id?: string, coords?: [number, number]) => {
@@ -100,6 +101,72 @@ export function App() {
     },
     []
   );
+
+  // Restore municipality from shareable link (?m=orizaba) on first load
+  useEffect(() => {
+    if (urlInitDoneRef.current) return;
+    urlInitDoneRef.current = true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const mParam = params.get('m');
+      if (mParam) {
+        const muni = MUNICIPALITIES.find((m) => m.id === mParam) ?? null;
+        if (muni) {
+          setSelectedMunicipality(muni);
+          setMunicipalTab('resumen');
+          requestFocus('municipality', muni.id);
+        }
+      }
+    } catch {
+      // ignore URL errors
+    }
+  }, [requestFocus]);
+
+  // Restore obra from shareable link (?obra=1234) once ORFIS obras preload
+  const obraInitDoneRef = useRef(false);
+  useEffect(() => {
+    if (obraInitDoneRef.current || orfisState.allObras.length === 0) return;
+    try {
+      const obraParam = new URLSearchParams(window.location.search).get('obra');
+      if (!obraParam) {
+        obraInitDoneRef.current = true;
+        return;
+      }
+      const targetId = Number(obraParam);
+      const obra = orfisState.allObras.find((o) => o.Id === targetId);
+      if (obra) {
+        obraInitDoneRef.current = true;
+        const slugEntry = Object.entries(ORFIS_ENTE_IDS).find(
+          ([, enteId]) => enteId === obra.MunicipioId
+        );
+        if (slugEntry) {
+          const muni = MUNICIPALITIES.find((m) => m.id === slugEntry[0]) ?? null;
+          if (muni) setSelectedMunicipality(muni);
+        }
+        setSelectedOrfisObra(obra);
+        setMunicipalTab('informe');
+        const coords = obraLngLat(obra);
+        if (coords) requestFocus('point', String(obra.Id), coords);
+      }
+    } catch {
+      // ignore
+    }
+  }, [orfisState.allObras, requestFocus]);
+
+  // Keep shareable URL in sync with selected municipality / obra
+  useEffect(() => {
+    if (!urlInitDoneRef.current) return;
+    try {
+      const url = new URL(window.location.href);
+      if (selectedMunicipality) url.searchParams.set('m', selectedMunicipality.id);
+      else url.searchParams.delete('m');
+      if (selectedOrfisObra) url.searchParams.set('obra', String(selectedOrfisObra.Id));
+      else url.searchParams.delete('obra');
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      // ignore
+    }
+  }, [selectedMunicipality, selectedOrfisObra]);
 
   const handleSelectMunicipality = useCallback(
     (muni: MunicipalityRecord) => {
@@ -290,7 +357,7 @@ export function App() {
           aria-current={mobileActive === 'mapa' ? 'page' : undefined}
           onClick={() => handleMobileTab('mapa')}
         >
-          <MapIcon size={20} strokeWidth={mobileActive === 'mapa' ? 2.2 : 1.8} aria-hidden="true" />
+          <Icon name="map" size={21} filled={mobileActive === 'mapa'} />
           <span>Mapa</span>
         </button>
 
@@ -300,7 +367,7 @@ export function App() {
           aria-current={mobileActive === 'municipios' ? 'page' : undefined}
           onClick={() => handleMobileTab('municipios')}
         >
-          <Building2 size={20} strokeWidth={mobileActive === 'municipios' ? 2.2 : 1.8} aria-hidden="true" />
+          <Icon name="location_city" size={21} filled={mobileActive === 'municipios'} />
           <span>Municipios</span>
         </button>
 
@@ -310,7 +377,7 @@ export function App() {
           aria-current={mobileActive === 'obras' ? 'page' : undefined}
           onClick={() => handleMobileTab('obras')}
         >
-          <HardHat size={20} strokeWidth={mobileActive === 'obras' ? 2.2 : 1.8} aria-hidden="true" />
+          <Icon name="construction" size={21} filled={mobileActive === 'obras'} />
           <span>Obras</span>
         </button>
 
@@ -319,7 +386,7 @@ export function App() {
           className="mobile-nav-btn"
           onClick={() => handleMobileTab('ayuda')}
         >
-          <HelpCircle size={20} strokeWidth={1.8} aria-hidden="true" />
+          <Icon name="help" size={21} />
           <span>Ayuda</span>
         </button>
       </nav>

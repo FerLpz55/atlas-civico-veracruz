@@ -234,11 +234,11 @@ export const CORRIDOR_SUMMARY = {
 };
 
 export const THEME_META: Record<ZoneTheme, { label: string; color: string }> = {
-  hidraulica: { label: 'Obra hidráulica', color: '#0288d1' },
-  vialidad: { label: 'Vialidad y transporte', color: '#e65100' },
-  patrimonio: { label: 'Patrimonio urbano', color: '#7b1fa2' },
-  industria: { label: 'Zona industrial', color: '#f57c00' },
-  turismo: { label: 'Reserva y turismo', color: '#00897b' },
+  hidraulica: { label: 'Obra hidráulica', color: '#1E5F74' },
+  vialidad: { label: 'Vialidad y transporte', color: '#B4532A' },
+  patrimonio: { label: 'Patrimonio urbano', color: '#5D4B7A' },
+  industria: { label: 'Zona industrial', color: '#9E6224' },
+  turismo: { label: 'Reserva y turismo', color: '#2E5E4E' },
 };
 
 export const MUNICIPALITIES: MunicipalityRecord[] = [

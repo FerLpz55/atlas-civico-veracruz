@@ -1,20 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Compass,
-  Image,
-  Layers,
-  LocateFixed,
-  MapPin,
-  Minus,
-  MousePointerClick,
-  Move,
-  Plus,
-  Search,
-  X,
-} from 'lucide-react';
+import { Icon } from './Icon';
 
 interface HelpTutorialDialogProps {
   open: boolean;
@@ -22,9 +7,10 @@ interface HelpTutorialDialogProps {
 }
 
 interface TutorialItem {
-  icon: typeof MapPin;
+  icon: string;
   label: string;
   detail: string;
+  plusMinus?: boolean;
 }
 
 interface TutorialStep {
@@ -40,12 +26,12 @@ const TUTORIAL_STEPS: TutorialStep[] = [
       'Toca cualquiera de los seis municipios directamente sobre el mapa o selecciónalo en la lista de municipios.',
     items: [
       {
-        icon: MapPin,
+        icon: 'location_on',
         label: 'En el mapa o en la lista',
         detail: 'Mendoza, Nogales, Huiloapan, Río Blanco, Orizaba e Ixtaczoquitlán.',
       },
       {
-        icon: Search,
+        icon: 'search',
         label: 'Buscador superior',
         detail: 'Escribe el nombre de un municipio o colonia para ir directo.',
       },
@@ -57,17 +43,18 @@ const TUTORIAL_STEPS: TutorialStep[] = [
       'Arrastra con el ratón o con un dedo para recorrer el valle. Usa los botones de la esquina inferior derecha para acercar o cambiar la perspectiva.',
     items: [
       {
-        icon: Move,
+        icon: 'open_with',
         label: 'Arrastrar para recorrer',
         detail: 'Mantén presionado y mueve el cursor hacia cualquier dirección.',
       },
       {
-        icon: Plus,
+        icon: 'add',
+        plusMinus: true,
         label: 'Acercar o alejar',
         detail: 'Usa los botones + y −, o gira la rueda del ratón.',
       },
       {
-        icon: Layers,
+        icon: 'layers',
         label: 'Vista 2D / 3D',
         detail: 'Alterna entre vista plana desde arriba y vista inclinada con cerros.',
       },
@@ -79,19 +66,19 @@ const TUTORIAL_STEPS: TutorialStep[] = [
       'Al entrar a un municipio, abre la pestaña "Obras 2026" para revisar los montos invertidos y las fotografías oficiales de avance.',
     items: [
       {
-        icon: MousePointerClick,
-        label: 'Puntos azules en el mapa',
-        detail: 'Cada punto marca una obra registrada; tócalo para acercarte a su calle.',
+        icon: 'touch_app',
+        label: 'Puntos agrupados en el mapa',
+        detail: 'Toca un círculo numerado para acercarte y ver cada obra registrada en su calle.',
       },
       {
-        icon: Camera,
+        icon: 'photo_camera',
         label: 'Fotografías de campo',
         detail: 'Toca cualquier foto pequeña para verla en pantalla completa.',
       },
       {
-        icon: Image,
-        label: 'Cambiar año fiscal',
-        detail: 'Puedes revisar reportes de 2026, 2025 o años anteriores.',
+        icon: 'rainy',
+        label: 'Clima y radar de lluvia',
+        detail: 'Consulta la temperatura actual y activa el botón Lluvia en el mapa para ver el radar.',
       },
     ],
   },
@@ -101,12 +88,12 @@ const TUTORIAL_STEPS: TutorialStep[] = [
       'Si acercaste demasiado el mapa o rotaste la vista, usa los controles de la esquina inferior derecha para regresar al valle completo.',
     items: [
       {
-        icon: LocateFixed,
+        icon: 'my_location',
         label: 'Encuadrar los 6 municipios',
         detail: 'Regresa la cámara a la vista general de toda la región.',
       },
       {
-        icon: Compass,
+        icon: 'explore',
         label: 'Brújula al norte',
         detail: 'Endereza el mapa hacia el norte con un solo clic.',
       },
@@ -153,7 +140,7 @@ export function HelpTutorialDialog({ open, onClose }: HelpTutorialDialogProps) {
             onClick={onClose}
             aria-label="Cerrar guía"
           >
-            <X size={18} />
+            <Icon name="close" size={20} />
           </button>
         </div>
 
@@ -164,27 +151,24 @@ export function HelpTutorialDialog({ open, onClose }: HelpTutorialDialogProps) {
           <p className="tutorial-desc">{step.description}</p>
 
           <ul className="tutorial-list">
-            {step.items.map((item) => {
-              const ItemIcon = item.icon;
-              return (
-                <li key={item.label} className="tutorial-row">
-                  <span className="tutorial-row-icon" aria-hidden="true">
-                    {item.icon === Plus ? (
-                      <span className="tutorial-plus-minus">
-                        <Plus size={14} />
-                        <Minus size={14} />
-                      </span>
-                    ) : (
-                      <ItemIcon size={18} strokeWidth={1.9} />
-                    )}
-                  </span>
-                  <div className="tutorial-row-text">
-                    <strong>{item.label}</strong>
-                    <span>{item.detail}</span>
-                  </div>
-                </li>
-              );
-            })}
+            {step.items.map((item) => (
+              <li key={item.label} className="tutorial-row">
+                <span className="tutorial-row-icon" aria-hidden="true">
+                  {item.plusMinus ? (
+                    <span className="tutorial-plus-minus">
+                      <Icon name="add" size={16} />
+                      <Icon name="remove" size={16} />
+                    </span>
+                  ) : (
+                    <Icon name={item.icon} size={20} />
+                  )}
+                </span>
+                <div className="tutorial-row-text">
+                  <strong>{item.label}</strong>
+                  <span>{item.detail}</span>
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -196,7 +180,7 @@ export function HelpTutorialDialog({ open, onClose }: HelpTutorialDialogProps) {
           >
             {stepIdx > 0 ? (
               <>
-                <ChevronLeft size={16} aria-hidden="true" />
+                <Icon name="chevron_left" size={18} />
                 <span>Anterior</span>
               </>
             ) : (
@@ -219,7 +203,7 @@ export function HelpTutorialDialog({ open, onClose }: HelpTutorialDialogProps) {
               onClick={() => setStepIdx((i) => i + 1)}
             >
               <span>Siguiente</span>
-              <ChevronRight size={16} aria-hidden="true" />
+              <Icon name="chevron_right" size={18} />
             </button>
           )}
         </div>
