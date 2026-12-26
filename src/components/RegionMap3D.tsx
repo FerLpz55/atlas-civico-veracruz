@@ -1,0 +1,1214 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import maplibregl, { type Map as MapLibreMap } from 'maplibre-gl';
+import mlcontour from 'maplibre-contour';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import {
+  Droplets,
+  Factory,
+  HelpCircle,
+  Landmark,
+  LocateFixed,
+  Minus,
+  Mountain,
+  Plus,
+  Route,
+  Trees,
+} from 'lucide-react';
+import type { OrfisObra, OrfisResumen } from '../api/orfis';
+import {
+  MAPPED_ZONES_2026,
+  MUNICIPALITIES,
+  REGION_BOUNDS,
+  THEME_META,
+  type MappedZone,
+  type MunicipalityRecord,
+} from '../data/regionRewind2026';
+import { getPreparedCartography } from '../utils/cartography';
+
+export type MapLayerMode = 'zones' | 'boundaries' | 'choropleth';
+
+export interface FocusRequest {
+  type: 'region' | 'municipality' | 'zone' | 'point';
+  id?: string;
+  coords?: [number, number];
+  nonce: number;
+}
+
+interface RegionMap3DProps {
+  is3D: boolean;
+  showContours: boolean;
+  panelOpen: boolean;
+  layerMode: MapLayerMode;
+  selectedMunicipality: MunicipalityRecord | null;
+  selectedZone: MappedZone | null;
+  orfisResumen: OrfisResumen | null;
+  selectedOrfisObra: OrfisObra | null;
+  focusRequest: FocusRequest | null;
+  hoveredMunicipalityId: string | null;
+  onToggle3D: () => void;
+  onToggleContours: () => void;
+  onOpenHelp: () => void;
+  onChangeLayerMode: (mode: MapLayerMode) => void;
+  onResetRegion: () => void;
+  onSelectMunicipality: (muni: MunicipalityRecord) => void;
+  onSelectZone: (zone: MappedZone) => void;
+  onSelectOrfisObra: (obra: OrfisObra) => void;
+}
+
+// Shared Web-Worker DEM source for 3D terrain, Swiss 315° hillshading, and vector contour isolines
+let sharedDemSource: InstanceType<typeof mlcontour.DemSource> | null = null;
+function getDemSource() {
+  if (!sharedDemSource) {
+    sharedDemSource = new mlcontour.DemSource({
+      url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+      encoding: 'terrarium',
+      maxzoom: 13,
+      worker: true,
+      cacheSize: 100,
+    });
+    sharedDemSource.setupMaplibre(maplibregl);
+  }
+  return sharedDemSource;
+}
+
+function formatDMS(deg: number, posHem: string, negHem: string): string {
+  const hem = deg >= 0 ? posHem : negHem;
+  const abs = Math.abs(deg);
+  const d = Math.floor(abs);
+  const mFloat = (abs - d) * 60;
+  const m = Math.floor(mFloat);
+  const s = Math.round((mFloat - m) * 60);
+  const sClean = s === 60 ? 59 : s;
+  return `${d}°${String(m).padStart(2, '0')}'${String(sClean).padStart(2, '0')}" ${hem}`;
+}
+
+const intFmt = new Intl.NumberFormat('es-MX');
+
+const THEME_ICONS: Record<string, typeof Droplets> = {
+  hidraulica: Droplets,
+  vialidad: Route,
+  patrimonio: Landmark,
+  industria: Factory,
+  turismo: Trees,
+};
+
+function buildPopupDom(title: string, subtitle: string, stat: string): HTMLElement {
+  const wrap = document.createElement('div');
+  const tEl = document.createElement('div');
+  tEl.className = 'gm-tt-title';
+  tEl.textContent = title;
+  const sEl = document.createElement('div');
+  sEl.className = 'gm-tt-sub';
+  sEl.textContent = subtitle;
+  const stEl = document.createElement('div');
+  stEl.className = 'gm-tt-stat';
+  stEl.textContent = stat;
+  wrap.append(tEl, sEl, stEl);
+  return wrap;
+}
+
+const LAYER_CHIPS: Array<{ id: MapLayerMode; label: string }> = [
+  { id: 'zones', label: 'Lugares y obras' },
+  { id: 'boundaries', label: 'Solo límites' },
+  { id: 'choropleth', label: 'Nivel de carencias' },
+];
+
+export function RegionMap3D({
+  is3D,
+  showContours,
+  panelOpen,
+  layerMode,
+  selectedMunicipality,
+  selectedZone,
+  orfisResumen,
+  selectedOrfisObra,
+  focusRequest,
+  hoveredMunicipalityId,
+  onToggle3D,
+  onToggleContours,
+  onOpenHelp,
+  onChangeLayerMode,
+  onResetRegion,
+  onSelectMunicipality,
+  onSelectZone,
+  onSelectOrfisObra,
+}: RegionMap3DProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const readyRef = useRef(false);
+  const compassSvgRef = useRef<SVGSVGElement | null>(null);
+  const coordsSpanRef = useRef<HTMLSpanElement | null>(null);
+  const elevSpanRef = useRef<HTMLSpanElement | null>(null);
+  const hoveredMuniIdRef = useRef<string>('');
+  const hoveredZoneIdRef = useRef<string>('');
+  const orfisObrasRef = useRef<OrfisObra[]>([]);
+
+  const [, setMapLoaded] = useState(false);
+  const carto = useMemo(() => getPreparedCartography(), []);
+
+  const onSelectMuniRef = useRef(onSelectMunicipality);
+  onSelectMuniRef.current = onSelectMunicipality;
+  const onSelectZoneRef = useRef(onSelectZone);
+  onSelectZoneRef.current = onSelectZone;
+  const onSelectObraRef = useRef(onSelectOrfisObra);
+  onSelectObraRef.current = onSelectOrfisObra;
+
+  const getMapPadding = (open: boolean) => {
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth > 780;
+    return {
+      left: open && isDesktop ? 476 : 56,
+      top: 72,
+      right: 68,
+      bottom: 84,
+    };
+  };
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const demSource = getDemSource();
+
+    const style: maplibregl.StyleSpecification = {
+      version: 8,
+      name: 'Valle de Orizaba Topographic Satellite',
+      glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+      sources: {
+        'esri-imagery': {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          attribution: 'Satélite © Esri, Maxar · Límites © OpenStreetMap / INEGI',
+          maxzoom: 18,
+        },
+        'esri-roads-ref': {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          maxzoom: 18,
+        },
+        'terrain-dem': {
+          type: 'raster-dem',
+          tiles: [demSource.sharedDemProtocolUrl],
+          encoding: 'terrarium',
+          tileSize: 256,
+          maxzoom: 13,
+        },
+        'hillshade-dem': {
+          type: 'raster-dem',
+          tiles: [demSource.sharedDemProtocolUrl],
+          encoding: 'terrarium',
+          tileSize: 256,
+          maxzoom: 13,
+        },
+        'contour-vectors': {
+          type: 'vector',
+          tiles: [
+            demSource.contourProtocolUrl({
+              multiplier: 1,
+              thresholds: {
+                11: [50, 250],
+                12: [25, 100],
+                14: [10, 50],
+              },
+              elevationKey: 'ele',
+              levelKey: 'level',
+              contourLayer: 'contours',
+            }),
+          ],
+          maxzoom: 15,
+        },
+      },
+      layers: [
+        {
+          id: 'bg-earth',
+          type: 'background',
+          paint: { 'background-color': '#0e171f' },
+        },
+        {
+          id: 'satellite-imagery',
+          type: 'raster',
+          source: 'esri-imagery',
+          paint: {
+            'raster-brightness-max': 1,
+            'raster-brightness-min': 0.01,
+            'raster-saturation': 0.02,
+            'raster-contrast': 0.06,
+          },
+        },
+        // Swisstopo northwest (315°) topographic hillshading
+        {
+          id: 'swiss-hillshade',
+          type: 'hillshade',
+          source: 'hillshade-dem',
+          paint: {
+            'hillshade-illumination-direction': 315,
+            'hillshade-exaggeration': 0.28,
+            'hillshade-shadow-color': '#09131c',
+            'hillshade-highlight-color': '#fffbeb',
+            'hillshade-accent-color': '#1e293b',
+          },
+        },
+        // Dynamic Web-Worker Topographic Isolines (Contours)
+        {
+          id: 'contours-line',
+          type: 'line',
+          source: 'contour-vectors',
+          'source-layer': 'contours',
+          layout: {
+            visibility: showContours ? 'visible' : 'none',
+            'line-join': 'round',
+          },
+          paint: {
+            'line-color': [
+              'case',
+              ['>=', ['get', 'level'], 1],
+              'rgba(255, 228, 173, 0.66)',
+              'rgba(255, 240, 209, 0.30)',
+            ],
+            'line-width': ['case', ['>=', ['get', 'level'], 1], 1.15, 0.6],
+          },
+        },
+        {
+          id: 'contours-labels',
+          type: 'symbol',
+          source: 'contour-vectors',
+          'source-layer': 'contours',
+          filter: ['>=', ['get', 'level'], 1],
+          minzoom: 12,
+          layout: {
+            visibility: showContours ? 'visible' : 'none',
+            'symbol-placement': 'line',
+            'text-field': ['concat', ['to-string', ['get', 'ele']], ' m'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': 10,
+            'text-max-angle': 25,
+            'symbol-spacing': 320,
+          },
+          paint: {
+            'text-color': '#fde68a',
+            'text-halo-color': 'rgba(15, 23, 42, 0.88)',
+            'text-halo-width': 1.4,
+          },
+        },
+        {
+          id: 'transportation-ref',
+          type: 'raster',
+          source: 'esri-roads-ref',
+          minzoom: 12,
+          paint: { 'raster-opacity': 0.48 },
+        },
+      ],
+    };
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style,
+      center: REGION_BOUNDS.center,
+      zoom: REGION_BOUNDS.initialZoom,
+      minZoom: REGION_BOUNDS.minZoom,
+      maxZoom: REGION_BOUNDS.maxZoom,
+      maxBounds: REGION_BOUNDS.maxBounds,
+      pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
+      bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
+      maxPitch: 68,
+      dragRotate: true,
+      pitchWithRotate: true,
+      touchPitch: true,
+      attributionControl: false,
+      fadeDuration: 150,
+      maxTileCacheSize: 90,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    });
+
+    map.addControl(
+      new maplibregl.ScaleControl({ maxWidth: 100, unit: 'metric' }),
+      'bottom-right'
+    );
+    map.addControl(
+      new maplibregl.AttributionControl({ compact: true }),
+      'bottom-right'
+    );
+
+    const popup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 10,
+      className: 'gm-tooltip',
+    });
+
+    // Sync rotating compass needle with map bearing
+    const syncCompass = () => {
+      if (compassSvgRef.current) {
+        const b = map.getBearing();
+        compassSvgRef.current.style.transform = `rotate(${(-b).toFixed(1)}deg)`;
+      }
+    };
+    map.on('rotate', syncCompass);
+
+    // Real-time Google Earth Pro / Swisstopo coordinate & DEM elevation readout
+    map.on('mousemove', (e) => {
+      if (coordsSpanRef.current) {
+        coordsSpanRef.current.textContent = `${formatDMS(e.lngLat.lat, 'N', 'S')}  ${formatDMS(e.lngLat.lng, 'E', 'O')}`;
+      }
+      if (elevSpanRef.current) {
+        const rawElev = map.queryTerrainElevation(e.lngLat);
+        const exag = map.getTerrain()?.exaggeration || 1;
+        if (rawElev !== null && rawElev !== undefined && Number.isFinite(rawElev)) {
+          elevSpanRef.current.textContent = `${intFmt.format(Math.round(rawElev / exag))} m s.n.m.`;
+        }
+      }
+    });
+
+    map.on('load', () => {
+      syncCompass();
+      try {
+        if (is3D) {
+          map.setTerrain({ source: 'terrain-dem', exaggeration: 1.3 });
+        }
+        map.setSky?.({
+          'sky-color': '#182635',
+          'sky-horizon-blend': 0.35,
+          'horizon-color': '#a8c3d8',
+          'horizon-fog-blend': 0.22,
+          'fog-color': '#dbe7f0',
+          'fog-ground-blend': 0.06,
+          'atmosphere-blend': 0.35,
+        });
+      } catch {
+        // ignore
+      }
+
+      // 1. Exact outside regional silhouette vignette (Turf union of the 6 municipalities)
+      map.addSource('outside-mask', {
+        type: 'geojson',
+        data: carto.outsideSilhouetteMask,
+      });
+      map.addLayer({
+        id: 'outside-mask-fill',
+        type: 'fill',
+        source: 'outside-mask',
+        paint: {
+          'fill-color': '#070f17',
+          'fill-opacity': 0.38,
+        },
+      });
+
+      // 2. Municipal Polygons (TopoJSON-decoded, 3,477 exact vertices + densified for 3D DEM)
+      map.addSource('muni-polygons', {
+        type: 'geojson',
+        data: carto.municipalPolygons,
+      });
+
+      map.addLayer({
+        id: 'muni-hover-fill',
+        type: 'fill',
+        source: 'muni-polygons',
+        paint: {
+          'fill-color': '#ffffff',
+          'fill-opacity': 0.015,
+        },
+      });
+
+      map.addLayer({
+        id: 'muni-selected-fill',
+        type: 'fill',
+        source: 'muni-polygons',
+        filter: ['==', ['get', 'id'], ''],
+        paint: {
+          'fill-color': '#ea4335',
+          'fill-opacity': 0.09,
+        },
+      });
+
+      map.addLayer({
+        id: 'muni-choropleth-fill',
+        type: 'fill',
+        source: 'muni-polygons',
+        layout: { visibility: 'none' },
+        paint: {
+          'fill-color': ['get', 'choroplethColor'],
+          'fill-opacity': 0.56,
+        },
+      });
+
+      // 3. Shared-arc TopoJSON Borders (internal borders drawn ONCE, external perimeter drawn ONCE)
+      map.addSource('muni-internal-mesh', {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: carto.internalBordersMesh,
+        },
+      });
+      map.addLayer({
+        id: 'muni-internal-casing',
+        type: 'line',
+        source: 'muni-internal-mesh',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': 'rgba(15, 23, 42, 0.55)',
+          'line-width': 2.5,
+        },
+      });
+      map.addLayer({
+        id: 'muni-internal-line',
+        type: 'line',
+        source: 'muni-internal-mesh',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': 'rgba(255, 255, 255, 0.84)',
+          'line-width': 1.25,
+          'line-dasharray': [3, 2],
+        },
+      });
+
+      map.addSource('muni-external-mesh', {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: carto.externalBorderMesh,
+        },
+      });
+      map.addLayer({
+        id: 'muni-external-casing',
+        type: 'line',
+        source: 'muni-external-mesh',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': 'rgba(15, 23, 42, 0.72)',
+          'line-width': 3.4,
+        },
+      });
+      map.addLayer({
+        id: 'muni-external-line',
+        type: 'line',
+        source: 'muni-external-mesh',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': 1.75,
+          'line-opacity': 0.94,
+        },
+      });
+
+      // Cross-linked hover border from elevation profile
+      map.addLayer({
+        id: 'muni-profile-hover-border',
+        type: 'line',
+        source: 'muni-polygons',
+        filter: ['==', ['get', 'id'], ''],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#fbbc04',
+          'line-width': 2.6,
+          'line-opacity': 0.95,
+        },
+      });
+
+      // Google Maps signature Coral-Red Administrative Selection Border (Von Restorff focal accent)
+      map.addLayer({
+        id: 'muni-selected-halo',
+        type: 'line',
+        source: 'muni-polygons',
+        filter: ['==', ['get', 'id'], ''],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': 4.4,
+          'line-opacity': 0.95,
+        },
+      });
+      map.addLayer({
+        id: 'muni-selected-border',
+        type: 'line',
+        source: 'muni-polygons',
+        filter: ['==', ['get', 'id'], ''],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#ea4335',
+          'line-width': 2.5,
+          'line-opacity': 1,
+        },
+      });
+
+      // 4. Exact OSM / Turf Mapped 2026 Zones + Teleférico Cable Line
+      map.addSource('teleferico-cable', {
+        type: 'geojson',
+        data: carto.telefericoFeature,
+      });
+      map.addLayer({
+        id: 'teleferico-line',
+        type: 'line',
+        source: 'teleferico-cable',
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': 1.6,
+          'line-dasharray': [2, 2],
+        },
+      });
+
+      map.addSource('zones-polygons', {
+        type: 'geojson',
+        data: carto.zonePolygons,
+      });
+
+      map.addLayer({
+        id: 'zones-fill',
+        type: 'fill',
+        source: 'zones-polygons',
+        paint: {
+          'fill-color': ['get', 'color'],
+          'fill-opacity': 0.28,
+        },
+      });
+
+      map.addLayer({
+        id: 'zones-halo',
+        type: 'line',
+        source: 'zones-polygons',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': 'rgba(255, 255, 255, 0.92)',
+          'line-width': 2.8,
+        },
+      });
+
+      map.addLayer({
+        id: 'zones-stroke',
+        type: 'line',
+        source: 'zones-polygons',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 1.75,
+        },
+      });
+
+      map.addLayer({
+        id: 'zones-selected-stroke',
+        type: 'line',
+        source: 'zones-polygons',
+        filter: ['==', ['get', 'id'], ''],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#1a73e8',
+          'line-width': 3.4,
+        },
+      });
+
+      // 5. Native WebGL Cartographic Place & Zone Labels (zero 2D/3D drift!)
+      map.addSource('zone-labels', {
+        type: 'geojson',
+        data: carto.zoneLabelPoints,
+      });
+      map.addLayer({
+        id: 'zone-labels-layer',
+        type: 'symbol',
+        source: 'zone-labels',
+        minzoom: 12.5,
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 11.5,
+          'text-max-width': 11,
+          'text-offset': [0, 0.2],
+          'text-pitch-alignment': 'viewport',
+          'text-rotation-alignment': 'viewport',
+          'text-padding': 6,
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(15, 23, 42, 0.92)',
+          'text-halo-width': 1.6,
+        },
+      });
+
+      map.addSource('muni-labels', {
+        type: 'geojson',
+        data: carto.municipalLabelPoints,
+      });
+      map.addLayer({
+        id: 'muni-labels-layer',
+        type: 'symbol',
+        source: 'muni-labels',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            10.5,
+            12,
+            13.5,
+            14.5,
+          ],
+          'text-pitch-alignment': 'viewport',
+          'text-rotation-alignment': 'viewport',
+          'text-allow-overlap': true,
+          'text-ignore-placement': false,
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(15, 23, 42, 0.94)',
+          'text-halo-width': 2.0,
+          'text-halo-blur': 0.5,
+        },
+      });
+
+      map.fitBounds(carto.regionBbox, {
+        padding: getMapPadding(panelOpen),
+        pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
+        bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
+        duration: 0,
+      });
+
+      // Hover & Click: Mapped 2026 Zones
+      map.on('mousemove', 'zones-fill', (e) => {
+        const feat = e.features?.[0];
+        if (!feat) return;
+        map.getCanvas().style.cursor = 'pointer';
+        const p = feat.properties ?? {};
+        const zId = String(p.id ?? '');
+        if (hoveredZoneIdRef.current !== zId) {
+          hoveredZoneIdRef.current = zId;
+          map.setPaintProperty('zones-fill', 'fill-opacity', [
+            'case',
+            ['==', ['get', 'id'], zId],
+            0.46,
+            0.28,
+          ]);
+        }
+        popup
+          .setLngLat(e.lngLat)
+          .setDOMContent(
+            buildPopupDom(
+              String(p.name ?? ''),
+              `${String(p.themeLabel ?? '')} · ${String(p.areaHa ?? '')} ha`,
+              String(p.keyFigure ?? '')
+            )
+          )
+          .addTo(map);
+      });
+
+      map.on('mouseleave', 'zones-fill', () => {
+        hoveredZoneIdRef.current = '';
+        map.setPaintProperty('zones-fill', 'fill-opacity', 0.28);
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+      });
+
+      map.on('click', 'zones-fill', (e) => {
+        const id = String(e.features?.[0]?.properties?.id ?? '');
+        const found = MAPPED_ZONES_2026.find((z) => z.id === id);
+        if (found) onSelectZoneRef.current(found);
+      });
+
+      // Hover & Click: Municipal Polygons & WebGL Labels
+      const handleMuniHover = (e: maplibregl.MapLayerMouseEvent) => {
+        if (map.getLayoutProperty('zones-fill', 'visibility') !== 'none') {
+          const zHits = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] });
+          if (zHits.length > 0) return;
+        }
+        const feat = e.features?.[0];
+        if (!feat) return;
+        map.getCanvas().style.cursor = 'pointer';
+        const p = feat.properties ?? {};
+        const mId = String(p.id ?? '');
+        if (hoveredMuniIdRef.current !== mId) {
+          hoveredMuniIdRef.current = mId;
+          map.setPaintProperty('muni-hover-fill', 'fill-opacity', [
+            'case',
+            ['==', ['get', 'id'], mId],
+            0.1,
+            0.015,
+          ]);
+        }
+        popup
+          .setLngLat(e.lngLat)
+          .setDOMContent(
+            buildPopupDom(
+              String(p.officialName ?? ''),
+              `${intFmt.format(Number(p.population ?? 0))} hab. · ${intFmt.format(Number(p.altitudeM ?? 0))} m`,
+              `Presupuesto 2026: $${Number(p.budget2026Mxn ?? 0).toFixed(2)}M MXN`
+            )
+          )
+          .addTo(map);
+      };
+
+      const handleMuniLeave = () => {
+        hoveredMuniIdRef.current = '';
+        map.setPaintProperty('muni-hover-fill', 'fill-opacity', 0.015);
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+      };
+
+      const handleMuniClick = (e: maplibregl.MapLayerMouseEvent) => {
+        if (map.getLayoutProperty('zones-fill', 'visibility') !== 'none') {
+          const zHits = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] });
+          if (zHits.length > 0) return;
+        }
+        const id = String(e.features?.[0]?.properties?.id ?? '');
+        const found = MUNICIPALITIES.find((m) => m.id === id);
+        if (found) onSelectMuniRef.current(found);
+      };
+
+      for (const lyr of ['muni-hover-fill', 'muni-choropleth-fill', 'muni-labels-layer']) {
+        map.on('mousemove', lyr, handleMuniHover);
+        map.on('mouseleave', lyr, handleMuniLeave);
+        map.on('click', lyr, handleMuniClick);
+      }
+
+      map.on('click', 'zone-labels-layer', (e) => {
+        const id = String(e.features?.[0]?.properties?.id ?? '');
+        const found = MAPPED_ZONES_2026.find((z) => z.id === id);
+        if (found) onSelectZoneRef.current(found);
+      });
+
+      // 6. Live ORFIS SIMVER Obras GPS Points Layer
+      map.addSource('orfis-obras', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'orfis-obras-points',
+        type: 'circle',
+        source: 'orfis-obras',
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'id'], -1], 7, 5],
+          'circle-color': '#1a73e8',
+          'circle-stroke-width': 1.8,
+          'circle-stroke-color': '#ffffff',
+          'circle-opacity': 0.92,
+        },
+      });
+      map.addLayer({
+        id: 'orfis-obras-selected',
+        type: 'circle',
+        source: 'orfis-obras',
+        filter: ['==', ['get', 'id'], -1],
+        paint: {
+          'circle-radius': 8.5,
+          'circle-color': '#ea4335',
+          'circle-stroke-width': 2.4,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      map.on('mousemove', 'orfis-obras-points', (e) => {
+        const feat = e.features?.[0];
+        if (!feat) return;
+        map.getCanvas().style.cursor = 'pointer';
+        const p = feat.properties ?? {};
+        const monto = Number(p.monto ?? 0);
+        popup
+          .setLngLat(e.lngLat)
+          .setDOMContent(
+            buildPopupDom(
+              String(p.programa ?? 'Obra ORFIS'),
+              `${String(p.fondo ?? '')} · ${String(p.localidad ?? '')}`,
+              `$${intFmt.format(Math.round(monto))} MXN`
+            )
+          )
+          .addTo(map);
+      });
+
+      map.on('mouseleave', 'orfis-obras-points', () => {
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+      });
+
+      map.on('click', 'orfis-obras-points', (e) => {
+        const id = Number(e.features?.[0]?.properties?.id ?? -1);
+        const found = orfisObrasRef.current.find((o) => o.Id === id);
+        if (found) onSelectObraRef.current(found);
+      });
+
+      readyRef.current = true;
+      setMapLoaded(true);
+    });
+
+    const ro =
+      typeof ResizeObserver !== 'undefined' && containerRef.current
+        ? new ResizeObserver(() => {
+            map.resize();
+          })
+        : null;
+    if (ro && containerRef.current) ro.observe(containerRef.current);
+
+    mapRef.current = map;
+
+    return () => {
+      ro?.disconnect();
+      readyRef.current = false;
+      popup.remove();
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync live ORFIS SIMVER GPS points onto the map for the selected municipality
+  useEffect(() => {
+    const map = mapRef.current;
+    const obras = orfisResumen?.obras ?? [];
+    orfisObrasRef.current = obras;
+    if (!map || !readyRef.current) return;
+
+    const src = map.getSource('orfis-obras') as maplibregl.GeoJSONSource | undefined;
+    if (!src) return;
+
+    const features: Array<GeoJSON.Feature<GeoJSON.Point>> = obras
+      .filter((o) => o.EsObra && o.Lat && o.Lng && o.Lat !== 0 && o.Lng !== 0)
+      .map((o) => ({
+        type: 'Feature',
+        properties: {
+          id: o.Id,
+          programa: o.Programa,
+          fondo: o.Fondo,
+          localidad: o.Localidad,
+          monto: o.MontoTotal,
+        },
+        geometry: {
+          type: 'Point',
+          coordinates: [o.Lng, o.Lat],
+        },
+      }));
+
+    src.setData({ type: 'FeatureCollection', features });
+  }, [orfisResumen]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    if (map.getLayer('orfis-obras-selected')) {
+      map.setFilter('orfis-obras-selected', [
+        '==',
+        ['get', 'id'],
+        selectedOrfisObra?.Id ?? -1,
+      ]);
+    }
+  }, [selectedOrfisObra]);
+
+  // Cross-link hover from sidebar elevation profile to map polygon
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    if (map.getLayer('muni-profile-hover-border')) {
+      map.setFilter('muni-profile-hover-border', [
+        '==',
+        ['get', 'id'],
+        hoveredMunicipalityId ?? '',
+      ]);
+    }
+  }, [hoveredMunicipalityId]);
+
+  // Toggle contour isolines visibility
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    const vis = showContours ? 'visible' : 'none';
+    if (map.getLayer('contours-line')) map.setLayoutProperty('contours-line', 'visibility', vis);
+    if (map.getLayer('contours-labels'))
+      map.setLayoutProperty('contours-labels', 'visibility', vis);
+  }, [showContours]);
+
+  // Sync active municipality & active zone outlines
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    const mId = selectedMunicipality?.id ?? '';
+    const zId = selectedZone?.id ?? '';
+
+    for (const lyr of ['muni-selected-fill', 'muni-selected-halo', 'muni-selected-border']) {
+      if (map.getLayer(lyr)) {
+        map.setFilter(lyr, ['==', ['get', 'id'], mId]);
+      }
+    }
+    if (map.getLayer('zones-selected-stroke')) {
+      map.setFilter('zones-selected-stroke', ['==', ['get', 'id'], zId]);
+    }
+  }, [selectedMunicipality, selectedZone]);
+
+  // Switch cartographic layer mode
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+
+    const showZones = layerMode === 'zones';
+    const showChoro = layerMode === 'choropleth';
+
+    if (map.getLayer('muni-choropleth-fill')) {
+      map.setLayoutProperty('muni-choropleth-fill', 'visibility', showChoro ? 'visible' : 'none');
+    }
+    for (const lyr of [
+      'zones-fill',
+      'zones-halo',
+      'zones-stroke',
+      'zones-selected-stroke',
+      'zone-labels-layer',
+      'teleferico-line',
+    ]) {
+      if (map.getLayer(lyr)) {
+        map.setLayoutProperty(lyr, 'visibility', showZones ? 'visible' : 'none');
+      }
+    }
+  }, [layerMode]);
+
+  // Seamless 3D <-> 2D switch keeping exact center and polygon precision
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    try {
+      if (is3D) {
+        map.setTerrain({ source: 'terrain-dem', exaggeration: 1.3 });
+      } else {
+        map.setTerrain(null);
+      }
+      map.easeTo({
+        pitch: is3D ? 46 : 0,
+        bearing: is3D ? -10 : 0,
+        duration: 520,
+      });
+    } catch {
+      // ignore
+    }
+  }, [is3D]);
+
+  // Precision Turf fitBounds framing on region / municipality / zone selection in BOTH 2D & 3D
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !focusRequest) return;
+
+    const pad = getMapPadding(panelOpen);
+    const targetPitch = is3D ? (focusRequest.type === 'zone' ? 50 : 46) : 0;
+    const targetBearing = is3D ? -10 : 0;
+
+    if (focusRequest.type === 'point' && focusRequest.coords) {
+      map.flyTo({
+        center: focusRequest.coords,
+        zoom: 13.8,
+        padding: pad,
+        pitch: is3D ? 34 : 0,
+        bearing: targetBearing,
+        duration: 850,
+      });
+      return;
+    }
+
+    if (focusRequest.type === 'zone' && focusRequest.id) {
+      const bb = carto.zoneBboxes[focusRequest.id];
+      if (bb) {
+        map.fitBounds(bb, {
+          padding: {
+            left: pad.left + 40,
+            top: 90,
+            right: 90,
+            bottom: 90,
+          },
+          maxZoom: 15.6,
+          pitch: targetPitch,
+          bearing: targetBearing,
+          duration: 900,
+        });
+        return;
+      }
+    }
+
+    if (focusRequest.type === 'municipality' && focusRequest.id) {
+      const bb = carto.muniBboxes[focusRequest.id];
+      if (bb) {
+        map.fitBounds(bb, {
+          padding: pad,
+          maxZoom: 14.2,
+          pitch: targetPitch,
+          bearing: targetBearing,
+          duration: 900,
+        });
+        return;
+      }
+    }
+
+    map.fitBounds(carto.regionBbox, {
+      padding: pad,
+      pitch: targetPitch,
+      bearing: targetBearing,
+      duration: 850,
+    });
+  }, [focusRequest, is3D, panelOpen, carto]);
+
+  return (
+    <div className="earth-stage">
+      <div
+        ref={containerRef}
+        className="earth-canvas"
+        aria-label="Mapa topográfico y satelital del Valle de Orizaba"
+      />
+
+      {/* Top-left floating layer & contour filter chips (Jakob's Law + Hick's Law) */}
+      <div
+        className={`gm-chips-bar ${panelOpen ? 'is-shifted' : ''}`}
+        role="group"
+        aria-label="Capas cartográficas"
+      >
+        {LAYER_CHIPS.map((chip) => {
+          const active = layerMode === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              className={`gm-chip ${active ? 'is-active' : ''}`}
+              aria-pressed={active}
+              onClick={() => onChangeLayerMode(chip.id)}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          className={`gm-chip gm-chip-topo ${showContours ? 'is-active' : ''}`}
+          aria-pressed={showContours}
+          onClick={onToggleContours}
+          title="Mostrar u ocultar las líneas de altura de los cerros"
+        >
+          <Mountain size={14} aria-hidden="true" />
+          <span>Alturas del terreno</span>
+        </button>
+
+        <button
+          type="button"
+          className="gm-chip gm-chip-help"
+          onClick={onOpenHelp}
+          title="Abrir guía rápida de cómo usar el mapa"
+        >
+          <HelpCircle size={14} aria-hidden="true" />
+          <span>Ayuda</span>
+        </button>
+      </div>
+
+      {/* Compact legend when viewing thematic zones or CONEVAL choropleth */}
+      {layerMode !== 'boundaries' && (
+        <div className={`gm-legend ${panelOpen ? 'is-shifted' : ''}`}>
+          {layerMode === 'zones' ? (
+            <div className="gm-legend-row">
+              {Object.entries(THEME_META).map(([k, meta]) => {
+                const Icon = THEME_ICONS[k] || Landmark;
+                return (
+                  <span key={k} className="gm-legend-item">
+                    <Icon size={13} style={{ color: meta.color }} aria-hidden="true" />
+                    <span>{meta.label}</span>
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="gm-choro-box">
+              <span className="gm-choro-label">Población con carencias</span>
+              <div className="gm-choro-ramp">
+                <span style={{ background: '#fef0d9' }} />
+                <span style={{ background: '#fdcc8a' }} />
+                <span style={{ background: '#fc8d59' }} />
+                <span style={{ background: '#e34a33' }} />
+                <span style={{ background: '#b30000' }} />
+              </div>
+              <span className="gm-choro-range">32% – 68%</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Google Earth Pro / Swisstopo Bottom Coordinate & Live DEM Elevation Status Bar */}
+      <div className={`topo-telemetry-bar ${panelOpen ? 'is-shifted' : ''}`} aria-hidden="true">
+        <span ref={coordsSpanRef} className="tabular-nums">
+          18°50&apos;42&quot; N  97°06&apos;18&quot; O
+        </span>
+        <span className="telemetry-sep">·</span>
+        <span ref={elevSpanRef} className="tabular-nums">
+          1,238 m s.n.m.
+        </span>
+      </div>
+
+      {/* Google Earth / FATMAP bottom-right camera instrument stack (Fitts's Law 40x40 corner targets) */}
+      <div className={`gm-camera-stack ${panelOpen ? 'is-panel-open' : ''}`} role="group" aria-label="Controles de cámara">
+        <button
+          type="button"
+          className="gm-cam-card gm-mode-toggle"
+          onClick={onToggle3D}
+          aria-pressed={is3D}
+          aria-label={is3D ? 'Vista 3D activa. Cambiar a vista plana 2D' : 'Vista plana 2D activa. Cambiar a vista 3D'}
+          title={is3D ? 'Cambiar a vista plana 2D' : 'Activar relieve 3D'}
+        >
+          {is3D ? '3D' : '2D'}
+        </button>
+
+        <div className="gm-cam-card gm-cam-group">
+          <button
+            type="button"
+            className="gm-cam-btn"
+            onClick={() =>
+              mapRef.current?.easeTo({
+                bearing: 0,
+                pitch: is3D ? 46 : 0,
+                duration: 420,
+              })
+            }
+            aria-label="Orientar al norte"
+            title="Brújula (clic para orientar al norte)"
+          >
+            {/* Precision North-South topographic compass needle */}
+            <svg
+              ref={compassSvgRef}
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              style={{ transition: 'transform 60ms linear' }}
+            >
+              <polygon points="12,3 15.2,12 8.8,12" fill="#ea4335" />
+              <polygon points="12,21 15.2,12 8.8,12" fill="#9aa0a6" />
+              <circle cx="12" cy="12" r="1.6" fill="#202124" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className="gm-cam-btn"
+            onClick={onResetRegion}
+            aria-label="Ver corredor completo"
+            title="Encuadrar los 6 municipios"
+          >
+            <LocateFixed size={17} />
+          </button>
+        </div>
+
+        <div className="gm-cam-card gm-cam-group">
+          <button
+            type="button"
+            className="gm-cam-btn"
+            onClick={() => mapRef.current?.zoomIn({ duration: 220 })}
+            aria-label="Acercar"
+            title="Acercar"
+          >
+            <Plus size={18} />
+          </button>
+          <button
+            type="button"
+            className="gm-cam-btn"
+            onClick={() => mapRef.current?.zoomOut({ duration: 220 })}
+            aria-label="Alejar"
+            title="Alejar"
+          >
+            <Minus size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

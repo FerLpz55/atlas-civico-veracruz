@@ -1,0 +1,10 @@
+{
+  // AWS Amplify Gen 3 — configuración de despliegue estático (Vite + React)
+  "name": "valle-orizaba-mapa-2026",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  "spa_fallback": "/index.html"
+}

@@ -1,0 +1,1368 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  ExternalLink,
+  Factory,
+  Landmark,
+  MapPin,
+  Route,
+  Search,
+  Trees,
+  X,
+} from 'lucide-react';
+import {
+  ORFIS_OBRA_URL,
+  obraLngLat,
+  type OrfisEjercicio,
+  type OrfisObra,
+  type OrfisObraPhoto,
+  type OrfisPgiTecho,
+  type OrfisResumen,
+} from '../api/orfis';
+import {
+  CORRIDOR_SUMMARY,
+  MAPPED_ZONES_2026,
+  MUNICIPALITIES,
+  SOURCES_CATALOG,
+  THEME_META,
+  type MappedZone,
+  type MunicipalityRecord,
+} from '../data/regionRewind2026';
+import type { PlacePhoto } from '../hooks/usePlacePhotos';
+
+export type RegionalTab = 'resumen' | 'comparativa' | 'lugares' | 'fuentes';
+export type MunicipalTab = 'resumen' | 'informe' | 'datos' | 'fuentes';
+
+interface GoogleMapsPanelProps {
+  panelOpen: boolean;
+  sheetExpanded?: boolean;
+  onToggleSheetExpand?: () => void;
+  regionalTab: RegionalTab;
+  municipalTab: MunicipalTab;
+  selectedMunicipality: MunicipalityRecord | null;
+  selectedZone: MappedZone | null;
+  selectedOrfisObra: OrfisObra | null;
+  orfisEjercicios: OrfisEjercicio[];
+  orfisEjercicioId: number;
+  orfisResumen: OrfisResumen | null;
+  orfisPgiTechos: OrfisPgiTecho[];
+  orfisObraPhotos: OrfisObraPhoto[];
+  orfisPhotosLoading: boolean;
+  orfisLoading: boolean;
+  orfisError: string | null;
+  orfisPortalUrl: string;
+  hoveredMunicipalityId: string | null;
+  getPhoto: (muniId: string) => PlacePhoto | null;
+  onTogglePanel: () => void;
+  onHoverMunicipality: (id: string | null) => void;
+  onChangeRegionalTab: (tab: RegionalTab) => void;
+  onChangeMunicipalTab: (tab: MunicipalTab) => void;
+  onChangeOrfisEjercicio: (id: number) => void;
+  onSelectMunicipality: (muni: MunicipalityRecord) => void;
+  onSelectZone: (zone: MappedZone) => void;
+  onSelectOrfisObra: (obra: OrfisObra | null) => void;
+  onOpenLegal: () => void;
+  onResetRegion: () => void;
+}
+
+const intFmt = new Intl.NumberFormat('es-MX');
+const decFmt = new Intl.NumberFormat('es-MX', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const oneDecFmt = new Intl.NumberFormat('es-MX', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+const THEME_ICONS: Record<string, typeof Droplets> = {
+  hidraulica: Droplets,
+  vialidad: Route,
+  patrimonio: Landmark,
+  industria: Factory,
+  turismo: Trees,
+};
+
+const REGIONAL_TABS: Array<{ id: RegionalTab; label: string }> = [
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'comparativa', label: 'Comparativa' },
+  { id: 'lugares', label: 'Lugares' },
+  { id: 'fuentes', label: 'Fuentes' },
+];
+
+const MUNICIPAL_TABS: Array<{ id: MunicipalTab; label: string }> = [
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'informe', label: 'Obras 2026' },
+  { id: 'datos', label: 'Cifras' },
+  { id: 'fuentes', label: 'Fuentes' },
+];
+
+function SourceLinks({ ids }: { ids: string[] }) {
+  const sources = ids.map((id) => SOURCES_CATALOG[id]).filter(Boolean);
+  if (sources.length === 0) return null;
+  return (
+    <div className="gm-sources-inline">
+      {sources.map((src) => (
+        <a
+          key={src.id}
+          href={src.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="gm-source-link"
+          title={`${src.institution} — ${src.documentTitle}`}
+        >
+          <span>{src.shortName}</span>
+          <ExternalLink size={11} aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * CalTopo / Swisstopo style interactive topographic elevation profile (West -> East)
+ * Cross-links hover and click directly with the 2D/3D map polygons.
+ */
+function ValleyElevationProfile({
+  hoveredId,
+  onHover,
+  onSelect,
+}: {
+  hoveredId: string | null;
+  onHover: (id: string | null) => void;
+  onSelect: (m: MunicipalityRecord) => void;
+}) {
+  const width = 340;
+  const height = 104;
+  const padX = 24;
+  const padTop = 20;
+  const padBottom = 26;
+  const minEl = 1080;
+  const maxEl = 1390;
+
+  const pts = MUNICIPALITIES.map((m, idx) => {
+    const x = padX + (idx / (MUNICIPALITIES.length - 1)) * (width - padX * 2);
+    const y =
+      padTop +
+      (1 - (m.altitudeM - minEl) / (maxEl - minEl)) * (height - padTop - padBottom);
+    return { muni: m, x, y };
+  });
+
+  const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${height - padBottom} L${pts[0].x.toFixed(1)},${height - padBottom} Z`;
+
+  const activeNode = pts.find((p) => p.muni.id === hoveredId) ?? null;
+
+  return (
+    <div className="topo-profile" onMouseLeave={() => onHover(null)}>
+      <div className="topo-profile-header">
+        <span className="topo-profile-title">Altura de los municipios (Poniente a Oriente)</span>
+        <span className="topo-profile-readout tabular-nums">
+          {activeNode
+            ? `${activeNode.muni.name}: ${intFmt.format(activeNode.muni.altitudeM)} m`
+            : 'Desnivel 198 m'}
+        </span>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="topo-profile-svg"
+        role="img"
+        aria-label="Perfil de elevación desde Camerino Z. Mendoza (1,340 m) hasta Ixtaczoquitlán (1,142 m)"
+      >
+        <defs>
+          <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1a73e8" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#1a73e8" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        {/* Reference datum lines */}
+        <line
+          x1={padX}
+          y1={padTop}
+          x2={width - padX}
+          y2={padTop}
+          stroke="#e8eaed"
+          strokeDasharray="2 2"
+        />
+        <line
+          x1={padX}
+          y1={height - padBottom}
+          x2={width - padX}
+          y2={height - padBottom}
+          stroke="#dadce0"
+        />
+
+        <path d={areaPath} fill="url(#elevFill)" />
+        <path d={linePath} fill="none" stroke="#1a73e8" strokeWidth="2" />
+
+        {pts.map((p, idx) => {
+          const isHovered = hoveredId === p.muni.id;
+          const shortTag =
+            idx === 0
+              ? 'Mendoza'
+              : idx === pts.length - 1
+                ? 'Ixtac'
+                : p.muni.name.split(' ')[0];
+          return (
+            <g
+              key={p.muni.id}
+              className="topo-node-group"
+              onMouseEnter={() => onHover(p.muni.id)}
+              onClick={() => onSelect(p.muni)}
+            >
+              <line
+                x1={p.x}
+                y1={p.y}
+                x2={p.x}
+                y2={height - padBottom}
+                stroke={isHovered ? '#ea4335' : '#dadce0'}
+                strokeWidth={isHovered ? 1.5 : 1}
+                strokeDasharray={isHovered ? undefined : '2 2'}
+              />
+              {/* Invisible 22px Fitts's Law hit target */}
+              <circle cx={p.x} cy={p.y} r="11" fill="transparent" />
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={isHovered ? 4.8 : 3.4}
+                fill={isHovered ? '#ea4335' : '#ffffff'}
+                stroke={isHovered ? '#ffffff' : '#1a73e8'}
+                strokeWidth="2"
+              />
+              {(idx === 0 || idx === 4 || idx === 5 || isHovered) && (
+                <text
+                  x={p.x}
+                  y={p.y - 7}
+                  textAnchor="middle"
+                  className="topo-svg-elev"
+                >
+                  {p.muni.altitudeM}m
+                </text>
+              )}
+              <text
+                x={p.x}
+                y={height - 9}
+                textAnchor="middle"
+                className={`topo-svg-label ${isHovered ? 'is-hovered' : ''}`}
+              >
+                {shortTag}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function RewindSidebar({
+  panelOpen,
+  sheetExpanded = false,
+  onToggleSheetExpand,
+  regionalTab,
+  municipalTab,
+  selectedMunicipality,
+  selectedZone,
+  selectedOrfisObra,
+  orfisEjercicios,
+  orfisEjercicioId,
+  orfisResumen,
+  orfisPgiTechos,
+  orfisObraPhotos,
+  orfisPhotosLoading,
+  orfisLoading,
+  orfisError,
+  orfisPortalUrl,
+  hoveredMunicipalityId,
+  getPhoto,
+  onTogglePanel,
+  onHoverMunicipality,
+  onChangeRegionalTab,
+  onChangeMunicipalTab,
+  onChangeOrfisEjercicio,
+  onSelectMunicipality,
+  onSelectZone,
+  onSelectOrfisObra,
+  onOpenLegal,
+  onResetRegion,
+}: GoogleMapsPanelProps) {
+  const [query, setQuery] = useState('');
+  const [orfisFilter, setOrfisFilter] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (lightboxIdx !== null && !dlg.open) {
+      dlg.showModal();
+    } else if (lightboxIdx === null && dlg.open) {
+      dlg.close();
+    }
+  }, [lightboxIdx]);
+
+  useEffect(() => {
+    setLightboxIdx(null);
+  }, [selectedOrfisObra?.Id]);
+
+  const heroTargetId = selectedMunicipality?.id ?? 'orizaba';
+  const photo = getPhoto(heroTargetId);
+  const validPhotoUrl =
+    photo?.imageUrl && photo.imageUrl !== failedUrl ? photo.imageUrl : null;
+
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const munis = MUNICIPALITIES.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.officialName.toLowerCase().includes(q) ||
+        m.inegiCode.includes(q)
+    ).map((m) => ({
+      kind: 'muni' as const,
+      id: m.id,
+      title: m.officialName,
+      subtitle: `Municipio · ${intFmt.format(m.population2020)} hab.`,
+      record: m,
+    }));
+
+    const zones = MAPPED_ZONES_2026.filter(
+      (z) =>
+        z.name.toLowerCase().includes(q) ||
+        z.municipalityName.toLowerCase().includes(q) ||
+        z.summary.toLowerCase().includes(q)
+    ).map((z) => ({
+      kind: 'zone' as const,
+      id: z.id,
+      title: z.name,
+      subtitle: `${z.municipalityName} · ${THEME_META[z.theme].label}`,
+      record: z,
+    }));
+
+    return [...munis, ...zones].slice(0, 8);
+  }, [query]);
+
+  const activeTabs = selectedMunicipality ? MUNICIPAL_TABS : REGIONAL_TABS;
+  const currentTabId = selectedMunicipality ? municipalTab : regionalTab;
+
+  const handleTabKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const idx = activeTabs.findIndex((t) => t.id === currentTabId);
+      if (idx === -1) return;
+      let nextIdx: number | null = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % activeTabs.length;
+      else if (e.key === 'ArrowLeft')
+        nextIdx = (idx - 1 + activeTabs.length) % activeTabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = activeTabs.length - 1;
+
+      if (nextIdx !== null) {
+        e.preventDefault();
+        const nextId = activeTabs[nextIdx].id;
+        if (selectedMunicipality) {
+          onChangeMunicipalTab(nextId as MunicipalTab);
+        } else {
+          onChangeRegionalTab(nextId as RegionalTab);
+        }
+        tabRefs.current[nextIdx]?.focus();
+      }
+    },
+    [activeTabs, currentTabId, onChangeMunicipalTab, onChangeRegionalTab, selectedMunicipality]
+  );
+
+  const muniZones = selectedMunicipality
+    ? MAPPED_ZONES_2026.filter((z) => z.municipalityId === selectedMunicipality.id)
+    : MAPPED_ZONES_2026;
+
+  const filteredOrfisObras = useMemo(() => {
+    if (!orfisResumen) return [];
+    const q = orfisFilter.trim().toLowerCase();
+    const list = q
+      ? orfisResumen.obras.filter(
+          (o) =>
+            o.Descripcion.toLowerCase().includes(q) ||
+            o.Programa.toLowerCase().includes(q) ||
+            o.Fondo.toLowerCase().includes(q) ||
+            o.Localidad.toLowerCase().includes(q)
+        )
+      : orfisResumen.obras;
+    return list.slice(0, 30);
+  }, [orfisResumen, orfisFilter]);
+
+  const activePhoto =
+    lightboxIdx !== null && orfisObraPhotos[lightboxIdx]
+      ? orfisObraPhotos[lightboxIdx]
+      : null;
+
+  return (
+    <>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {selectedMunicipality
+          ? `Municipio seleccionado: ${selectedMunicipality.officialName}`
+          : 'Vista general del Valle de Orizaba'}
+      </div>
+      {/* Collapsed floating search trigger (only shown when sidebar is collapsed) */}
+      {!panelOpen && (
+        <button
+          type="button"
+          className="gm-collapsed-search-btn"
+          onClick={onTogglePanel}
+          aria-label="Abrir buscador y panel"
+        >
+          <Search size={16} aria-hidden="true" />
+          <span>Buscar en Valle de Orizaba</span>
+        </button>
+      )}
+
+      {/* Docked Google Maps / Earth Left Panel (becomes Bottom Sheet on mobile <= 860px) */}
+      <aside
+        className={`gm-panel ${panelOpen ? 'is-open' : 'is-collapsed'} ${sheetExpanded ? 'is-sheet-expanded' : ''}`}
+        aria-label="Información regional y municipal 2026"
+      >
+        <button
+          type="button"
+          className="mobile-sheet-grabber"
+          onClick={onToggleSheetExpand}
+          aria-label={sheetExpanded ? 'Reducir panel para ver más mapa' : 'Ampliar panel para leer mejor'}
+        >
+          <span className="grabber-bar" aria-hidden="true" />
+        </button>
+
+        {/* Integrated, crisp Search Navbar inside the panel header */}
+        <div className="gm-panel-search-bar">
+          <div
+            className={`gm-search-box ${searchFocused && searchResults.length > 0 ? 'has-results' : ''}`}
+          >
+            {selectedMunicipality ? (
+              <button
+                type="button"
+                className="gm-search-icon-btn"
+                onClick={() => {
+                  setQuery('');
+                  onResetRegion();
+                }}
+                aria-label="Volver al Valle de Orizaba"
+                title="Volver a la vista general"
+              >
+                <ArrowLeft size={17} />
+              </button>
+            ) : (
+              <span className="gm-search-leading" aria-hidden="true">
+                <Search size={17} />
+              </span>
+            )}
+
+            <input
+              type="text"
+              className="gm-search-input"
+              value={query}
+              placeholder={
+                selectedMunicipality
+                  ? selectedMunicipality.officialName
+                  : 'Buscar municipio o zona…'
+              }
+              aria-label="Buscar municipio o zona"
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setQuery('');
+                  setSearchFocused(false);
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSearchFocused(true);
+              }}
+            />
+
+            {(query || selectedMunicipality) && (
+              <button
+                type="button"
+                className="gm-search-icon-btn"
+                onClick={() => {
+                  setQuery('');
+                  if (selectedMunicipality) onResetRegion();
+                }}
+                aria-label="Limpiar selección"
+                title="Limpiar"
+              >
+                <X size={17} />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="gm-mobile-map-btn"
+            onClick={onTogglePanel}
+            aria-label="Ver mapa"
+            title="Ver mapa"
+          >
+            <span>Mapa</span>
+          </button>
+
+          {searchFocused && query.trim().length > 0 && (
+            <ul className="gm-autocomplete" role="listbox" aria-label="Resultados en la región">
+              {searchResults.length === 0 ? (
+                <li className="gm-auto-empty" role="status">
+                  Sin resultados para &ldquo;{query.trim()}&rdquo;
+                </li>
+              ) : (
+                searchResults.map((item) => (
+                  <li key={`${item.kind}-${item.id}`}>
+                    <button
+                      type="button"
+                      className="gm-auto-item"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setQuery('');
+                        setSearchFocused(false);
+                        if (!panelOpen) onTogglePanel();
+                        if (item.kind === 'muni') {
+                          onSelectMunicipality(item.record);
+                        } else {
+                          onSelectZone(item.record);
+                        }
+                      }}
+                    >
+                      <MapPin size={16} className="gm-auto-pin" aria-hidden="true" />
+                      <span className="gm-auto-text">
+                        <span className="gm-auto-title">{item.title}</span>
+                        <span className="gm-auto-sub">{item.subtitle}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
+        </div>
+
+        <div className="gm-panel-scroll">
+
+          {validPhotoUrl && (
+            <div className="gm-hero-photo">
+              <img
+                key={validPhotoUrl}
+                src={validPhotoUrl}
+                alt={
+                  selectedMunicipality
+                    ? selectedMunicipality.officialName
+                    : 'Valle de Orizaba'
+                }
+                referrerPolicy="no-referrer"
+                decoding="async"
+                onError={() => setFailedUrl(validPhotoUrl)}
+              />
+            </div>
+          )}
+
+          <div className="gm-place-header">
+            <h1 className="gm-place-title">
+              {selectedMunicipality
+                ? selectedMunicipality.officialName
+                : CORRIDOR_SUMMARY.name}
+            </h1>
+            <p className="gm-place-sub">
+              {selectedMunicipality
+                ? `Veracruz · ${intFmt.format(selectedMunicipality.altitudeM)} metros sobre el nivel del mar`
+                : CORRIDOR_SUMMARY.subtitle}
+            </p>
+          </div>
+
+          {/* 4-item Tab Bar (Miller's Law: 4 clear cognitive chunks) */}
+          <div
+            className="gm-tabs"
+            role="tablist"
+            aria-label="Secciones"
+            onKeyDown={handleTabKeyDown}
+          >
+            {activeTabs.map((tab, i) => {
+              const selected = currentTabId === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[i] = el;
+                  }}
+                  id={`gm-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  className="gm-tab"
+                  aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => {
+                    if (selectedMunicipality) {
+                      onChangeMunicipalTab(tab.id as MunicipalTab);
+                    } else {
+                      onChangeRegionalTab(tab.id as RegionalTab);
+                    }
+                  }}
+                >
+                  <span className="gm-tab-label">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ================= MUNICIPAL SHEET CONTENT ================= */}
+          {selectedMunicipality ? (
+            <div>
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-resumen"
+                hidden={municipalTab !== 'resumen'}
+              >
+                <div className="gm-section">
+                  {selectedZone && selectedZone.municipalityId === selectedMunicipality.id && (() => {
+                    const ZoneIcon = THEME_ICONS[selectedZone.theme] || Landmark;
+                    return (
+                      <div className="gm-active-zone">
+                        <div className="gm-zone-head">
+                          <ZoneIcon
+                            size={15}
+                            style={{ color: THEME_META[selectedZone.theme].color, flexShrink: 0 }}
+                            aria-hidden="true"
+                          />
+                          <strong>{selectedZone.name}</strong>
+                        </div>
+                        <p className="gm-zone-meta">
+                          {selectedZone.status2026} · {selectedZone.keyFigure}
+                        </p>
+                        <p className="gm-copy">{selectedZone.summary}</p>
+                        <SourceLinks ids={selectedZone.sourceIds} />
+                      </div>
+                    );
+                  })()}
+
+                  <p className="gm-copy">{selectedMunicipality.executiveOverview}</p>
+
+                  <div className="gm-facts">
+                    <div className="gm-fact-row">
+                      <span>Población total (INEGI)</span>
+                      <strong className="tabular-nums">
+                        {intFmt.format(selectedMunicipality.population2020)} hab.
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Presupuesto / Ingresos 2026</span>
+                      <strong className="tabular-nums">
+                        ${decFmt.format(selectedMunicipality.budget2026Mxn)} M MXN
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Superficie y densidad</span>
+                      <strong className="tabular-nums">
+                        {oneDecFmt.format(selectedMunicipality.areaKm2)} km² ·{' '}
+                        {intFmt.format(selectedMunicipality.densityHabKm2)} hab/km²
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Pobreza multidimensional</span>
+                      <strong className="tabular-nums">
+                        {oneDecFmt.format(selectedMunicipality.povertyPct)}% (CONEVAL)
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+
+                {muniZones.length > 0 && (
+                  <div className="gm-section">
+                    <h2 className="gm-section-title">Zonas trazadas en el mapa</h2>
+                    <ul className="gm-place-list">
+                      {muniZones.map((zone) => {
+                        const ZoneIcon = THEME_ICONS[zone.theme] || Landmark;
+                        return (
+                          <li key={zone.id}>
+                            <button
+                              type="button"
+                              className={`gm-place-item ${selectedZone?.id === zone.id ? 'is-selected' : ''}`}
+                              onClick={() => onSelectZone(zone)}
+                            >
+                              <ZoneIcon
+                                size={16}
+                                className="gm-zone-icon"
+                                style={{ color: THEME_META[zone.theme].color }}
+                                aria-hidden="true"
+                              />
+                              <span className="gm-place-item-body">
+                                <span className="gm-place-item-name">{zone.name}</span>
+                                <span className="gm-place-item-sub">{zone.keyFigure}</span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-informe"
+                hidden={municipalTab !== 'informe'}
+              >
+                {selectedMunicipality.reportSections.map((sec) => (
+                  <div key={sec.heading} className="gm-section">
+                    <h2 className="gm-section-title">{sec.heading}</h2>
+                    <p className="gm-copy">{sec.body}</p>
+                    {sec.figures && sec.figures.length > 0 && (
+                      <div className="gm-facts">
+                        {sec.figures.map((f) => (
+                          <div key={f.label} className="gm-fact-row">
+                            <span>{f.label}</span>
+                            <strong className="tabular-nums">{f.value}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <SourceLinks ids={sec.sourceIds} />
+                  </div>
+                ))}
+
+                {/* Live ORFIS SIMVER / COMVER API Section */}
+                <div className="gm-section">
+                  <div className="orfis-head">
+                    <h2 className="gm-section-title" style={{ margin: 0 }}>
+                      Obras y gastos reportados (ORFIS)
+                    </h2>
+                    <select
+                      aria-label="Ejercicio fiscal ORFIS"
+                      className="orfis-year-select"
+                      value={orfisEjercicioId}
+                      onChange={(e) => onChangeOrfisEjercicio(Number(e.target.value))}
+                    >
+                      {(orfisEjercicios.length > 0
+                        ? orfisEjercicios
+                        : [
+                            { Id: 14, Ds: '2026' },
+                            { Id: 13, Ds: '2025' },
+                            { Id: 12, Ds: '2024' },
+                          ]
+                      ).map((ej) => (
+                        <option key={ej.Id} value={ej.Id}>
+                          {ej.Ds}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {orfisLoading && (
+                    <div className="orfis-loading" role="status">
+                      <progress className="orfis-progress" aria-label="Cargando datos del ORFIS" />
+                      <span>Consultando registro oficial del ORFIS…</span>
+                    </div>
+                  )}
+
+                  {orfisError && (
+                    <p className="gm-note">
+                      No se pudo conectar en este momento ({orfisError}).
+                    </p>
+                  )}
+
+                  {!orfisLoading && orfisResumen && (
+                    <>
+                      <div className="gm-facts" style={{ marginTop: '10px' }}>
+                        <div className="gm-fact-row">
+                          <span>Monto registrado ({orfisResumen.ejercicio.Ds})</span>
+                          <strong className="tabular-nums">
+                            ${decFmt.format(orfisResumen.montoTotal / 1e6)} M MXN
+                          </strong>
+                        </div>
+                        <div className="gm-fact-row">
+                          <span>Obras y acciones activas</span>
+                          <strong className="tabular-nums">
+                            {orfisResumen.registros} ({orfisResumen.obrasFisicas} obras ·{' '}
+                            {orfisResumen.conGps} con GPS)
+                          </strong>
+                        </div>
+                        {orfisResumen.porFondo.slice(0, 3).map((f) => (
+                          <div key={f.fondo} className="gm-fact-row">
+                            <span>Fondo {f.fondo}</span>
+                            <strong className="tabular-nums">
+                              ${decFmt.format(f.monto / 1e6)} M ({f.n})
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Selected ORFIS Obra Detail & Field Photos */}
+                      {selectedOrfisObra && (
+                        <div className="orfis-selected-card">
+                          <div className="orfis-selected-head">
+                            <span className="orfis-selected-num">
+                              Obra #{selectedOrfisObra.Numero}
+                            </span>
+                            <div className="orfis-selected-actions">
+                              <a
+                                href={ORFIS_OBRA_URL(selectedOrfisObra.Id)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="gm-source-link"
+                              >
+                                <span>Ficha ORFIS</span>
+                                <ExternalLink size={11} aria-hidden="true" />
+                              </a>
+                              <button
+                                type="button"
+                                className="orfis-close-btn"
+                                onClick={() => onSelectOrfisObra(null)}
+                                aria-label="Cerrar detalle de obra"
+                                title="Cerrar"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="orfis-selected-desc">{selectedOrfisObra.Descripcion}</p>
+
+                          {orfisPhotosLoading ? (
+                            <p className="gm-note" style={{ margin: '6px 0 0' }}>
+                              Cargando fotografías de avance físico…
+                            </p>
+                          ) : orfisObraPhotos.length > 0 ? (
+                            <div className="orfis-photo-strip" role="list">
+                              {orfisObraPhotos.map((ph, idx) => (
+                                <button
+                                  key={`${ph.url}-${idx}`}
+                                  type="button"
+                                  role="listitem"
+                                  className="orfis-photo-item"
+                                  onClick={() => setLightboxIdx(idx)}
+                                  aria-label={`Ampliar foto ${idx + 1} (${ph.month}): ${ph.caption}`}
+                                  title={ph.caption || ph.month}
+                                >
+                                  <img
+                                    src={ph.url}
+                                    alt={ph.caption || `Avance ${ph.month}`}
+                                    loading="lazy"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                  <span className="orfis-photo-badge">{ph.month || 'ORFIS'}</span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="gm-note" style={{ margin: '6px 0 0' }}>
+                              Sin fotografías de reporte cargadas aún en SIMVER para esta obra.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {orfisPgiTechos.length > 0 && (
+                        <p className="gm-note" style={{ marginTop: '8px' }}>
+                          Fondos PGI registrados:{' '}
+                          {orfisPgiTechos
+                            .map((t) => t.clave || t.fondo)
+                            .filter(Boolean)
+                            .join(', ')}
+                          .
+                        </p>
+                      )}
+
+                      <input
+                        type="search"
+                        className="orfis-filter-input"
+                        value={orfisFilter}
+                        onChange={(e) => setOrfisFilter(e.target.value)}
+                        placeholder="Buscar obra, fondo o localidad en ORFIS…"
+                        aria-label="Filtrar obras en ORFIS"
+                      />
+
+                      {filteredOrfisObras.length === 0 ? (
+                        <div className="orfis-empty">
+                          <p className="gm-note">
+                            No se encontraron obras con &ldquo;{orfisFilter}&rdquo;.
+                          </p>
+                          {orfisFilter && (
+                            <button
+                              type="button"
+                              className="gm-clear-filter-btn"
+                              onClick={() => setOrfisFilter('')}
+                            >
+                              Limpiar filtro
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <ul className="orfis-list">
+                          {filteredOrfisObras.map((obra) => {
+                            const coords = obraLngLat(obra);
+                            const hasExactGps = Boolean(obra.Lat && obra.Lng);
+                            const isSelected = selectedOrfisObra?.Id === obra.Id;
+                            return (
+                              <li key={obra.Id}>
+                                <button
+                                  type="button"
+                                  className={`orfis-item ${isSelected ? 'is-selected' : ''}`}
+                                  onClick={() => onSelectOrfisObra(obra)}
+                                  disabled={!coords}
+                                >
+                                  <span className="orfis-item-top">
+                                    <span className="orfis-item-prog">{obra.Programa}</span>
+                                    <strong className="tabular-nums">
+                                      ${intFmt.format(Math.round(obra.MontoTotal))}
+                                    </strong>
+                                  </span>
+                                  <span className="orfis-item-desc">{obra.Descripcion}</span>
+                                  <span className="orfis-item-meta">
+                                    {obra.Fondo} · {obra.Localidad}
+                                    {hasExactGps ? ' · Toca para ver en mapa' : ''}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </>
+                  )}
+
+                  <div className="gm-sources-inline" style={{ marginTop: '10px' }}>
+                    <a
+                      href={orfisPortalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="gm-source-link"
+                    >
+                      <span>Portal oficial SIMVER / COMVER (ORFIS)</span>
+                      <ExternalLink size={11} aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Rezagos y retos documentados</h2>
+                  <p className="gm-copy">{selectedMunicipality.documentedChallenges}</p>
+                  <SourceLinks ids={['coneval_orfis', 'prensa_oem']} />
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-datos"
+                hidden={municipalTab !== 'datos'}
+              >
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Cédula oficial INEGI / CONEVAL / Hacienda</h2>
+                  <div className="gm-facts">
+                    <div className="gm-fact-row">
+                      <span>Clave municipal INEGI</span>
+                      <strong className="tabular-nums">{selectedMunicipality.inegiCode}</strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Población total</span>
+                      <strong className="tabular-nums">
+                        {intFmt.format(selectedMunicipality.population2020)} hab.
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Población en cabecera</span>
+                      <strong className="tabular-nums">
+                        {intFmt.format(selectedMunicipality.urbanHeadquartersPop)} hab.
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Altitud media</span>
+                      <strong className="tabular-nums">
+                        {intFmt.format(selectedMunicipality.altitudeM)} m s.n.m.
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Escolaridad promedio</span>
+                      <strong>{selectedMunicipality.avgSchoolingYears}</strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Pobreza moderada</span>
+                      <strong className="tabular-nums">
+                        {oneDecFmt.format(selectedMunicipality.moderatePovertyPct)}%
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Pobreza extrema</span>
+                      <strong className="tabular-nums">
+                        {oneDecFmt.format(selectedMunicipality.extremePovertyPct)}%
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Presupuesto / Ingresos 2026</span>
+                      <strong className="tabular-nums">
+                        ${decFmt.format(selectedMunicipality.budget2026Mxn)} M MXN
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="gm-note">{selectedMunicipality.budget2026Note}.</p>
+                  <SourceLinks ids={['inegi_censo', 'coneval_orfis', 'sefiplan_congreso']} />
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-fuentes"
+                hidden={municipalTab !== 'fuentes'}
+              >
+                <div className="gm-section">
+                  <p className="gm-note" style={{ marginTop: 0 }}>
+                    Fuentes oficiales y documentales verificables para {selectedMunicipality.officialName}:
+                  </p>
+                  <ul className="gm-biblio-list">
+                    {selectedMunicipality.sourceIds
+                      .map((id) => SOURCES_CATALOG[id])
+                      .filter(Boolean)
+                      .map((src) => (
+                        <li key={src.id} className="gm-biblio-item">
+                          <a
+                            href={src.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="gm-biblio-link"
+                          >
+                            <span>{src.institution}</span>
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                          <span className="gm-biblio-doc">{src.documentTitle}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* ================= REGIONAL SHEET CONTENT ================= */
+            <div>
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-resumen"
+                hidden={regionalTab !== 'resumen'}
+              >
+                <div className="gm-section">
+                  <p className="gm-copy">{CORRIDOR_SUMMARY.overview}</p>
+                  <div className="gm-facts">
+                    <div className="gm-fact-row">
+                      <span>Población del corredor (6 mun.)</span>
+                      <strong className="tabular-nums">
+                        {intFmt.format(CORRIDOR_SUMMARY.corridorPop)} hab.
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Zona Metropolitana total (13 mun.)</span>
+                      <strong className="tabular-nums">
+                        {intFmt.format(CORRIDOR_SUMMARY.metroPop)} hab.
+                      </strong>
+                    </div>
+                    <div className="gm-fact-row">
+                      <span>Valor Agregado Censal Bruto</span>
+                      <strong className="tabular-nums">&gt;$49,000 M MXN</strong>
+                    </div>
+                  </div>
+                  <SourceLinks ids={['inegi_censo', 'inegi_economicos', 'datamexico']} />
+
+                  {/* CalTopo / Swisstopo Interactive Elevation Profile — seamless flow without divider */}
+                  <div className="topo-profile-wrap">
+                    <ValleyElevationProfile
+                      hoveredId={hoveredMunicipalityId}
+                      onHover={onHoverMunicipality}
+                      onSelect={onSelectMunicipality}
+                    />
+                  </div>
+                </div>
+
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Municipios del corredor</h2>
+                  <ul className="gm-place-list">
+                    {MUNICIPALITIES.map((m) => (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          className="gm-place-item"
+                          onMouseEnter={() => onHoverMunicipality(m.id)}
+                          onMouseLeave={() => onHoverMunicipality(null)}
+                          onClick={() => onSelectMunicipality(m)}
+                        >
+                          <MapPin size={17} className="gm-list-pin" aria-hidden="true" />
+                          <span className="gm-place-item-body">
+                            <span className="gm-place-item-head">
+                              <span className="gm-place-item-name">{m.officialName}</span>
+                              <span className="gm-place-item-stat tabular-nums">
+                                {intFmt.format(m.population2020)} hab.
+                              </span>
+                            </span>
+                            <span className="gm-place-item-sub">
+                              Presupuesto 2026: ${decFmt.format(m.budget2026Mxn)}M MXN ·{' '}
+                              {intFmt.format(m.altitudeM)} m
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="gm-legal-footnote">
+                    Datos públicos solo para consulta.{' '}
+                    <button type="button" className="gm-legal-trigger" onClick={onOpenLegal}>
+                      Aviso legal y términos
+                    </button>
+                  </p>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-comparativa"
+                hidden={regionalTab !== 'comparativa'}
+              >
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Presupuesto 2026 y densidad (INEGI)</h2>
+                  <table className="gm-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Municipio</th>
+                        <th scope="col" className="num">Presup. 2026</th>
+                        <th scope="col" className="num">hab/km²</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...MUNICIPALITIES]
+                        .sort((a, b) => b.budget2026Mxn - a.budget2026Mxn)
+                        .map((m) => (
+                          <tr
+                            key={m.id}
+                            onMouseEnter={() => onHoverMunicipality(m.id)}
+                            onMouseLeave={() => onHoverMunicipality(null)}
+                            onClick={() => onSelectMunicipality(m)}
+                          >
+                            <td>{m.name}</td>
+                            <td className="num tabular-nums">${decFmt.format(m.budget2026Mxn)}M</td>
+                            <td className="num tabular-nums">{intFmt.format(m.densityHabKm2)}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                  <SourceLinks ids={['sefiplan_congreso', 'inegi_censo']} />
+                </div>
+
+                <div className="gm-section">
+                  <h2 className="gm-section-title">Pobreza multidimensional (CONEVAL)</h2>
+                  <table className="gm-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Municipio</th>
+                        <th scope="col" className="num">Total</th>
+                        <th scope="col" className="num">Moderada</th>
+                        <th scope="col" className="num">Extrema</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...MUNICIPALITIES]
+                        .sort((a, b) => b.povertyPct - a.povertyPct)
+                        .map((m) => (
+                          <tr
+                            key={m.id}
+                            onMouseEnter={() => onHoverMunicipality(m.id)}
+                            onMouseLeave={() => onHoverMunicipality(null)}
+                            onClick={() => onSelectMunicipality(m)}
+                          >
+                            <td>{m.name}</td>
+                            <td className="num tabular-nums">{oneDecFmt.format(m.povertyPct)}%</td>
+                            <td className="num tabular-nums">
+                              {oneDecFmt.format(m.moderatePovertyPct)}%
+                            </td>
+                            <td className="num tabular-nums">
+                              {oneDecFmt.format(m.extremePovertyPct)}%
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                  <SourceLinks ids={['coneval_orfis']} />
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-lugares"
+                hidden={regionalTab !== 'lugares'}
+              >
+                <div className="gm-section">
+                  <p className="gm-note" style={{ marginTop: 0, marginBottom: '10px' }}>
+                    Polígonos reales de obras hidráulicas, vialidades, complejos fabriles, reservas y centros históricos documentados en 2026:
+                  </p>
+                  <ul className="gm-place-list">
+                    {MAPPED_ZONES_2026.map((zone) => {
+                      const ZoneIcon = THEME_ICONS[zone.theme] || Landmark;
+                      return (
+                        <li key={zone.id}>
+                          <button
+                            type="button"
+                            className="gm-place-item"
+                            onClick={() => onSelectZone(zone)}
+                          >
+                            <ZoneIcon
+                              size={16}
+                              className="gm-zone-icon"
+                              style={{ color: THEME_META[zone.theme].color }}
+                              aria-hidden="true"
+                            />
+                            <span className="gm-place-item-body">
+                              <span className="gm-place-item-name">{zone.name}</span>
+                              <span className="gm-place-item-sub">
+                                {zone.municipalityName} · {zone.keyFigure}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-labelledby="gm-tab-fuentes"
+                hidden={regionalTab !== 'fuentes'}
+              >
+                <div className="gm-section">
+                  <p className="gm-note" style={{ marginTop: 0 }}>
+                    Síntesis estrictamente apartidista elaborada a partir de censos oficiales, leyes de ingresos aprobadas e informes públicos 2026:
+                  </p>
+                  <ul className="gm-biblio-list">
+                    {Object.values(SOURCES_CATALOG).map((src) => (
+                      <li key={src.id} className="gm-biblio-item">
+                        <a
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="gm-biblio-link"
+                        >
+                          <span>{src.institution}</span>
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                        <span className="gm-biblio-doc">
+                          {src.documentTitle} ({src.year})
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="gm-legal-footnote">
+                    Sitio independiente de consulta informativa.{' '}
+                    <button type="button" className="gm-legal-trigger" onClick={onOpenLegal}>
+                      Aviso legal y condiciones de uso
+                    </button>
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Google Maps Side Collapse Handle */}
+        <button
+          type="button"
+          className="gm-collapse-tab"
+          onClick={onTogglePanel}
+          aria-label={panelOpen ? 'Contraer panel lateral' : 'Expandir panel lateral'}
+          title={panelOpen ? 'Contraer panel lateral' : 'Expandir panel lateral'}
+        >
+          {panelOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+        </button>
+      </aside>
+
+      {/* Native Accessible Lightbox Dialog for ORFIS Field Photos */}
+      <dialog
+        ref={dialogRef}
+        className="orfis-lightbox"
+        aria-labelledby="lightbox-title"
+        onClose={() => setLightboxIdx(null)}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) setLightboxIdx(null);
+        }}
+      >
+        {activePhoto && (
+          <div className="lightbox-card">
+            <div className="lightbox-header">
+              <div>
+                <span className="lightbox-month">{activePhoto.month || 'Reporte ORFIS'}</span>
+                <h2 id="lightbox-title" className="lightbox-title">
+                  Obra #{selectedOrfisObra?.Numero}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="lightbox-close"
+                onClick={() => setLightboxIdx(null)}
+                aria-label="Cerrar fotografía"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="lightbox-media">
+              <img
+                src={activePhoto.url}
+                alt={activePhoto.caption || activePhoto.month}
+                referrerPolicy="no-referrer"
+              />
+            </div>
+
+            <p className="lightbox-caption">
+              {activePhoto.caption || 'Evidencia fotográfica registrada en SIMVER.'}
+            </p>
+
+            <div className="lightbox-footer">
+              <div className="lightbox-nav">
+                <button
+                  type="button"
+                  className="lightbox-nav-btn"
+                  disabled={lightboxIdx === 0}
+                  onClick={() =>
+                    setLightboxIdx((i) => (i !== null && i > 0 ? i - 1 : i))
+                  }
+                >
+                  <ChevronLeft size={15} />
+                  <span>Anterior</span>
+                </button>
+                <span className="lightbox-count tabular-nums">
+                  {(lightboxIdx ?? 0) + 1} / {orfisObraPhotos.length}
+                </span>
+                <button
+                  type="button"
+                  className="lightbox-nav-btn"
+                  disabled={lightboxIdx === orfisObraPhotos.length - 1}
+                  onClick={() =>
+                    setLightboxIdx((i) =>
+                      i !== null && i < orfisObraPhotos.length - 1 ? i + 1 : i
+                    )
+                  }
+                >
+                  <span>Siguiente</span>
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+              <a
+                href={activePhoto.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gm-source-link"
+              >
+                <span>Abrir imagen original</span>
+                <ExternalLink size={12} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}
