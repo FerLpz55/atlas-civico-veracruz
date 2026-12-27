@@ -311,11 +311,11 @@ export function registerMapLayers({
     filter: ['!', ['has', 'point_count']],
     layout: { visibility: showZones ? 'visible' : 'none' },
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 15, 6.2],
-      'circle-color': '#1E3A5F',
-      'circle-stroke-width': 1.8,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.2, 13, 5.5, 16, 7.2],
+      'circle-color': ['coalesce', ['get', 'color'], '#1E3A5F'],
+      'circle-stroke-width': 1.6,
       'circle-stroke-color': '#ffffff',
-      'circle-opacity': 0.92,
+      'circle-opacity': 0.94,
     },
   });
   map.addLayer({

@@ -1,7 +1,6 @@
 import type { MutableRefObject, RefObject } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { Icon } from '../Icon';
-import { THEME_META } from '../../data/regionRewind2026';
 
 export type MapLayerMode = 'choropleth' | 'poverty' | 'zones' | 'boundaries';
 
@@ -11,14 +10,6 @@ const LAYER_CHIPS: Array<{ id: MapLayerMode; label: string }> = [
   { id: 'zones', label: 'Obras y puntos' },
   { id: 'boundaries', label: 'Solo límites' },
 ];
-
-const THEME_ICON_NAMES: Record<string, string> = {
-  hidraulica: 'water_drop',
-  vialidad: 'route',
-  patrimonio: 'account_balance',
-  industria: 'factory',
-  turismo: 'park',
-};
 
 interface MapOverlaysProps {
   panelOpen: boolean;
@@ -128,20 +119,25 @@ export function MapOverlays({
         <div className={`gm-legend ${panelOpen ? 'is-shifted' : ''}`}>
           {layerMode === 'zones' ? (
             <div className="gm-legend-row">
-              {Object.entries(THEME_META).map(([k, meta]) => (
-                <span key={k} className="gm-legend-item">
-                  <Icon
-                    name={THEME_ICON_NAMES[k] || 'account_balance'}
-                    size={15}
-                    filled
-                    style={{ color: meta.color }}
-                  />
-                  <span>{meta.label}</span>
-                </span>
-              ))}
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#1E3A5F', border: '1.5px solid #fff' }} aria-hidden="true" />
-                <span>Obras ORFIS</span>
+                <span className="gm-dot" style={{ background: '#1E5F74', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span>Agua y drenaje</span>
+              </span>
+              <span className="gm-legend-item">
+                <span className="gm-dot" style={{ background: '#B4532A', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span>Vialidad y urbanización</span>
+              </span>
+              <span className="gm-legend-item">
+                <span className="gm-dot" style={{ background: '#5D4B7A', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span>Educación y equipamiento</span>
+              </span>
+              <span className="gm-legend-item">
+                <span className="gm-dot" style={{ background: '#9E6224', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span>Vivienda y electrificación</span>
+              </span>
+              <span className="gm-legend-item">
+                <span className="gm-dot" style={{ background: '#2E5E4E', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <span>Campo y medio ambiente</span>
               </span>
             </div>
           ) : layerMode === 'poverty' ? (

@@ -252,6 +252,16 @@ export function RegionMap3D({
     const src = map.getSource('orfis-obras') as maplibregl.GeoJSONSource | undefined;
     if (!src) return;
 
+    const getObraColor = (programa: string): string => {
+      const p = programa.toUpperCase();
+      if (p.includes('AGUA') || p.includes('DRENAJE') || p.includes('SANEAMIENTO')) return '#1E5F74';
+      if (p.includes('URBANIZ') || p.includes('CAMINO') || p.includes('VIAL')) return '#B4532A';
+      if (p.includes('EDUCA') || p.includes('SALUD') || p.includes('EQUIPAMIENTO') || p.includes('SEGURIDAD')) return '#5D4B7A';
+      if (p.includes('VIVIENDA') || p.includes('ELECTRI')) return '#9E6224';
+      if (p.includes('RURAL') || p.includes('ECÓLOG') || p.includes('ECOLOG')) return '#2E5E4E';
+      return '#1E3A5F';
+    };
+
     const features: Array<GeoJSON.Feature<GeoJSON.Point>> = obras
       .filter((o) => o.EsObra && o.Lat && o.Lng && o.Lat !== 0 && o.Lng !== 0)
       .map((o) => ({
@@ -262,6 +272,7 @@ export function RegionMap3D({
           fondo: o.Fondo,
           localidad: o.Localidad,
           monto: o.MontoTotal,
+          color: getObraColor(o.Programa || ''),
         },
         geometry: { type: 'Point', coordinates: [o.Lng, o.Lat] },
       }));
