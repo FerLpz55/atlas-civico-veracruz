@@ -146,26 +146,24 @@ export function VeracruzAnalytics({
             </strong>
           </div>
           <div className="gm-fact-row">
-            <span>Índice de Gini (inversión total)</span>
-            <strong className="tabular-nums">{summary.giniMonto.toFixed(3)}</strong>
+            <span>Participación de los 10 mayores</span>
+            <strong className="tabular-nums">{summary.top10SharePct}% del total</strong>
           </div>
           <div className="gm-fact-row">
-            <span>Concentración Top 10 / Top 20</span>
-            <strong className="tabular-nums">
-              {summary.top10SharePct}% / {summary.top20SharePct}%
-            </strong>
+            <span>Participación de los 20 mayores</span>
+            <strong className="tabular-nums">{summary.top20SharePct}% del total</strong>
           </div>
         </div>
       </div>
 
-      {/* Lorenz Curve SVG */}
+      {/* Concentración del gasto público */}
       <div className="gm-section">
-        <h2 className="gm-section-title">Curva de Lorenz · Concentración del gasto</h2>
+        <h2 className="gm-section-title">Concentración del gasto público</h2>
         <svg
           viewBox={`0 0 ${lW} ${lH}`}
           className="ver-chart-svg"
           role="img"
-          aria-label={`Curva de Lorenz de la inversión ORFIS 2026 en Veracruz. Índice de Gini: ${summary.giniMonto}`}
+          aria-label={`Gráfica de concentración del gasto en los 212 municipios de Veracruz. Los 10 municipios con mayor presupuesto reúnen el ${summary.top10SharePct}% del total.`}
         >
           <line
             x1={lPad}
@@ -179,22 +177,23 @@ export function VeracruzAnalytics({
           <path d={lPath} fill="none" stroke="#1E3A5F" strokeWidth="2" />
           <text x={lPad} y={lH - 8} className="ver-svg-label">0%</text>
           <text x={lW / 2} y={lH - 8} textAnchor="middle" className="ver-svg-label">
-            % municipios (ordenados por monto)
+            Municipios (de menor a mayor monto)
           </text>
           <text x={lW - lPad} y={lH - 8} textAnchor="end" className="ver-svg-label">100%</text>
           <text x={lPad + 4} y={lPad + 10} className="ver-svg-label">
-            Gini {summary.giniMonto.toFixed(3)}
+            Línea de reparto igualitario (- - -)
           </text>
         </svg>
         <p className="gm-note">
-          Los 10 municipios con mayor monto concentran el{' '}
-          <strong>{summary.top10SharePct}%</strong> del gasto registrado en los 212 entes.
+          Mientras más se separa la línea curva de la diagonal, más se concentra el presupuesto en
+          pocos municipios. Los 10 con mayor monto reúnen el{' '}
+          <strong>{summary.top10SharePct}%</strong> del gasto estatal.
         </p>
       </div>
 
-      {/* Histogram of $/hab. */}
+      {/* Distribución por habitante */}
       <div className="gm-section">
-        <h2 className="gm-section-title">Distribución de inversión por habitante</h2>
+        <h2 className="gm-section-title">¿Cuánto se invierte por habitante?</h2>
         <div className="ver-hist">
           {histogram.map((bin) => (
             <div key={bin.label} className="ver-hist-col">
@@ -209,10 +208,10 @@ export function VeracruzAnalytics({
           ))}
         </div>
         <p className="gm-note">
-          Rango intercuartil (P25–P75):{' '}
+          La mitad de los municipios invierte entre{' '}
           <strong className="tabular-nums">
-            ${intFmt.format(Math.round(summary.p25PerCapita))} – $
-            {intFmt.format(Math.round(summary.p75PerCapita))} MXN/hab.
+            ${intFmt.format(Math.round(summary.p25PerCapita))} y $
+            {intFmt.format(Math.round(summary.p75PerCapita))} MXN por habitante.
           </strong>
         </p>
       </div>

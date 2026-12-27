@@ -61,12 +61,10 @@ export function LegalDialog({ open, onClose }: LegalDialogProps) {
             <h3>2. Origen y responsabilidad de los datos</h3>
             <p>
               La información mostrada se recopila de portales públicos de acceso abierto, entre
-              ellos el Órgano de Fiscalización Superior del Estado de Veracruz (ORFIS / SIMVER),
-              INEGI, CONEVAL, H. Congreso del Estado de Veracruz, SEFIPLAN, SIOP, SECTUR, Data
-              México, OpenStreetMap, Esri World Imagery, Wikimedia Commons y cobertura periodística
-              regional. La veracidad y actualización de los datos reportados por los municipios
-              corresponde exclusivamente a cada ente emisor, conforme al Artículo 30 de la Ley
-              Núm. 364 de Fiscalización Superior y Rendición de Cuentas del Estado de Veracruz.
+              ellos el Órgano de Fiscalización Superior del Estado de Veracruz (ORFIS / SIMVERP),
+              INEGI (Censo 2020 y ATUS), CONEVAL, H. Congreso del Estado de Veracruz, SEFIPLAN,
+              SIOP, IMT/SICT, CAPUFE, Data México y Esri World Imagery. La veracidad y actualización
+              de los datos reportados corresponde exclusivamente a cada dependencia y municipio emisor.
             </p>
           </div>
 

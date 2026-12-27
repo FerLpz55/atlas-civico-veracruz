@@ -22,19 +22,19 @@ import {
   MUNICIPALITIES,
   type MappedZone,
   type MunicipalityRecord,
-  type SocialEvent2026,
 } from './data/regionRewind2026';
 import { useOrfisData } from './hooks/useOrfisData';
 import { usePlacePhotos } from './hooks/usePlacePhotos';
 import { useWeatherData } from './hooks/useWeatherData';
 import { useVeracruzStats } from './components/VeracruzAnalytics';
+import { usePovertyData } from './hooks/usePovertyData';
 
 export function App() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [is3D, setIs3D] = useState(true);
   const [showContours, setShowContours] = useState(true);
   const [showRainRadar, setShowRainRadar] = useState(false);
-  const [layerMode, setLayerMode] = useState<MapLayerMode>('zones');
+  const [layerMode, setLayerMode] = useState<MapLayerMode>('choropleth');
   const [regionalTab, setRegionalTab] = useState<RegionalTab>('resumen');
   const [municipalTab, setMunicipalTab] = useState<MunicipalTab>('resumen');
   const [selectedMunicipality, setSelectedMunicipality] = useState<MunicipalityRecord | null>(
@@ -90,6 +90,7 @@ export function App() {
   const { getPhoto } = usePlacePhotos(MUNICIPALITIES, selectedMunicipality);
   const { weatherByMuni, rainTileUrl } = useWeatherData(showRainRadar);
   const veracruzStats = useVeracruzStats();
+  const povertyStats = usePovertyData();
   const orfisState = useOrfisData(
     selectedMunicipality?.id ?? null,
     selectedOrfisObra?.Id ?? null
@@ -234,22 +235,6 @@ export function App() {
     [requestFocus]
   );
 
-  const handleSelectEvent = useCallback(
-    (event: SocialEvent2026) => {
-      setPanelOpen(true);
-      setHoveredMunicipalityId(null);
-      setSelectedZone(null);
-      setSelectedOrfisObra(null);
-      const muni = MUNICIPALITIES.find((m) => m.id === event.municipalityId) ?? null;
-      if (muni) {
-        setSelectedMunicipality(muni);
-        setMunicipalTab('resumen');
-      }
-      requestFocus('point', event.id, event.coords);
-    },
-    [requestFocus]
-  );
-
   const handleResetRegion = useCallback(() => {
     setSelectedMunicipality(null);
     setSelectedZone(null);
@@ -282,13 +267,11 @@ export function App() {
       if (target === 'obras') {
         setPanelOpen(true);
         setSheetExpanded(false);
-        if (!selectedMunicipality) {
-          const defaultMuni =
-            MUNICIPALITIES.find((m) => m.id === 'orizaba') ?? MUNICIPALITIES[0];
-          setSelectedMunicipality(defaultMuni);
-          requestFocus('municipality', defaultMuni.id);
+        if (selectedMunicipality) {
+          setMunicipalTab('informe');
+        } else {
+          setRegionalTab('cifras');
         }
-        setMunicipalTab('informe');
       }
     },
     [requestFocus, selectedMunicipality]
@@ -296,7 +279,8 @@ export function App() {
 
   const mobileActive: 'mapa' | 'municipios' | 'obras' = !panelOpen
     ? 'mapa'
-    : selectedMunicipality && municipalTab === 'informe'
+    : (selectedMunicipality && municipalTab === 'informe') ||
+        (!selectedMunicipality && regionalTab === 'cifras')
       ? 'obras'
       : 'municipios';
 
@@ -315,6 +299,7 @@ export function App() {
         allOrfisObras={orfisState.allObras}
         selectedOrfisObra={selectedOrfisObra}
         veracruzStats={veracruzStats}
+        povertyStats={povertyStats}
         focusRequest={focusRequest}
         hoveredMunicipalityId={hoveredMunicipalityId}
         onToggle3D={() => setIs3D((v) => !v)}
@@ -355,6 +340,7 @@ export function App() {
         hoveredMunicipalityId={hoveredMunicipalityId}
         weatherByMuni={weatherByMuni}
         veracruzStats={veracruzStats}
+        povertyStats={povertyStats}
         getPhoto={getPhoto}
         onTogglePanel={() => setPanelOpen((v) => !v)}
         onHoverMunicipality={setHoveredMunicipalityId}
@@ -362,7 +348,6 @@ export function App() {
         onChangeMunicipalTab={setMunicipalTab}
         onSelectMunicipality={handleSelectMunicipality}
         onSelectZone={handleSelectZone}
-        onSelectEvent={handleSelectEvent}
         onSelectOrfisObra={handleSelectOrfisObra}
         onOpenLegal={() => setLegalOpen(true)}
         onResetRegion={handleResetRegion}

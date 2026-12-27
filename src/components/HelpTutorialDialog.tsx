@@ -23,24 +23,24 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     title: 'Elige un municipio',
     description:
-      'Toca cualquiera de los seis municipios directamente sobre el mapa o selecciónalo en la lista de municipios.',
+      'Toca cualquiera de los 212 municipios de Veracruz directamente sobre el mapa o búscalo por nombre o clave INEGI.',
     items: [
       {
         icon: 'location_on',
         label: 'En el mapa o en la lista',
-        detail: 'Mendoza, Nogales, Huiloapan, Río Blanco, Orizaba e Ixtaczoquitlán.',
+        detail: 'Filtra por cualquiera de las 9 regiones oficiales del estado.',
       },
       {
         icon: 'search',
         label: 'Buscador superior',
-        detail: 'Escribe el nombre de un municipio o colonia para ir directo.',
+        detail: 'Escribe el nombre o clave INEGI de cualquiera de los 212 municipios.',
       },
     ],
   },
   {
     title: 'Muévete y acerca el mapa',
     description:
-      'Arrastra con el ratón o con un dedo para recorrer el valle. Usa los botones de la esquina inferior derecha para acercar o cambiar la perspectiva.',
+      'Arrastra con el ratón o con un dedo para recorrer Veracruz. Usa los botones de la esquina inferior derecha para acercar o cambiar la perspectiva.',
     items: [
       {
         icon: 'open_with',
@@ -85,12 +85,12 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     title: 'Vuelve al inicio cuando quieras',
     description:
-      'Si acercaste demasiado el mapa o rotaste la vista, usa los controles de la esquina inferior derecha para regresar al valle completo.',
+      'Si acercaste demasiado el mapa o rotaste la vista, usa los controles de la esquina inferior derecha para regresar al estado completo.',
     items: [
       {
         icon: 'my_location',
-        label: 'Encuadrar los 6 municipios',
-        detail: 'Regresa la cámara a la vista general de toda la región.',
+        label: 'Encuadrar los 212 municipios',
+        detail: 'Regresa la cámara a la vista general de todo el estado de Veracruz.',
       },
       {
         icon: 'explore',

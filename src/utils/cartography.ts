@@ -13,14 +13,6 @@ const topologyData = municipalTopoJson as unknown as Topology<{
   municipalities: GeometryCollection<{ id: string }>;
 }>;
 
-function getChoroplethColor(povertyPct: number): string {
-  if (povertyPct < 38) return '#fef0d9';
-  if (povertyPct < 48) return '#fdcc8a';
-  if (povertyPct < 58) return '#fc8d59';
-  if (povertyPct < 65) return '#e34a33';
-  return '#b30000';
-}
-
 export interface PreparedCartography {
   municipalPolygons: GeoJSON.FeatureCollection<GeoJSON.Polygon>;
   internalBordersMesh: GeoJSON.MultiLineString;
@@ -59,12 +51,13 @@ export function getPreparedCartography(): PreparedCartography {
       inegiCode: rec.inegiCode,
       name: rec.name,
       officialName: rec.officialName,
+      subregion: rec.subregion ?? 'Veracruz',
       tier: rec.tier ?? 'core',
       population: rec.population2020,
       budget2026Mxn: rec.budget2026Mxn,
       povertyPct: rec.povertyPct,
       altitudeM: rec.altitudeM,
-      choroplethColor: rec.povertyPct > 0 ? getChoroplethColor(rec.povertyPct) : '#e2e8f0',
+      choroplethColor: '#dce6f1',
       areaHa: Math.round(turf.area(feat) / 10000),
     });
 
