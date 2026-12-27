@@ -65,9 +65,9 @@ function getMapPadding(open: boolean) {
   }
   return {
     left: 24,
-    top: 108,
+    top: 86,
     right: 24,
-    bottom: open ? Math.round(window.innerHeight * 0.62) : 96,
+    bottom: open ? Math.round(window.innerHeight * 0.56) : 92,
   };
 }
 
@@ -453,14 +453,14 @@ export function RegionMap3D({
       if (is3D) map.setTerrain({ source: 'terrain-dem', exaggeration: 1.3 });
       else map.setTerrain(null);
       map.easeTo({
-        pitch: is3D ? (selectedMunicipality ? 44 : REGION_BOUNDS.initialPitch) : 0,
-        bearing: is3D ? (selectedMunicipality ? -8 : REGION_BOUNDS.initialBearing) : 0,
+        pitch: is3D ? (map.getZoom() > 8.5 ? 44 : REGION_BOUNDS.initialPitch) : 0,
+        bearing: is3D && map.getZoom() > 8.5 ? -8 : REGION_BOUNDS.initialBearing,
         duration: 520,
       });
     } catch {
       // ignore
     }
-  }, [is3D, selectedMunicipality]);
+  }, [is3D]);
 
   useEffect(() => {
     const map = mapRef.current;
