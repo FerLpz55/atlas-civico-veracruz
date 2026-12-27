@@ -82,15 +82,30 @@ export interface OrfisPrograma {
   Total: number;
 }
 
-/** Ids SIMVER verificados del corredor (ObtenerMunicipios?t=1). */
-export const ORFIS_ENTE_IDS: Record<string, number> = {
-  'ciudad-mendoza': 29,
-  nogales: 123,
-  huiloapan: 75,
-  'rio-blanco': 143,
-  orizaba: 126,
-  ixtaczoquitlan: 86,
-};
+/** 12 ejercicios fiscales históricos verificados en vivo en SIMVERP (2015–2026). */
+export const ORFIS_EJERCICIOS_HISTORICOS: OrfisEjercicio[] = [
+  { Id: 14, Ds: '2026' },
+  { Id: 13, Ds: '2025' },
+  { Id: 12, Ds: '2024' },
+  { Id: 11, Ds: '2023' },
+  { Id: 10, Ds: '2022' },
+  { Id: 9, Ds: '2021' },
+  { Id: 8, Ds: '2020' },
+  { Id: 7, Ds: '2019' },
+  { Id: 6, Ds: '2018' },
+  { Id: 5, Ds: '2017' },
+  { Id: 4, Ds: '2016' },
+  { Id: 3, Ds: '2015' },
+];
+
+import veracruzMunis from '../data/veracruzMunis.json';
+
+/** Ids SIMVER verificados de los 212 municipios de Veracruz (ObtenerMunicipios?t=1). */
+export const ORFIS_ENTE_IDS: Record<string, number> = Object.fromEntries(
+  (veracruzMunis as Array<{ id: string; orfisId: number }>)
+    .filter((m) => m.orfisId > 0)
+    .map((m) => [m.id, m.orfisId])
+);
 
 const cache = new Map<string, Promise<unknown>>();
 

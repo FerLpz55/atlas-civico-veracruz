@@ -2650,3 +2650,108 @@ body,
 .gm-legend {
   border-radius: 12px;
 }
+
+/* ==================== VERACRUZ STATEWIDE DATA SCIENCE CHARTS ==================== */
+.ver-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ver-svg-label {
+  font-size: 9px;
+  fill: var(--gm-ink-sub);
+}
+
+.ver-hist {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: 6px;
+  padding: 6px 0 4px;
+}
+
+.ver-hist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.ver-hist-count {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--gm-ink-body);
+}
+
+.ver-hist-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--gm-blue);
+  min-height: 4px;
+}
+
+.ver-hist-lbl {
+  font-size: 0.58rem;
+  color: var(--gm-ink-sub);
+  white-space: nowrap;
+}
+
+.ver-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ver-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 4px 2px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ver-bar-row:hover {
+  background: rgba(118, 118, 128, 0.08);
+}
+
+.ver-bar-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.79rem;
+  color: var(--gm-ink);
+}
+
+.ver-bar-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ver-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #eaeef3;
+  overflow: hidden;
+}
+
+.ver-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gm-blue);
+}
+
+.ver-bar-fill.is-spruce {
+  background: var(--gm-safe);
+}

@@ -5,7 +5,6 @@ import municipalTopoJson from '../data/municipalTopology.json';
 import {
   MAPPED_ZONES_2026,
   MUNICIPALITIES,
-  REGIONAL_UNION_RING,
   TELEFERICO_LINE,
   THEME_META,
 } from '../data/regionRewind2026';
@@ -13,25 +12,6 @@ import {
 const topologyData = municipalTopoJson as unknown as Topology<{
   municipalities: GeometryCollection<{ id: string }>;
 }>;
-
-function densifyCoords(ring: number[][], maxKm = 0.07): number[][] {
-  const out: number[][] = [];
-  for (let i = 0; i < ring.length - 1; i++) {
-    const a = ring[i];
-    const b = ring[i + 1];
-    out.push(a);
-    const d = turf.distance(a, b, { units: 'kilometers' });
-    if (d > maxKm) {
-      const steps = Math.ceil(d / maxKm);
-      for (let s = 1; s < steps; s++) {
-        const t = s / steps;
-        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-      }
-    }
-  }
-  out.push(out[0]);
-  return out;
-}
 
 function getChoroplethColor(povertyPct: number): string {
   if (povertyPct < 38) return '#fef0d9';
@@ -73,17 +53,18 @@ export function getPreparedCartography(): PreparedCartography {
     const rec = muniById.get(id);
     if (!rec || feat.geometry.type !== 'Polygon') continue;
 
-    const densifiedRings = feat.geometry.coordinates.map((r) => densifyCoords(r, 0.075));
-    const polyFeat = turf.polygon(densifiedRings, {
+    // Skip heavy geodesic densification across 212 state polygons for fast 60 FPS WebGL load
+    const polyFeat = turf.polygon(feat.geometry.coordinates, {
       id: rec.id,
       inegiCode: rec.inegiCode,
       name: rec.name,
       officialName: rec.officialName,
+      tier: rec.tier ?? 'core',
       population: rec.population2020,
       budget2026Mxn: rec.budget2026Mxn,
       povertyPct: rec.povertyPct,
       altitudeM: rec.altitudeM,
-      choroplethColor: getChoroplethColor(rec.povertyPct),
+      choroplethColor: rec.povertyPct > 0 ? getChoroplethColor(rec.povertyPct) : '#e2e8f0',
       areaHa: Math.round(turf.area(feat) / 10000),
     });
 
@@ -102,6 +83,7 @@ export function getPreparedCartography(): PreparedCartography {
         id: rec.id,
         name: rec.name,
         officialName: rec.officialName,
+        tier: rec.tier ?? 'core',
         populationLabel: `${(rec.population2020 / 1000).toFixed(1)}k hab.`,
       })
     );
@@ -121,7 +103,8 @@ export function getPreparedCartography(): PreparedCartography {
     (a, b) => a === b
   );
 
-  // 3. Exact outside silhouette mask computed from Turf union ring
+  // 3. Soft regional vignette mask using padded 43-municipality bounding box (never hides Córdoba/Zongolica/etc.)
+  const regionBbox = turf.bbox(municipalPolygons) as [number, number, number, number];
   const worldOuter: Array<[number, number]> = [
     [-102.0, 15.0],
     [-92.0, 15.0],
@@ -129,12 +112,22 @@ export function getPreparedCartography(): PreparedCartography {
     [-102.0, 23.0],
     [-102.0, 15.0],
   ];
+  const [minX, minY, maxX, maxY] = regionBbox;
+  const padLon = 0.08;
+  const padLat = 0.06;
+  const regionHole: Array<[number, number]> = [
+    [minX - padLon, minY - padLat],
+    [minX - padLon, maxY + padLat],
+    [maxX + padLon, maxY + padLat],
+    [maxX + padLon, minY - padLat],
+    [minX - padLon, minY - padLat],
+  ];
   const outsideSilhouetteMask: GeoJSON.Feature<GeoJSON.Polygon> = {
     type: 'Feature',
     properties: {},
     geometry: {
       type: 'Polygon',
-      coordinates: [worldOuter, [...REGIONAL_UNION_RING].reverse()],
+      coordinates: [worldOuter, regionHole],
     },
   };
 
@@ -166,8 +159,6 @@ export function getPreparedCartography(): PreparedCartography {
       );
       return feat;
     });
-
-  const regionBbox = turf.bbox(municipalPolygons) as [number, number, number, number];
 
   cachedCartography = {
     municipalPolygons,

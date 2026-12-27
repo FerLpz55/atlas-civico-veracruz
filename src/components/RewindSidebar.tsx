@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import {
   ORFIS_OBRA_URL,
   obraLngLat,
+  type OrfisEjercicio,
   type OrfisObra,
   type OrfisObraPhoto,
   type OrfisPgiTecho,
@@ -23,8 +24,9 @@ import {
   type SocialEvent2026,
 } from '../data/regionRewind2026';
 import type { PlacePhoto } from '../hooks/usePlacePhotos';
-import type { OrfisMuniCount } from '../hooks/useOrfisData';
+import type { OrfisHistoryRow, OrfisMuniCount } from '../hooks/useOrfisData';
 import type { MunicipalityWeather } from '../hooks/useWeatherData';
+import { VeracruzAnalytics, type VeracruzDataset } from './VeracruzAnalytics';
 
 export type RegionalTab = 'resumen' | 'eventos' | 'vialidad' | 'comparativa' | 'lugares' | 'fuentes';
 export type MunicipalTab = 'resumen' | 'informe' | 'datos' | 'fuentes';
@@ -38,10 +40,16 @@ interface GoogleMapsPanelProps {
   selectedMunicipality: MunicipalityRecord | null;
   selectedZone: MappedZone | null;
   selectedOrfisObra: OrfisObra | null;
+  orfisEjercicios: OrfisEjercicio[];
+  orfisEjercicioId: number;
   orfisResumen: OrfisResumen | null;
   orfisCountsByMuni: Record<string, OrfisMuniCount>;
   orfisLastUpdated: string | null;
   orfisPgiTechos: OrfisPgiTecho[];
+  orfisHistoryRows: OrfisHistoryRow[];
+  orfisHistoryLoading: boolean;
+  onChangeOrfisEjercicio: (id: number) => void;
+  onLoadOrfisHistory: (municipalityId: string) => void;
   orfisObraPhotos: OrfisObraPhoto[];
   orfisPhotosLoading: boolean;
   orfisLoading: boolean;
@@ -49,6 +57,7 @@ interface GoogleMapsPanelProps {
   orfisPortalUrl: string;
   hoveredMunicipalityId: string | null;
   weatherByMuni: Record<string, MunicipalityWeather>;
+  veracruzStats?: VeracruzDataset | null;
   getPhoto: (muniId: string) => PlacePhoto | null;
   onTogglePanel: () => void;
   onHoverMunicipality: (id: string | null) => void;
@@ -147,8 +156,9 @@ function ValleyElevationProfile({
   const minEl = 1080;
   const maxEl = 1390;
 
-  const pts = MUNICIPALITIES.map((m, idx) => {
-    const x = padX + (idx / (MUNICIPALITIES.length - 1)) * (width - padX * 2);
+  const coreMunis = MUNICIPALITIES.filter((m) => (m.tier ?? 'core') === 'core');
+  const pts = coreMunis.map((m, idx) => {
+    const x = padX + (idx / (coreMunis.length - 1)) * (width - padX * 2);
     const y =
       padTop +
       (1 - (m.altitudeM - minEl) / (maxEl - minEl)) * (height - padTop - padBottom);
@@ -273,10 +283,16 @@ export function RewindSidebar({
   selectedMunicipality,
   selectedZone,
   selectedOrfisObra,
+  orfisEjercicios,
+  orfisEjercicioId,
   orfisResumen,
   orfisCountsByMuni,
   orfisLastUpdated,
   orfisPgiTechos,
+  orfisHistoryRows,
+  orfisHistoryLoading,
+  onChangeOrfisEjercicio,
+  onLoadOrfisHistory,
   orfisObraPhotos,
   orfisPhotosLoading,
   orfisLoading,
@@ -284,6 +300,7 @@ export function RewindSidebar({
   orfisPortalUrl,
   hoveredMunicipalityId,
   weatherByMuni,
+  veracruzStats,
   getPhoto,
   onTogglePanel,
   onHoverMunicipality,
@@ -301,6 +318,7 @@ export function RewindSidebar({
   const [showAllOrfis, setShowAllOrfis] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [eventMuniFilter, setEventMuniFilter] = useState<string>('todos');
+  const [subregionFilter, setSubregionFilter] = useState<string>('corredor');
   const [searchFocused, setSearchFocused] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -915,9 +933,32 @@ export function RewindSidebar({
                     <div className="gm-fact-row">
                       <span>Pobreza multidimensional</span>
                       <strong className="tabular-nums">
-                        {oneDecFmt.format(selectedMunicipality.povertyPct)}% (CONEVAL 2020)
+                        {selectedMunicipality.povertyPct > 0
+                          ? `${oneDecFmt.format(selectedMunicipality.povertyPct)}% (CONEVAL 2020)`
+                          : 'Consulta CONEVAL'}
                       </strong>
                     </div>
+                    {(() => {
+                      const st = veracruzStats?.byMunicipality[selectedMunicipality.id];
+                      if (!st) return null;
+                      return (
+                        <>
+                          <div className="gm-fact-row">
+                            <span>Inversión ORFIS 2026 / hab.</span>
+                            <strong className="tabular-nums">
+                              ${intFmt.format(Math.round(st.perCapita))} MXN
+                            </strong>
+                          </div>
+                          <div className="gm-fact-row">
+                            <span>Percentil estatal (212 mun.)</span>
+                            <strong className="tabular-nums">
+                              P{st.percentile} · z = {st.zScore >= 0 ? '+' : ''}
+                              {st.zScore}
+                            </strong>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -1028,9 +1069,18 @@ export function RewindSidebar({
                     <h2 className="gm-section-title" style={{ margin: 0 }}>
                       Obras y gastos reportados (ORFIS)
                     </h2>
-                    <span className="gm-note tabular-nums" style={{ margin: 0, fontWeight: 500 }}>
-                      2026
-                    </span>
+                    <select
+                      aria-label="Ejercicio fiscal ORFIS"
+                      className="orfis-year-select"
+                      value={orfisEjercicioId}
+                      onChange={(e) => onChangeOrfisEjercicio(Number(e.target.value))}
+                    >
+                      {orfisEjercicios.map((ej) => (
+                        <option key={ej.Id} value={ej.Id}>
+                          {ej.Ds}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   {orfisLoading && (
@@ -1254,7 +1304,7 @@ export function RewindSidebar({
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement('a');
                           a.href = url;
-                          a.download = `orfis-2026-${selectedMunicipality.id}.csv`;
+                          a.download = `orfis-${orfisResumen?.ejercicio.Ds ?? '2026'}-${selectedMunicipality.id}.csv`;
                           a.click();
                           URL.revokeObjectURL(url);
                         }}
@@ -1262,7 +1312,54 @@ export function RewindSidebar({
                         Descargar CSV
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="gm-text-link-btn"
+                      onClick={() => onLoadOrfisHistory(selectedMunicipality.id)}
+                      disabled={orfisHistoryLoading}
+                    >
+                      {orfisHistoryLoading
+                        ? 'Cargando histórico…'
+                        : orfisHistoryRows.length > 0
+                          ? 'Actualizar histórico 2015–2026'
+                          : 'Ver histórico 2015–2026'}
+                    </button>
                   </div>
+                  {orfisHistoryRows.length > 0 && (
+                    <div style={{ marginTop: '14px' }}>
+                      <h3 className="gm-section-title" style={{ marginBottom: '6px' }}>
+                        Histórico oficial ORFIS (2015–2026)
+                      </h3>
+                      <table className="gm-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Año</th>
+                            <th scope="col" className="num">Obras</th>
+                            <th scope="col" className="num">Total reg.</th>
+                            <th scope="col" className="num">Monto</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {orfisHistoryRows.map((row) => (
+                            <tr
+                              key={row.ejercicioId}
+                              onClick={() => onChangeOrfisEjercicio(row.ejercicioId)}
+                              style={{
+                                fontWeight: row.ejercicioId === orfisEjercicioId ? 600 : 400,
+                              }}
+                            >
+                              <td className="tabular-nums">{row.year}</td>
+                              <td className="num tabular-nums">{row.fisicas}</td>
+                              <td className="num tabular-nums">{row.total}</td>
+                              <td className="num tabular-nums">
+                                ${decFmt.format(row.monto / 1e6)}M
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                   {orfisLastUpdated && (
                     <p className="gm-note" style={{ marginTop: '6px' }}>
                       Consultado en vivo en ORFIS (SIMVERP): {orfisLastUpdated}. Nota: <em>Total reg.</em> incluye obras físicas y acciones/gastos operativos (p. ej. FORTAMUNDF).
@@ -1497,9 +1594,41 @@ export function RewindSidebar({
                 </div>
 
                 <div className="gm-section">
-                  <h2 className="gm-section-title">Municipios del corredor</h2>
+                  <h2 className="gm-section-title">
+                    Municipios de Altas Montañas ({MUNICIPALITIES.length})
+                  </h2>
+                  <div className="gm-event-filters" role="group" aria-label="Filtrar por región">
+                    {[
+                      { id: 'corredor', label: 'Corredor (6)' },
+                      { id: 'Altas Montañas', label: 'Altas Montañas' },
+                      { id: 'Capital', label: 'Capital' },
+                      { id: 'Sotavento', label: 'Sotavento' },
+                      { id: 'Olmeca', label: 'Olmeca' },
+                      { id: 'Huasteca', label: 'Huasteca' },
+                      { id: 'Totonaca', label: 'Totonaca' },
+                      { id: 'Papaloapan', label: 'Papaloapan' },
+                      { id: 'todos', label: `Todos (${MUNICIPALITIES.length})` },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`gm-event-filter-btn ${subregionFilter === opt.id ? 'is-active' : ''}`}
+                        aria-pressed={subregionFilter === opt.id}
+                        onClick={() => setSubregionFilter(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                   <ul className="gm-place-list">
-                    {MUNICIPALITIES.map((m) => (
+                    {MUNICIPALITIES.filter((m) => {
+                      if (subregionFilter === 'corredor') return (m.tier ?? 'core') === 'core';
+                      if (subregionFilter === 'todos') return true;
+                      return (
+                        m.subregion === subregionFilter ||
+                        (subregionFilter === 'Altas Montañas' && (m.tier ?? 'core') === 'core')
+                      );
+                    }).slice(0, 60).map((m) => (
                       <li key={m.id}>
                         <button
                           type="button"
@@ -1517,8 +1646,9 @@ export function RewindSidebar({
                               </span>
                             </span>
                             <span className="gm-place-item-sub">
-                              Presupuesto 2026: ${decFmt.format(m.budget2026Mxn)} M MXN ·{' '}
-                              {intFmt.format(m.altitudeM)} m s.n.m.
+                              {m.budget2026Mxn > 0
+                                ? `Presupuesto 2026: $${decFmt.format(m.budget2026Mxn)} M MXN · ${intFmt.format(m.altitudeM)} m s.n.m.`
+                                : `${m.subregion ?? 'Altas Montañas'} · Clave INEGI ${m.inegiCode}`}
                             </span>
                           </span>
                         </button>
@@ -1598,7 +1728,7 @@ export function RewindSidebar({
                 <div className="gm-section">
                   <h2 className="gm-section-title">Clima y visibilidad actual (Open-Meteo)</h2>
                   <div className="gm-facts">
-                    {MUNICIPALITIES.map((muni) => {
+                    {MUNICIPALITIES.filter((m) => (m.tier ?? 'core') === 'core').map((muni) => {
                       const wx = weatherByMuni[muni.id];
                       if (!wx) return null;
                       return (
@@ -1757,8 +1887,17 @@ export function RewindSidebar({
                 aria-labelledby="gm-tab-comparativa"
                 hidden={regionalTab !== 'comparativa'}
               >
+                {veracruzStats && (
+                  <VeracruzAnalytics
+                    stats={veracruzStats}
+                    onSelectMuniId={(id) => {
+                      const found = MUNICIPALITIES.find((m) => m.id === id);
+                      if (found) onSelectMunicipality(found);
+                    }}
+                  />
+                )}
                 <div className="gm-section">
-                  <h2 className="gm-section-title">Presupuesto 2026 y densidad (INEGI)</h2>
+                  <h2 className="gm-section-title">Corredor principal · Presupuesto 2026 (INEGI)</h2>
                   <table className="gm-table">
                     <thead>
                       <tr>
@@ -1769,6 +1908,7 @@ export function RewindSidebar({
                     </thead>
                     <tbody>
                       {[...MUNICIPALITIES]
+                        .filter((m) => (m.tier ?? 'core') === 'core')
                         .sort((a, b) => b.budget2026Mxn - a.budget2026Mxn)
                         .map((m) => (
                           <tr
@@ -1800,6 +1940,7 @@ export function RewindSidebar({
                     </thead>
                     <tbody>
                       {[...MUNICIPALITIES]
+                        .filter((m) => (m.tier ?? 'core') === 'core')
                         .sort((a, b) => b.povertyPct - a.povertyPct)
                         .map((m) => (
                           <tr

@@ -79,8 +79,9 @@ export function useWeatherData(showRainRadar: boolean) {
   // Single batched Open-Meteo call for all 6 municipalities (free, no API key, CORS open)
   useEffect(() => {
     let cancelled = false;
-    const lats = MUNICIPALITIES.map((m) => m.lat.toFixed(4)).join(',');
-    const lngs = MUNICIPALITIES.map((m) => m.lng.toFixed(4)).join(',');
+    const targetMunis = MUNICIPALITIES.filter((m) => (m.tier ?? 'core') === 'core');
+    const lats = targetMunis.map((m) => m.lat.toFixed(4)).join(',');
+    const lngs = targetMunis.map((m) => m.lng.toFixed(4)).join(',');
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}` +
       `&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,visibility` +
@@ -92,7 +93,7 @@ export function useWeatherData(showRainRadar: boolean) {
         if (cancelled || !raw) return;
         const list = Array.isArray(raw) ? (raw as OpenMeteoResponse[]) : [raw as OpenMeteoResponse];
         const next: Record<string, MunicipalityWeather> = {};
-        MUNICIPALITIES.forEach((m, idx) => {
+        targetMunis.forEach((m, idx) => {
           const entry = list[idx] ? parseEntry(list[idx]) : null;
           if (entry) next[m.id] = entry;
         });

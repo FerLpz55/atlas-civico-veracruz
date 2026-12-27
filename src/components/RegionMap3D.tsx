@@ -4,6 +4,7 @@ import mlcontour from 'maplibre-contour';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Icon } from './Icon';
 import type { OrfisObra, OrfisResumen } from '../api/orfis';
+import type { VeracruzDataset } from './VeracruzAnalytics';
 import {
   MAPPED_ZONES_2026,
   MUNICIPALITIES,
@@ -35,6 +36,7 @@ interface RegionMap3DProps {
   orfisResumen: OrfisResumen | null;
   allOrfisObras: OrfisObra[];
   selectedOrfisObra: OrfisObra | null;
+  veracruzStats?: VeracruzDataset | null;
   focusRequest: FocusRequest | null;
   hoveredMunicipalityId: string | null;
   onToggle3D: () => void;
@@ -103,7 +105,7 @@ function buildPopupDom(title: string, subtitle: string, stat: string): HTMLEleme
 const LAYER_CHIPS: Array<{ id: MapLayerMode; label: string }> = [
   { id: 'zones', label: 'Lugares y obras' },
   { id: 'boundaries', label: 'Solo límites' },
-  { id: 'choropleth', label: 'Nivel de carencias' },
+  { id: 'choropleth', label: 'Inversión $/hab.' },
 ];
 
 export function RegionMap3D({
@@ -118,6 +120,7 @@ export function RegionMap3D({
   orfisResumen,
   allOrfisObras,
   selectedOrfisObra,
+  veracruzStats,
   focusRequest,
   hoveredMunicipalityId,
   onToggle3D,
@@ -665,15 +668,17 @@ export function RegionMap3D({
             'interpolate',
             ['linear'],
             ['zoom'],
+            9.5,
             10.5,
             12,
-            13.5,
+            12.5,
+            14,
             14.5,
           ],
           'text-pitch-alignment': 'viewport',
           'text-rotation-alignment': 'viewport',
-          'text-allow-overlap': true,
-          'text-ignore-placement': false,
+          'text-allow-overlap': false,
+          'text-padding': 4,
         },
         paint: {
           'text-color': '#ffffff',
@@ -969,6 +974,36 @@ export function RegionMap3D({
 
     src.setData({ type: 'FeatureCollection', features });
   }, [selectedMunicipality, orfisResumen, allOrfisObras]);
+
+  // Paint all 212 Veracruz municipalities by real ORFIS 2026 per-capita investment ($/hab.)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !veracruzStats) return;
+    if (!map.getLayer('muni-choropleth-fill')) return;
+    const matchExpr: unknown[] = ['match', ['get', 'id']];
+    for (const [id, st] of Object.entries(veracruzStats.byMunicipality)) {
+      const pc = st.perCapita;
+      const color =
+        pc <= 0
+          ? '#e2e8f0'
+          : pc < 2000
+            ? '#dce6f1'
+            : pc < 2800
+              ? '#9bb6d4'
+              : pc < 3600
+                ? '#5c84b1'
+                : pc < 4600
+                  ? '#2e5783'
+                  : '#1E3A5F';
+      matchExpr.push(id, color);
+    }
+    matchExpr.push('#e2e8f0');
+    map.setPaintProperty(
+      'muni-choropleth-fill',
+      'fill-color',
+      matchExpr as maplibregl.ExpressionSpecification
+    );
+  }, [veracruzStats]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1283,15 +1318,15 @@ export function RegionMap3D({
             </div>
           ) : (
             <div className="gm-choro-box">
-              <span className="gm-choro-label">Población con carencias</span>
+              <span className="gm-choro-label">Inversión ORFIS 2026 ($/hab.)</span>
               <div className="gm-choro-ramp">
-                <span style={{ background: '#fef0d9' }} />
-                <span style={{ background: '#fdcc8a' }} />
-                <span style={{ background: '#fc8d59' }} />
-                <span style={{ background: '#e34a33' }} />
-                <span style={{ background: '#b30000' }} />
+                <span style={{ background: '#dce6f1' }} />
+                <span style={{ background: '#9bb6d4' }} />
+                <span style={{ background: '#5c84b1' }} />
+                <span style={{ background: '#2e5783' }} />
+                <span style={{ background: '#1E3A5F' }} />
               </div>
-              <span className="gm-choro-range">32% – 68%</span>
+              <span className="gm-choro-range">&lt;$2k – &gt;$4.6k</span>
             </div>
           )}
         </div>

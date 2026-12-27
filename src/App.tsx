@@ -27,6 +27,7 @@ import {
 import { useOrfisData } from './hooks/useOrfisData';
 import { usePlacePhotos } from './hooks/usePlacePhotos';
 import { useWeatherData } from './hooks/useWeatherData';
+import { useVeracruzStats } from './components/VeracruzAnalytics';
 
 export function App() {
   const [panelOpen, setPanelOpen] = useState(true);
@@ -88,6 +89,7 @@ export function App() {
 
   const { getPhoto } = usePlacePhotos(MUNICIPALITIES, selectedMunicipality);
   const { weatherByMuni, rainTileUrl } = useWeatherData(showRainRadar);
+  const veracruzStats = useVeracruzStats();
   const orfisState = useOrfisData(
     selectedMunicipality?.id ?? null,
     selectedOrfisObra?.Id ?? null
@@ -108,6 +110,11 @@ export function App() {
     urlInitDoneRef.current = true;
     try {
       const params = new URLSearchParams(window.location.search);
+      const yParam = params.get('y');
+      if (yParam) {
+        const ej = orfisState.ejercicios.find((e) => e.Ds === yParam);
+        if (ej) orfisState.setSelectedEjercicioId(ej.Id);
+      }
       const mParam = params.get('m');
       if (mParam) {
         const muni = MUNICIPALITIES.find((m) => m.id === mParam) ?? null;
@@ -160,13 +167,18 @@ export function App() {
       const url = new URL(window.location.href);
       if (selectedMunicipality) url.searchParams.set('m', selectedMunicipality.id);
       else url.searchParams.delete('m');
+      const activeYear = orfisState.ejercicios.find(
+        (e) => e.Id === orfisState.selectedEjercicioId
+      )?.Ds;
+      if (activeYear && activeYear !== '2026') url.searchParams.set('y', activeYear);
+      else url.searchParams.delete('y');
       if (selectedOrfisObra) url.searchParams.set('obra', String(selectedOrfisObra.Id));
       else url.searchParams.delete('obra');
       window.history.replaceState(null, '', url.toString());
     } catch {
       // ignore
     }
-  }, [selectedMunicipality, selectedOrfisObra]);
+  }, [selectedMunicipality, selectedOrfisObra, orfisState.selectedEjercicioId, orfisState.ejercicios]);
 
   const handleSelectMunicipality = useCallback(
     (muni: MunicipalityRecord) => {
@@ -302,6 +314,7 @@ export function App() {
         orfisResumen={orfisState.resumen}
         allOrfisObras={orfisState.allObras}
         selectedOrfisObra={selectedOrfisObra}
+        veracruzStats={veracruzStats}
         focusRequest={focusRequest}
         hoveredMunicipalityId={hoveredMunicipalityId}
         onToggle3D={() => setIs3D((v) => !v)}
@@ -324,10 +337,16 @@ export function App() {
         selectedMunicipality={selectedMunicipality}
         selectedZone={selectedZone}
         selectedOrfisObra={selectedOrfisObra}
+        orfisEjercicios={orfisState.ejercicios}
+        orfisEjercicioId={orfisState.selectedEjercicioId}
         orfisResumen={orfisState.resumen}
         orfisCountsByMuni={orfisState.countsByMuni}
         orfisLastUpdated={orfisState.lastUpdatedLabel}
         orfisPgiTechos={orfisState.pgiTechos}
+        orfisHistoryRows={orfisState.historyRows}
+        orfisHistoryLoading={orfisState.historyLoading}
+        onChangeOrfisEjercicio={orfisState.setSelectedEjercicioId}
+        onLoadOrfisHistory={orfisState.loadHistory}
         orfisObraPhotos={orfisState.obraPhotos}
         orfisPhotosLoading={orfisState.photosLoading}
         orfisLoading={orfisState.loading}
@@ -335,6 +354,7 @@ export function App() {
         orfisPortalUrl={ORFIS_PORTAL}
         hoveredMunicipalityId={hoveredMunicipalityId}
         weatherByMuni={weatherByMuni}
+        veracruzStats={veracruzStats}
         getPhoto={getPhoto}
         onTogglePanel={() => setPanelOpen((v) => !v)}
         onHoverMunicipality={setHoveredMunicipalityId}

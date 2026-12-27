@@ -1,5 +1,6 @@
 import type { MultiPolygon, Polygon } from 'geojson';
 import { EXACT_ZONE_GEOMETRIES, REGIONAL_UNION_RING, TELEFERICO_LINE } from './municipalGeometries';
+import veracruzMunis from './veracruzMunis.json';
 
 export { REGIONAL_UNION_RING, TELEFERICO_LINE };
 
@@ -65,6 +66,8 @@ export interface MunicipalityRecord {
   name: string;
   officialName: string;
   wikiTitle: string;
+  tier?: 'core' | 'extended';
+  subregion?: string;
   lng: number;
   lat: number;
   population2020: number;
@@ -233,28 +236,28 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
 };
 
 export const REGION_BOUNDS = {
-  center: [-97.105, 18.845] as [number, number],
-  initialZoom: 11.4,
-  initialPitch: 46,
-  initialBearing: -10,
-  minZoom: 10.4,
+  center: [-96.45, 19.6] as [number, number],
+  initialZoom: 6.9,
+  initialPitch: 24,
+  initialBearing: 0,
+  minZoom: 6.0,
   maxZoom: 17.8,
   maxBounds: [
-    [-97.38, 18.67],
-    [-96.84, 19.04],
+    [-99.6, 16.5],
+    [-92.7, 22.9],
   ] as [[number, number], [number, number]],
 };
 
 export const CORRIDOR_SUMMARY = {
-  name: 'Rewind Altas Montañas',
-  subtitle: '2026 · Camerino Z. Mendoza – Ixtaczoquitlán',
-  corridorPop: 325834,
-  metroPop: 468923,
-  metroCount: 13,
-  corridorAreaKm2: 285.0,
+  name: 'Atlas Cívico Veracruz',
+  subtitle: '2015–2026 · 212 municipios · Datos abiertos ORFIS e INEGI',
+  corridorPop: 8062579,
+  metroPop: 8062579,
+  metroCount: 212,
+  corridorAreaKm2: 71820.0,
   vacbRegionalMxnMillions: 49000,
   overview:
-    'Consulta cartográfica y documental de los seis municipios conurbados sobre el eje de la autopista 150D y la cuenca alta del río Blanco en Veracruz. Integra límites territoriales exactos, indicadores censales (INEGI, CONEVAL, DENUE), presupuestos aprobados para 2026 y síntesis de obras reportadas en los informes municipales de diciembre de 2026.',
+    'Explorador cartográfico y de ciencia de datos cívicos para los 212 municipios de Veracruz. Integra límites oficiales INEGI, fiscalización en vivo del ORFIS (SIMVERP, 2015–2026), métricas de concentración (Gini y curva de Lorenz), inversión por habitante y clima/radar en tiempo real.',
 };
 
 export const THEME_META: Record<ZoneTheme, { label: string; color: string }> = {
@@ -581,6 +584,54 @@ export const MUNICIPALITIES: MunicipalityRecord[] = [
     ],
   },
 ];
+
+// Append the remaining 206 official Veracruz municipalities with verified INEGI 2020 population
+// and official ORFIS SIMVERP coordinates — strictly factual, zero invented narrative.
+const CORE_IDS = new Set(MUNICIPALITIES.map((m) => m.id));
+interface VeracruzMuniRow {
+  id: string;
+  inegiCode: string;
+  orfisId: number;
+  name: string;
+  officialName: string;
+  tier: 'core' | 'extended';
+  region: string;
+  lat: number;
+  lng: number;
+  population2020: number;
+  housing2020: number;
+}
+for (const row of veracruzMunis as VeracruzMuniRow[]) {
+  if (CORE_IDS.has(row.id)) continue;
+  MUNICIPALITIES.push({
+    id: row.id,
+    inegiCode: row.inegiCode,
+    name: row.name,
+    officialName: row.officialName,
+    wikiTitle: row.officialName.replace(/\s+/g, '_'),
+    tier: 'extended',
+    subregion: row.region,
+    lng: row.lng,
+    lat: row.lat,
+    population2020: row.population2020,
+    urbanHeadquartersPop: row.population2020,
+    areaKm2: 0,
+    densityHabKm2: 0,
+    altitudeM: 0,
+    budget2026Mxn: 0,
+    budget2026Note: 'Consulta los montos de obra y acciones en la pestaña Obras (ORFIS SIMVERP 2015–2026).',
+    povertyPct: 0,
+    extremePovertyPct: 0,
+    moderatePovertyPct: 0,
+    avgSchoolingYears: '—',
+    economicProfile: `Región ${row.region} · Veracruz`,
+    executiveOverview: `Municipio integrante de la región ${row.region} en Veracruz. Consulta las obras, acciones, montos y fondos oficiales de 2015 a 2026 en la pestaña Obras (fuente directa: ORFIS SIMVERP).`,
+    reportSections: [],
+    documentedChallenges:
+      'Para consultar indicadores socioeconómicos adicionales, revisa las fuentes oficiales de INEGI, CONEVAL y ORFIS.',
+    sourceIds: ['orfis_simver', 'inegi_censo', 'coneval_orfis', 'pnt_nacional'],
+  });
+}
 
 export const MAPPED_ZONES_2026: MappedZone[] = [
   {

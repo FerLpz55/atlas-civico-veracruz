@@ -1,16 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  ORFIS_EJERCICIOS_HISTORICOS,
   ORFIS_ENTE_IDS,
   orfis,
   resumir,
-  type OrfisEjercicio,
   type OrfisObra,
   type OrfisObraPhoto,
   type OrfisPgiTecho,
   type OrfisResumen,
 } from '../api/orfis';
 
-const ORFIS_EJERCICIO_2026: OrfisEjercicio = { Id: 14, Ds: '2026' };
+const CORE_SLUGS = [
+  'ciudad-mendoza',
+  'nogales',
+  'huiloapan',
+  'rio-blanco',
+  'orizaba',
+  'ixtaczoquitlan',
+];
 
 export interface OrfisMuniCount {
   total: number;
@@ -18,10 +25,19 @@ export interface OrfisMuniCount {
   monto: number;
 }
 
+export interface OrfisHistoryRow {
+  ejercicioId: number;
+  year: string;
+  fisicas: number;
+  total: number;
+  monto: number;
+}
+
 export function useOrfisData(
   municipalityId: string | null,
   selectedObraId: number | null
 ) {
+  const [selectedEjercicioId, setSelectedEjercicioId] = useState<number>(14); // 2026 default
   const [allObras, setAllObras] = useState<OrfisObra[]>([]);
   const [countsByMuni, setCountsByMuni] = useState<Record<string, OrfisMuniCount>>({});
   const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string | null>(null);
@@ -30,21 +46,24 @@ export function useOrfisData(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [historyRows, setHistoryRows] = useState<OrfisHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
   const [obraPhotos, setObraPhotos] = useState<OrfisObraPhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
 
-  // Preload 2026 ORFIS obras for all 6 municipalities so map points appear immediately
-  // in "Lugares y obras" even before drilling into a single municipality.
+  // Preload 6 core corridor municipalities immediately for instant map clusters & table;
+  // extended Altas Montañas municipalities load lazily when clicked (keeps initial load fast!).
   useEffect(() => {
     let cancelled = false;
-    const entries = Object.entries(ORFIS_ENTE_IDS);
     Promise.all(
-      entries.map(([slug, enteId]) =>
-        orfis
-          .obras(enteId, ORFIS_EJERCICIO_2026.Id)
+      CORE_SLUGS.map((slug) => {
+        const enteId = ORFIS_ENTE_IDS[slug];
+        return orfis
+          .obras(enteId, selectedEjercicioId)
           .then((list) => ({ slug, list }))
-          .catch(() => ({ slug, list: [] as OrfisObra[] }))
-      )
+          .catch(() => ({ slug, list: [] as OrfisObra[] }));
+      })
     ).then((groups) => {
       if (cancelled) return;
       const nextCounts: Record<string, OrfisMuniCount> = {};
@@ -62,13 +81,19 @@ export function useOrfisData(
           }
         }
       }
-      setCountsByMuni(nextCounts);
+      setCountsByMuni((prev) => ({ ...prev, ...nextCounts }));
       setAllObras(merged);
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [selectedEjercicioId]);
+
+  // Clear history table whenever the user switches municipality
+  useEffect(() => {
+    setHistoryRows([]);
+    setHistoryLoading(false);
+  }, [municipalityId]);
 
   useEffect(() => {
     if (!municipalityId) {
@@ -81,18 +106,31 @@ export function useOrfisData(
     const enteId = ORFIS_ENTE_IDS[municipalityId];
     if (!enteId) return;
 
+    const ejObj =
+      ORFIS_EJERCICIOS_HISTORICOS.find((e) => e.Id === selectedEjercicioId) ??
+      ORFIS_EJERCICIOS_HISTORICOS[0];
+
     let cancelled = false;
     setLoading(true);
     setError(null);
 
     Promise.all([
-      orfis.obras(enteId, ORFIS_EJERCICIO_2026.Id),
-      orfis.pgiTechos(enteId, ORFIS_EJERCICIO_2026.Id).catch(() => [] as OrfisPgiTecho[]),
+      orfis.obras(enteId, selectedEjercicioId),
+      orfis.pgiTechos(enteId, selectedEjercicioId).catch(() => [] as OrfisPgiTecho[]),
     ])
       .then(([obras, techos]) => {
         if (cancelled) return;
-        setResumen(resumir(ORFIS_EJERCICIO_2026, obras));
+        const summary = resumir(ejObj, obras);
+        setResumen(summary);
         setPgiTechos(techos);
+        setCountsByMuni((prev) => ({
+          ...prev,
+          [municipalityId]: {
+            total: summary.registros,
+            fisicas: summary.obrasFisicas,
+            monto: summary.montoTotal,
+          },
+        }));
         setLastUpdatedLabel(
           new Intl.DateTimeFormat('es-MX', {
             dateStyle: 'medium',
@@ -113,7 +151,47 @@ export function useOrfisData(
     return () => {
       cancelled = true;
     };
-  }, [municipalityId]);
+  }, [municipalityId, selectedEjercicioId]);
+
+  const loadHistory = useCallback(async (slug: string) => {
+    const enteId = ORFIS_ENTE_IDS[slug];
+    if (!enteId) return;
+    setHistoryLoading(true);
+    try {
+      const results: OrfisHistoryRow[] = [];
+      // Fetch 12 years in small gentle batches of 4 so ORFIS stays responsive
+      for (let i = 0; i < ORFIS_EJERCICIOS_HISTORICOS.length; i += 4) {
+        const batch = ORFIS_EJERCICIOS_HISTORICOS.slice(i, i + 4);
+        const batchRes = await Promise.all(
+          batch.map(async (ej) => {
+            try {
+              const obras = await orfis.obras(enteId, ej.Id);
+              const activas = obras.filter((o) => o.Activo);
+              return {
+                ejercicioId: ej.Id,
+                year: ej.Ds,
+                fisicas: activas.filter((o) => o.EsObra).length,
+                total: activas.length,
+                monto: activas.reduce((s, o) => s + (o.MontoTotal || 0), 0),
+              };
+            } catch {
+              return {
+                ejercicioId: ej.Id,
+                year: ej.Ds,
+                fisicas: 0,
+                total: 0,
+                monto: 0,
+              };
+            }
+          })
+        );
+        results.push(...batchRes);
+      }
+      setHistoryRows(results);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!selectedObraId) {
@@ -140,6 +218,9 @@ export function useOrfisData(
   }, [selectedObraId]);
 
   return {
+    ejercicios: ORFIS_EJERCICIOS_HISTORICOS,
+    selectedEjercicioId,
+    setSelectedEjercicioId,
     allObras,
     countsByMuni,
     lastUpdatedLabel,
@@ -147,6 +228,9 @@ export function useOrfisData(
     pgiTechos,
     loading,
     error,
+    historyRows,
+    historyLoading,
+    loadHistory,
     obraPhotos,
     photosLoading,
   };
