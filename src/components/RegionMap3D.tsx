@@ -247,7 +247,7 @@ export function RegionMap3D({
     const map = mapRef.current;
     const obras = selectedMunicipality ? orfisResumen?.obras ?? [] : allOrfisObras;
     orfisObrasRef.current = obras;
-    if (!map || !readyRef.current) return;
+    if (!map || !mapLoaded) return;
 
     const src = map.getSource('orfis-obras') as maplibregl.GeoJSONSource | undefined;
     if (!src) return;
@@ -267,7 +267,7 @@ export function RegionMap3D({
       }));
 
     src.setData({ type: 'FeatureCollection', features });
-  }, [selectedMunicipality, orfisResumen, allOrfisObras]);
+  }, [mapLoaded, selectedMunicipality, orfisResumen, allOrfisObras]);
 
   // Paint all 212 Veracruz municipalities by selected indicator:
   // - 'choropleth': ORFIS 2026 per-capita investment ($/hab.) blue ramp

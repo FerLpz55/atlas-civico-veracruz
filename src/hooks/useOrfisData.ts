@@ -52,38 +52,63 @@ export function useOrfisData(
   const [obraPhotos, setObraPhotos] = useState<OrfisObraPhoto[]>([]);
   const [photosLoading, setPhotosLoading] = useState(false);
 
-  // Preload 6 core corridor municipalities immediately for instant map clusters & table;
-  // extended Altas Montañas municipalities load lazily when clicked (keeps initial load fast!).
+  // Load all 4,689+ geocoded ORFIS 2026 obras across Veracruz from the static statewide index
+  // so "Obras y puntos" shows clusters in ALL 212 municipalities immediately (1 request instead of 212!).
+  // For historical years (2015–2025), selected municipality loads live on demand when clicked.
   useEffect(() => {
     let cancelled = false;
-    Promise.all(
-      CORE_SLUGS.map((slug) => {
-        const enteId = ORFIS_ENTE_IDS[slug];
-        return orfis
-          .obras(enteId, selectedEjercicioId)
-          .then((list) => ({ slug, list }))
-          .catch(() => ({ slug, list: [] as OrfisObra[] }));
-      })
-    ).then((groups) => {
-      if (cancelled) return;
-      const nextCounts: Record<string, OrfisMuniCount> = {};
-      const merged: OrfisObra[] = [];
-      for (const { slug, list } of groups) {
-        const activas = list.filter((o) => o.Activo);
-        nextCounts[slug] = {
-          total: activas.length,
-          fisicas: activas.filter((o) => o.EsObra).length,
-          monto: activas.reduce((s, o) => s + (o.MontoTotal || 0), 0),
-        };
-        for (const o of activas) {
-          if (o.EsObra && o.Lat && o.Lng && o.Lat !== 0 && o.Lng !== 0) {
-            merged.push(o);
-          }
+    if (selectedEjercicioId !== 14) {
+      setAllObras([]);
+      return;
+    }
+    fetch('/data/veracruz-obras-puntos-2026.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          payload: {
+            points?: Array<[number, number, number, string, number, string, string, string]>;
+          } | null
+        ) => {
+          if (cancelled || !payload?.points) return;
+          const mapped: OrfisObra[] = payload.points.map(
+            ([lng, lat, id, slug, monto, programa, fondo, localidad]) => ({
+              Id: id,
+              ProgramaId: 0,
+              Programa: programa,
+              Numero: '',
+              Descripcion: '',
+              LocalidadId: 0,
+              ClaveLocalidad: '',
+              MunicipioId: ORFIS_ENTE_IDS[slug] ?? 0,
+              Localidad: localidad,
+              Lat: lat,
+              Lng: lng,
+              Fondo: fondo,
+              LatLocalidad: lat,
+              LngLocalidad: lng,
+              EsObra: true,
+              Activo: true,
+              MontoTotal: monto,
+              NombreMunicipio: slug,
+            })
+          );
+          setAllObras(mapped);
         }
-      }
-      setCountsByMuni((prev) => ({ ...prev, ...nextCounts }));
-      setAllObras(merged);
-    });
+      )
+      .catch(() => {
+        // Fallback: preload 6 core corridor municipalities if static index is unavailable
+        Promise.all(
+          CORE_SLUGS.map((slug) => {
+            const enteId = ORFIS_ENTE_IDS[slug];
+            return orfis
+              .obras(enteId, selectedEjercicioId)
+              .then((list) => list.filter((o) => o.Activo && o.EsObra && o.Lat && o.Lng))
+              .catch(() => [] as OrfisObra[]);
+          })
+        ).then((groups) => {
+          if (!cancelled) setAllObras(groups.flat());
+        });
+      });
     return () => {
       cancelled = true;
     };
