@@ -2860,6 +2860,37 @@ body,
   }
 }
 
+/* ==================== ACCESSIBLE SR-ONLY & MOBILE LEGEND FIX ==================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 860px) {
+  .gm-legend:not(.is-shifted) {
+    display: block !important;
+    left: 12px;
+    right: auto;
+    bottom: 74px;
+    max-width: calc(100vw - 84px);
+    padding: 6px 10px;
+    font-size: 0.7rem;
+    z-index: 22;
+  }
+
+  .gm-legend:not(.is-shifted) .gm-legend-row {
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+}
+
 .gm-sort-select:hover {
   border-color: #aeb8c4;
 }
