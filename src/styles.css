@@ -2799,6 +2799,67 @@ body,
   }
 }
 
+/* ==================== MODERN UI & ACCESSIBILITY STANDARDS (WCAG 2.2 AA) ==================== */
+::selection {
+  background: rgba(30, 58, 95, 0.18);
+  color: var(--gm-ink);
+}
+
+:is(button, a, select, input, [tabindex]):focus-visible {
+  outline: 2px solid #1E3A5F;
+  outline-offset: 2px;
+}
+
+.gm-place-title,
+.gm-section-title,
+.tutorial-heading {
+  text-wrap: balance;
+}
+
+.gm-copy,
+.gm-note {
+  text-wrap: pretty;
+}
+
+.gm-tab {
+  min-height: 40px;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.gm-tab:hover {
+  background: rgba(118, 118, 128, 0.06);
+}
+
+.gm-event-filter-btn {
+  min-height: 30px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.gm-table th {
+  font-weight: 600;
+  color: var(--gm-ink-body);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --gm-ink-sub: #3c4043;
+    --gm-border: #5f6368;
+  }
+
+  .gm-segmented,
+  .gm-chip,
+  .gm-legend,
+  .gm-cam-card,
+  .gm-panel {
+    border-color: #202124;
+    background: #ffffff;
+  }
+
+  .gm-tab[aria-selected='true'] {
+    border-bottom-width: 3px;
+  }
+}
+
 .gm-sort-select:hover {
   border-color: #aeb8c4;
 }
