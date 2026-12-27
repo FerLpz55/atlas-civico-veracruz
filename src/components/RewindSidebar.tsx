@@ -123,6 +123,7 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
     };
   }, []);
 
+  const rafRef = useRef<number | null>(null);
   const moveSheetDrag = useCallback(
     (clientY: number) => {
       const st = dragStateRef.current;
@@ -134,18 +135,30 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
         panel.style.transform = '';
         return;
       }
-      if (Math.abs(dy) < 6 && !st.moved) return;
+      if (Math.abs(dy) < 5 && !st.moved) return;
       st.moved = true;
       st.lastY = clientY;
       panel.classList.add('is-dragging');
-      const clampedDy = sheetExpanded && dy < 0 ? dy * 0.22 : dy < 0 ? Math.max(dy, -220) : dy;
-      panel.style.transform = `translate3d(0, ${clampedDy.toFixed(1)}px, 0)`;
+      const basePx = sheetExpanded ? 0 : Math.round(window.innerHeight * 0.34);
+      const rawY = basePx + dy;
+      const targetY = rawY < 0 ? rawY * 0.22 : rawY;
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(() => {
+        if (panelRef.current) {
+          panelRef.current.style.transform = `translate3d(0, ${targetY.toFixed(1)}px, 0)`;
+        }
+        rafRef.current = null;
+      });
     },
     [sheetExpanded]
   );
 
   const endSheetDrag = useCallback(
     (clientY: number) => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       const st = dragStateRef.current;
       const panel = panelRef.current;
       if (!st.active) return;
@@ -156,10 +169,10 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
       if (!st.moved) return;
       const dy = clientY - st.startY;
       const velocity = dy / Math.max(16, performance.now() - st.startTime);
-      if (dy > 65 || velocity > 0.45) {
+      if (dy > 60 || velocity > 0.42) {
         if (sheetExpanded) onToggleSheetExpand?.();
         else onTogglePanel();
-      } else if (!st.fromScrollTop && (dy < -50 || velocity < -0.4)) {
+      } else if (!st.fromScrollTop && (dy < -48 || velocity < -0.38)) {
         if (!sheetExpanded) onToggleSheetExpand?.();
       }
     },
