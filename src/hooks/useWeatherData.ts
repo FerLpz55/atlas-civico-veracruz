@@ -72,7 +72,10 @@ function parseEntry(item: OpenMeteoResponse): MunicipalityWeather | null {
   };
 }
 
-export function useWeatherData(showRainRadar: boolean) {
+export function useWeatherData(
+  showRainRadar: boolean,
+  selectedMunicipality?: { id: string; lat: number; lng: number } | null
+) {
   const [weatherByMuni, setWeatherByMuni] = useState<Record<string, MunicipalityWeather>>({});
   const [rainTileUrl, setRainTileUrl] = useState<string | null>(null);
 
@@ -107,6 +110,34 @@ export function useWeatherData(showRainRadar: boolean) {
       cancelled = true;
     };
   }, []);
+
+  // Fetch live Open-Meteo weather on demand for ANY of the 212 Veracruz municipalities
+  useEffect(() => {
+    if (!selectedMunicipality) return;
+    if (weatherByMuni[selectedMunicipality.id]) return;
+    let cancelled = false;
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${selectedMunicipality.lat.toFixed(4)}&longitude=${selectedMunicipality.lng.toFixed(4)}` +
+      `&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,visibility` +
+      `&hourly=precipitation_probability&forecast_hours=3&timezone=America/Mexico_City`;
+
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw: unknown) => {
+        if (cancelled || !raw) return;
+        const entry = parseEntry(raw as OpenMeteoResponse);
+        if (entry) {
+          setWeatherByMuni((prev) => ({ ...prev, [selectedMunicipality.id]: entry }));
+        }
+      })
+      .catch(() => {
+        // Silent fail
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMunicipality, weatherByMuni]);
 
   // Load RainViewer live precipitation radar tile URL when the user activates "Lluvia"
   useEffect(() => {

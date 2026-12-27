@@ -88,7 +88,7 @@ export function App() {
   }, []);
 
   const { getPhoto } = usePlacePhotos(MUNICIPALITIES, selectedMunicipality);
-  const { weatherByMuni, rainTileUrl } = useWeatherData(showRainRadar);
+  const { weatherByMuni, rainTileUrl } = useWeatherData(showRainRadar, selectedMunicipality);
   const veracruzStats = useVeracruzStats();
   const povertyStats = usePovertyData();
   const orfisState = useOrfisData(

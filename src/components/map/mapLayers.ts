@@ -250,11 +250,11 @@ export function registerMapLayers({
     id: 'muni-labels-layer',
     type: 'symbol',
     source: 'muni-labels',
-    minzoom: 7.4,
+    minzoom: 6.6,
     layout: {
       'text-field': ['get', 'name'],
       'text-font': ['Noto Sans Bold'],
-      'text-size': ['interpolate', ['linear'], ['zoom'], 7.4, 9.5, 10, 11, 13, 14],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 6.6, 9.5, 10, 11.5, 13, 14],
       'text-pitch-alignment': 'viewport',
       'text-rotation-alignment': 'viewport',
       'text-allow-overlap': false,
