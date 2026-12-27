@@ -176,7 +176,7 @@ export function registerMapLayers({
     id: 'teleferico-line',
     type: 'line',
     source: 'teleferico-cable',
-    layout: { visibility: showZones ? 'visible' : 'none' },
+    layout: { visibility: 'none' },
     paint: { 'line-color': '#ffffff', 'line-width': 1.6, 'line-dasharray': [2, 2] },
   });
 
@@ -188,21 +188,21 @@ export function registerMapLayers({
     id: 'zones-fill',
     type: 'fill',
     source: 'zones-polygons',
-    layout: { visibility: showZones ? 'visible' : 'none' },
+    layout: { visibility: 'none' },
     paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.28 },
   });
   map.addLayer({
     id: 'zones-halo',
     type: 'line',
     source: 'zones-polygons',
-    layout: { visibility: showZones ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' },
+    layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': 'rgba(255, 255, 255, 0.92)', 'line-width': 2.8 },
   });
   map.addLayer({
     id: 'zones-stroke',
     type: 'line',
     source: 'zones-polygons',
-    layout: { visibility: showZones ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' },
+    layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': 1.75 },
   });
   map.addLayer({
@@ -210,7 +210,7 @@ export function registerMapLayers({
     type: 'line',
     source: 'zones-polygons',
     filter: ['==', ['get', 'id'], ''],
-    layout: { visibility: showZones ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'round' },
+    layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': '#1a73e8', 'line-width': 3.4 },
   });
 
@@ -225,7 +225,7 @@ export function registerMapLayers({
     source: 'zone-labels',
     minzoom: 12.5,
     layout: {
-      visibility: showZones ? 'visible' : 'none',
+      visibility: 'none',
       'text-field': ['get', 'name'],
       'text-font': ['Noto Sans Regular'],
       'text-size': 11.5,

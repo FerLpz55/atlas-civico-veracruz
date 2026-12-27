@@ -120,23 +120,23 @@ export function MapOverlays({
           {layerMode === 'zones' ? (
             <div className="gm-legend-row">
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#1E5F74', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <Icon name="water_drop" size={15} filled style={{ color: '#1E5F74' }} />
                 <span>Agua y drenaje</span>
               </span>
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#B4532A', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <Icon name="route" size={15} filled style={{ color: '#B4532A' }} />
                 <span>Vialidad y urbanización</span>
               </span>
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#5D4B7A', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <Icon name="account_balance" size={15} filled style={{ color: '#5D4B7A' }} />
                 <span>Educación y equipamiento</span>
               </span>
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#9E6224', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <Icon name="factory" size={15} filled style={{ color: '#9E6224' }} />
                 <span>Vivienda y electrificación</span>
               </span>
               <span className="gm-legend-item">
-                <span className="gm-dot" style={{ background: '#2E5E4E', border: '1.5px solid #fff' }} aria-hidden="true" />
+                <Icon name="park" size={15} filled style={{ color: '#2E5E4E' }} />
                 <span>Campo y medio ambiente</span>
               </span>
             </div>

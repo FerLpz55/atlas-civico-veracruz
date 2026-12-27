@@ -424,6 +424,8 @@ export function RegionMap3D({
     if (map.getLayer('muni-choropleth-fill')) {
       map.setLayoutProperty('muni-choropleth-fill', 'visibility', showChoro ? 'visible' : 'none');
     }
+    // Keep the 6 Altas Montañas–only polygons hidden so all 212 Veracruz municipalities
+    // have a uniform visual treatment powered by the 4,605 real ORFIS 2026 obra points.
     for (const lyr of [
       'zones-fill',
       'zones-halo',
@@ -431,6 +433,10 @@ export function RegionMap3D({
       'zones-selected-stroke',
       'zone-labels-layer',
       'teleferico-line',
+    ]) {
+      if (map.getLayer(lyr)) map.setLayoutProperty(lyr, 'visibility', 'none');
+    }
+    for (const lyr of [
       'orfis-obras-clusters',
       'orfis-obras-cluster-count',
       'orfis-obras-points',
