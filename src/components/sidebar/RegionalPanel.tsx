@@ -104,7 +104,7 @@ export function RegionalPanel({
 
   return (
     <div>
-      {/* TAB 1: RESUMEN (statewide-first, unbiased 212 Veracruz view) */}
+      {/* Resumen */}
       <div role="tabpanel" aria-labelledby="gm-tab-resumen" hidden={regionalTab !== 'resumen'}>
         <div className="gm-section">
           <p className="gm-copy">{CORRIDOR_SUMMARY.overview}</p>
@@ -242,7 +242,7 @@ export function RegionalPanel({
         )}
       </div>
 
-      {/* TAB 2: CIFRAS (Data Science statewide analytics) */}
+      {/* Cifras */}
       <div role="tabpanel" aria-labelledby="gm-tab-cifras" hidden={regionalTab !== 'cifras'}>
         {veracruzStats ? (
           <VeracruzAnalytics
@@ -259,7 +259,7 @@ export function RegionalPanel({
         )}
       </div>
 
-      {/* TAB 3: MUNICIPIOS (Full directory of all 212 Veracruz municipalities) */}
+      {/* Municipios */}
       <div role="tabpanel" aria-labelledby="gm-tab-municipios" hidden={regionalTab !== 'municipios'}>
         <div className="gm-section">
           <div className="gm-section-head" style={{ marginBottom: '10px' }}>
@@ -350,7 +350,7 @@ export function RegionalPanel({
         </div>
       </div>
 
-      {/* TAB 4: VIALIDAD (Statewide federal roads & live channels) */}
+      {/* Vialidad */}
       <div role="tabpanel" aria-labelledby="gm-tab-vialidad" hidden={regionalTab !== 'vialidad'}>
         <div className="gm-section">
           <h2 className="gm-section-title">Reportes oficiales en carreteras federales</h2>
@@ -419,7 +419,7 @@ export function RegionalPanel({
         </div>
       </div>
 
-      {/* TAB 5: FUENTES (Strictly verifiable official datasets) */}
+      {/* Fuentes */}
       <div role="tabpanel" aria-labelledby="gm-tab-fuentes" hidden={regionalTab !== 'fuentes'}>
         <div className="gm-section">
           <p className="gm-note" style={{ marginTop: 0 }}>

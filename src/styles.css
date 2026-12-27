@@ -1014,7 +1014,7 @@ body,
   color: var(--gm-ink-sub);
 }
 
-/* ==================== PROFESSIONAL GOD'S-EYE & SENIOR UX REFINEMENTS ==================== */
+/* Map HUD refinements */
 .gm-panel-search-bar {
   position: relative;
   padding: 12px 14px 10px;
@@ -1079,7 +1079,7 @@ body,
   margin-top: 20px;
 }
 
-/* Professional God's-Eye Dark-Glass Geospatial HUD */
+/* Dark map controls */
 .gm-chips-bar {
   top: 14px;
   gap: 6px;
@@ -1220,7 +1220,7 @@ body,
   letter-spacing: 0.02em;
 }
 
-/* ==================== SENIOR UX AUDIT: FRIENDLINESS, LIGHTBOX & ACCESSIBILITY ==================== */
+/* Lightbox and accessibility */
 .orfis-loading {
   display: flex;
   flex-direction: column;
@@ -1416,7 +1416,7 @@ body,
   color: var(--gm-ink-sub);
 }
 
-/* Fitts's Law touch target sizing on touch devices */
+/* Touch target sizes */
 @media (pointer: coarse) {
   .gm-tab {
     min-height: 44px;
@@ -1606,7 +1606,7 @@ body,
   background: var(--gm-blue-dark);
 }
 
-/* ==================== CLEAN NEUTRAL PROFESSIONAL OVERRIDES (NO AI COLORS / NO LINE CLUTTER) ==================== */
+/* Neutral light controls */
 .gm-panel-search-bar {
   border-bottom: none;
   padding: 14px 16px 6px;
@@ -1645,7 +1645,7 @@ body,
   margin-top: 2px;
 }
 
-/* Neutral Google Maps / Swisstopo White HUD (replaces AI dark-navy + neon-blue pills) */
+/* Light map controls */
 .gm-collapsed-search-btn {
   border: 1px solid rgba(0, 0, 0, 0.08);
   background: rgba(255, 255, 255, 0.96);
@@ -2180,7 +2180,7 @@ body,
 }
 
 /* ==================== UX BEST PRACTICES (GOOGLE MAPS STYLE PRESERVED) ==================== */
-/* Law of Proximity: clear section breathing room without extra lines or bento boxes */
+/* Section spacing */
 .gm-section {
   padding: 20px 20px;
 }
@@ -2224,7 +2224,7 @@ body,
   color: var(--gm-ink);
 }
 
-/* Law of Hick: mutually exclusive layer modes grouped as one segmented pill */
+/* Layer selector */
 .gm-segmented {
   display: inline-flex;
   align-items: center;
@@ -2544,7 +2544,7 @@ body,
   font-size: 0.81rem;
 }
 
-/* WCAG 2.5.8 / Fitts's Law minimum touch target height for inline actions */
+/* Minimum touch targets */
 .gm-source-link,
 .gm-text-link-btn,
 .gm-legal-trigger {
@@ -2562,7 +2562,7 @@ body,
   gap: 2px 6px;
 }
 
-/* ==================== SENIOR APPLE MAPS–INSPIRED POLISH (DOCKED PANEL, ZERO GRID CARDS) ==================== */
+/* Docked sidebar panel */
 @media (min-width: 861px) {
   .gm-panel {
     background: rgba(255, 255, 255, 0.95);
@@ -2572,7 +2572,7 @@ body,
   }
 }
 
-/* Apple-style soft inset search field (no harsh border) */
+/* Search input */
 .gm-panel-search-bar {
   background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(14px);
@@ -2654,7 +2654,7 @@ body,
   border-radius: 12px;
 }
 
-/* ==================== VERACRUZ STATEWIDE DATA SCIENCE CHARTS ==================== */
+/* Statewide charts */
 .ver-chart-svg {
   width: 100%;
   height: auto;
