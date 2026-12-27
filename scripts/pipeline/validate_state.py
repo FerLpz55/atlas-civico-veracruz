@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Audita la integridad de los datasets estáticos de un estado bajo public/data/states/{code}/."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+
+def check_finite(val: object) -> bool:
+    return isinstance(val, (int, float)) and math.isfinite(float(val))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Valida los JSON de un estado")
+    parser.add_argument("--state", required=True, help="Clave INEGI de entidad (ej. 30)")
+    args = parser.parse_args()
+
+    base = Path("public/data/states") / args.state
+    required = ["munis.json", "topology.json", "stats-2026.json", "pobreza-2020.json", "obras-2026.json"]
+    errors: list[str] = []
+
+    for name in required:
+        if not (base / name).exists():
+            errors.append(f"Falta archivo requerido: {base / name}")
+
+    if errors:
+        for err in errors:
+            print(f"[ERROR] {err}")
+        return 1
+
+    munis = json.loads((base / "munis.json").read_text(encoding="utf-8"))
+    topo = json.loads((base / "topology.json").read_text(encoding="utf-8"))
+    stats = json.loads((base / "stats-2026.json").read_text(encoding="utf-8"))
+    pobreza = json.loads((base / "pobreza-2020.json").read_text(encoding="utf-8"))
+    obras = json.loads((base / "obras-2026.json").read_text(encoding="utf-8"))
+
+    muni_ids = {m["id"] for m in munis}
+    topo_geoms = topo.get("objects", {}).get("municipalities", {}).get("geometries", [])
+    topo_ids = {g.get("properties", {}).get("id") for g in topo_geoms}
+
+    if muni_ids != topo_ids:
+        errors.append(f"Desfase munis vs topology: faltan {len(muni_ids - topo_ids)}, sobran {len(topo_ids - muni_ids)}")
+
+    stats_by_muni = stats.get("byMunicipality", {})
+    if set(stats_by_muni.keys()) != muni_ids:
+        errors.append(f"Desfase stats-2026: {len(stats_by_muni)} vs {len(muni_ids)} municipios")
+
+    pov_by_muni = pobreza.get("byMunicipality", {})
+    if set(pov_by_muni.keys()) != muni_ids:
+        errors.append(f"Desfase pobreza-2020: {len(pov_by_muni)} vs {len(muni_ids)} municipios")
+
+    sum_monto = 0.0
+    sum_fisicas = 0
+    for mid, row in stats_by_muni.items():
+        if not check_finite(row.get("monto")) or row["monto"] < 0:
+            errors.append(f"Monto inválido en {mid}")
+        if not check_finite(row.get("perCapita")) or row["perCapita"] < 0:
+            errors.append(f"Per cápita inválido en {mid}")
+        sum_monto += float(row.get("monto", 0))
+        sum_fisicas += int(row.get("fisicas", 0))
+
+    summary_monto = float(stats.get("summary", {}).get("totalMonto", 0))
+    if abs(sum_monto - summary_monto) > 1.0:
+        errors.append(f"Suma monto ({sum_monto}) != summary ({summary_monto})")
+
+    summary_fisicas = int(stats.get("summary", {}).get("totalObrasFisicas", 0))
+    if sum_fisicas != summary_fisicas:
+        errors.append(f"Suma obras físicas ({sum_fisicas}) != summary ({summary_fisicas})")
+
+    for mid, row in pov_by_muni.items():
+        p_tot = row.get("pobreza", -1)
+        p_mod = row.get("moderada", -1)
+        p_ext = row.get("extrema", -1)
+        if not (0 <= p_tot <= 100) or abs((p_mod + p_ext) - p_tot) > 0.35:
+            errors.append(f"Pobreza inconsistente en {mid}: tot={p_tot}, mod={p_mod}, ext={p_ext}")
+
+    pts = obras.get("points", [])
+    bad_pts = sum(1 for p in pts if len(p) < 4 or p[3] not in muni_ids)
+    if bad_pts > 0:
+        errors.append(f"{bad_pts} puntos en obras-2026 con municipio desconocido")
+
+    print(f"Estado {args.state}: {len(munis)} municipios, {len(pts)} obras GPS, monto=${sum_monto:,.2f} MXN")
+    if errors:
+        for err in errors:
+            print(f"[ERROR] {err}")
+        return 1
+
+    print("VALIDACIÓN OK: 0 errores.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

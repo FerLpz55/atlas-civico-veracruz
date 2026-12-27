@@ -1,0 +1,13 @@
+{
+  "defaultState": "30",
+  "states": [
+    {
+      "code": "30",
+      "slug": "veracruz",
+      "name": "Veracruz",
+      "municipalities": 212,
+      "provider": "orfis",
+      "defaultYear": "2026"
+    }
+  ]
+}

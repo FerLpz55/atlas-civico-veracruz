@@ -27,10 +27,11 @@ export interface PreparedCartography {
   zoneBboxes: Record<string, [number, number, number, number]>;
 }
 
-let cachedCartography: PreparedCartography | null = null;
+const cartographyCache = new Map<string, PreparedCartography>();
 
-export function getPreparedCartography(): PreparedCartography {
-  if (cachedCartography) return cachedCartography;
+export function getPreparedCartography(stateCode = '30'): PreparedCartography {
+  const hit = cartographyCache.get(stateCode);
+  if (hit) return hit;
 
   const rawFC = topoFeature(topologyData, topologyData.objects.municipalities);
   const muniById = new Map(MUNICIPALITIES.map((m) => [m.id, m]));
@@ -153,7 +154,7 @@ export function getPreparedCartography(): PreparedCartography {
       return feat;
     });
 
-  cachedCartography = {
+  const result: PreparedCartography = {
     municipalPolygons,
     internalBordersMesh,
     externalBorderMesh,
@@ -169,5 +170,6 @@ export function getPreparedCartography(): PreparedCartography {
     zoneBboxes,
   };
 
-  return cachedCartography;
+  cartographyCache.set(stateCode, result);
+  return result;
 }
