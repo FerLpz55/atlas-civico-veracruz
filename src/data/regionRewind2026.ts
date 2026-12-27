@@ -166,6 +166,30 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     year: '2026',
     url: 'https://mendoza.gob.mx/',
   },
+  ayto_nogales_transp: {
+    id: 'ayto_nogales_transp',
+    shortName: 'Transparencia Nogales',
+    institution: 'H. Ayuntamiento de Nogales, Veracruz · Portal de Transparencia',
+    documentTitle: 'Estados financieros trimestrales, LDF y obligaciones de transparencia',
+    year: '2026',
+    url: 'https://transparencia.nogales.gob.mx/',
+  },
+  orfis_simver: {
+    id: 'orfis_simver',
+    shortName: 'ORFIS SIMVERP',
+    institution: 'Órgano de Fiscalización Superior del Estado de Veracruz (ORFIS)',
+    documentTitle: 'Consulta Ciudadana SIMVERP / COMVER — Obras y acciones municipales 2026',
+    year: '2026',
+    url: 'https://sistemas.orfis.gob.mx/SIMVERP/Home/Municipios',
+  },
+  pnt_nacional: {
+    id: 'pnt_nacional',
+    shortName: 'PNT',
+    institution: 'Plataforma Nacional de Transparencia',
+    documentTitle: 'Solicitudes de acceso a la información y obligaciones públicas',
+    year: 'Vigente',
+    url: 'https://www.plataformadetransparencia.org.mx/',
+  },
   prensa_oem: {
     id: 'prensa_oem',
     shortName: 'El Sol de Orizaba',
@@ -342,7 +366,15 @@ export const MUNICIPALITIES: MunicipalityRecord[] = [
     ],
     documentedChallenges:
       'Presenta la proporción más alta de pobreza multidimensional del corredor (68.3%, con 53.1% moderada según CONEVAL 2020) y requiere continuidad presupuestal para ampliar la rehabilitación de su eje vial principal.',
-    sourceIds: ['inegi_censo', 'coneval_orfis', 'sefiplan_congreso', 'gob_veracruz_siop'],
+    sourceIds: [
+      'orfis_simver',
+      'ayto_nogales_transp',
+      'sefiplan_congreso',
+      'gob_veracruz_siop',
+      'inegi_censo',
+      'coneval_orfis',
+      'pnt_nacional',
+    ],
   },
   {
     id: 'huiloapan',
