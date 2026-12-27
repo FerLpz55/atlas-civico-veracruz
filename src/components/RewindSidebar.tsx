@@ -40,6 +40,7 @@ interface GoogleMapsPanelProps {
   selectedOrfisObra: OrfisObra | null;
   orfisResumen: OrfisResumen | null;
   orfisCountsByMuni: Record<string, OrfisMuniCount>;
+  orfisLastUpdated: string | null;
   orfisPgiTechos: OrfisPgiTecho[];
   orfisObraPhotos: OrfisObraPhoto[];
   orfisPhotosLoading: boolean;
@@ -274,6 +275,7 @@ export function RewindSidebar({
   selectedOrfisObra,
   orfisResumen,
   orfisCountsByMuni,
+  orfisLastUpdated,
   orfisPgiTechos,
   orfisObraPhotos,
   orfisPhotosLoading,
@@ -892,7 +894,7 @@ export function RewindSidebar({
 
                   <div className="gm-facts">
                     <div className="gm-fact-row">
-                      <span>Población total (INEGI)</span>
+                      <span>Población total (INEGI 2020)</span>
                       <strong className="tabular-nums">
                         {intFmt.format(selectedMunicipality.population2020)} hab.
                       </strong>
@@ -913,7 +915,7 @@ export function RewindSidebar({
                     <div className="gm-fact-row">
                       <span>Pobreza multidimensional</span>
                       <strong className="tabular-nums">
-                        {oneDecFmt.format(selectedMunicipality.povertyPct)}% (CONEVAL)
+                        {oneDecFmt.format(selectedMunicipality.povertyPct)}% (CONEVAL 2020)
                       </strong>
                     </div>
                   </div>
@@ -1212,7 +1214,7 @@ export function RewindSidebar({
                     </>
                   )}
 
-                  <div className="gm-sources-inline" style={{ marginTop: '10px' }}>
+                  <div className="gm-sources-inline" style={{ marginTop: '10px', alignItems: 'center' }}>
                     <a
                       href={orfisPortalUrl}
                       target="_blank"
@@ -1222,7 +1224,50 @@ export function RewindSidebar({
                       <span>Portal oficial SIMVER / COMVER (ORFIS)</span>
                       <Icon name="open_in_new" size={13} />
                     </a>
+                    {allFilteredOrfisObras.length > 0 && (
+                      <button
+                        type="button"
+                        className="gm-text-link-btn"
+                        onClick={() => {
+                          const esc = (v: unknown) =>
+                            `"${String(v ?? '').replace(/"/g, '""')}"`;
+                          const rows = [
+                            ['Numero', 'Fondo', 'Programa', 'Localidad', 'Tipo', 'MontoTotal', 'Lat', 'Lng', 'Descripcion', 'FichaORFIS'],
+                            ...allFilteredOrfisObras.map((o) => [
+                              o.Numero,
+                              o.Fondo,
+                              o.Programa,
+                              o.Localidad,
+                              o.EsObra ? 'Obra fisica' : 'Accion/Servicio',
+                              o.MontoTotal,
+                              o.Lat || '',
+                              o.Lng || '',
+                              o.Descripcion,
+                              ORFIS_OBRA_URL(o.Id),
+                            ]),
+                          ]
+                            .map((r) => r.map(esc).join(','))
+                            .join('\n');
+                          const blob = new Blob(['\uFEFF' + rows], {
+                            type: 'text/csv;charset=utf-8;',
+                          });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `orfis-2026-${selectedMunicipality.id}.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                      >
+                        Descargar CSV
+                      </button>
+                    )}
                   </div>
+                  {orfisLastUpdated && (
+                    <p className="gm-note" style={{ marginTop: '6px' }}>
+                      Consultado en vivo en ORFIS (SIMVERP): {orfisLastUpdated}. Nota: <em>Total reg.</em> incluye obras físicas y acciones/gastos operativos (p. ej. FORTAMUNDF).
+                    </p>
+                  )}
                 </div>
 
                 {Object.keys(orfisCountsByMuni).length > 0 && (

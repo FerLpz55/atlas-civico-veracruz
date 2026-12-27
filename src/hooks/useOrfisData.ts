@@ -24,6 +24,7 @@ export function useOrfisData(
 ) {
   const [allObras, setAllObras] = useState<OrfisObra[]>([]);
   const [countsByMuni, setCountsByMuni] = useState<Record<string, OrfisMuniCount>>({});
+  const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string | null>(null);
   const [resumen, setResumen] = useState<OrfisResumen | null>(null);
   const [pgiTechos, setPgiTechos] = useState<OrfisPgiTecho[]>([]);
   const [loading, setLoading] = useState(false);
@@ -92,6 +93,12 @@ export function useOrfisData(
         if (cancelled) return;
         setResumen(resumir(ORFIS_EJERCICIO_2026, obras));
         setPgiTechos(techos);
+        setLastUpdatedLabel(
+          new Intl.DateTimeFormat('es-MX', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }).format(new Date())
+        );
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -135,6 +142,7 @@ export function useOrfisData(
   return {
     allObras,
     countsByMuni,
+    lastUpdatedLabel,
     resumen,
     pgiTechos,
     loading,

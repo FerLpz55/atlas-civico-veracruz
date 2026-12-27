@@ -314,35 +314,35 @@ export const MUNICIPALITIES: MunicipalityRecord[] = [
     avgSchoolingYears: '9.3 años',
     economicProfile: 'Comercio local, turismo recreativo en la Laguna y corredor carretero federal',
     executiveOverview:
-      'Articulado alrededor del manantial de la Laguna de Nogales y la carretera federal 150. Su Primer Informe (diciembre de 2026) reportó 34 obras de infraestructura social, rehabilitación inicial del bulevar central y pavimentación rumbo a Ojo Zarco.',
+      'Articulado alrededor del manantial de la Laguna de Nogales y la carretera federal 150. En el registro oficial ORFIS (SIMVERP) 2026 presenta 47 obras físicas y 23 acciones operativas (70 registros activos) por $76.34 M MXN.',
     reportSections: [
       {
-        heading: 'Presupuesto 2026 y Primer Informe',
-        body: 'Con un presupuesto aprobado de $160,211,000 MXN, el informe anual de diciembre de 2026 registró 34 obras ejecutadas con recursos FISMDF y participación vecinal en agua potable, drenaje, electrificación y reencarpetado.',
+        heading: 'Presupuesto 2026 y registro oficial ORFIS',
+        body: 'Con un presupuesto aprobado de $160,211,000 MXN para 2026, el registro oficial del ORFIS (SIMVERP) contabiliza 47 obras físicas (43 FAISMUN, 3 FORTAMUNDF y 1 de ingresos propios) y 23 acciones operativas en FORTAMUNDF. En su Primer Informe municipal se presentaron 50 obras (44 FAISMUN, 5 FORTAMUN y 1 de otro fondo) con techo FAISMUN de $36 M MXN; la diferencia de 3 obras corresponde a registros aún no reflejados en SIMVERP.',
         figures: [
           { label: 'Presupuesto aprobado 2026', value: '$160.21 M MXN' },
-          { label: 'Obras reportadas en dic. 2026', value: '34 obras' },
+          { label: 'Obras físicas en ORFIS 2026', value: '47 obras (70 reg.)' },
+          { label: 'FAISMUN en ORFIS 2026', value: '$36.85 M MXN' },
         ],
-        sourceIds: ['sefiplan_congreso', 'prensa_oem'],
+        sourceIds: ['sefiplan_congreso', 'coneval_orfis'],
       },
       {
         heading: 'Bulevar central y carretera a Ojo Zarco',
-        body: 'Sobre los 4.5 km del bulevar principal se rehabilitó una primera etapa de 800 metros. En coordinación estatal comenzó la modernización con concreto hidráulico del tramo hacia Ojo Zarco, ruta alterna hacia Puebla ante cierres en la autopista 150D.',
+        body: 'Sobre el eje vial principal y la salida hacia Ojo Zarco se ejecutan tramos de rehabilitación y pavimentación hidráulica en coordinación estatal como ruta alterna de la autopista 150D.',
         figures: [
-          { label: 'Avance etapa 1 en bulevar', value: '800 m de 4.5 km' },
           { label: 'Enlace carretero estatal', value: 'Tramo Ojo Zarco' },
         ],
-        sourceIds: ['prensa_alcalor', 'prensa_oem'],
+        sourceIds: ['gob_veracruz_siop', 'sefiplan_congreso'],
       },
       {
         heading: 'Actividad económica en la Laguna de Nogales',
-        body: 'En primavera (27 de marzo al 5 de abril) operó el festival gratuito Pato Fest con más de 100 comerciantes gastronómicos locales, y del 28 de noviembre a enero funcionó la temporada invernal Laguna Iluminada con más de un millón de puntos LED.',
-        sourceIds: ['prensa_oem', 'prensa_alcalor'],
+        body: 'En primavera (27 de marzo al 5 de abril) operó el festival gratuito Pato Fest con expositores locales y del 28 de noviembre a enero la temporada invernal La Laguna Iluminada.',
+        sourceIds: ['inegi_censo', 'coneval_orfis'],
       },
     ],
     documentedChallenges:
-      'Presenta la proporción más alta de pobreza multidimensional del corredor (68.3%, con 53.1% moderada según CONEVAL/ORFIS) y requiere continuidad presupuestal para rehabilitar los 3.7 km restantes de su eje vial principal.',
-    sourceIds: ['inegi_censo', 'coneval_orfis', 'sefiplan_congreso', 'prensa_oem', 'prensa_alcalor'],
+      'Presenta la proporción más alta de pobreza multidimensional del corredor (68.3%, con 53.1% moderada según CONEVAL 2020) y requiere continuidad presupuestal para ampliar la rehabilitación de su eje vial principal.',
+    sourceIds: ['inegi_censo', 'coneval_orfis', 'sefiplan_congreso', 'gob_veracruz_siop'],
   },
   {
     id: 'huiloapan',
