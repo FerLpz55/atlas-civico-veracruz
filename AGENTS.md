@@ -18,6 +18,7 @@ src/components/*  ──▶  src/state/*  ──▶  src/providers/*  ──▶ 
 1. **Ningún componente UI** (`src/components/**`) debe importar clientes crudos de APIs estatales (`src/api/orfis.ts`, etc.). Toda consulta externa entra por `src/providers/registry.ts` usando el contrato `StateAuditProvider` en `src/domain/types.ts`.
 2. **Datos estáticos por estado** van bajo `public/data/states/{cve_ent}/` (`index.json`, `munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`) para carga bajo demanda sin inflar el bundle JS.
 3. **Cartografía cacheada por estado:** `src/utils/cartography.ts` cachea en `Map<string, PreparedCartography>`.
+4. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `public/data/`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio la `Content-Security-Policy` de `customHttp.yml`.
 
 ---
 
@@ -26,6 +27,9 @@ src/components/*  ──▶  src/state/*  ──▶  src/providers/*  ──▶ 
 - **Tamaño de archivo:** todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`) debe mantenerse idealmente **< 500 líneas** (y estrictamente **< 1,000 líneas**). La única excepción histórica es geometría GeoJSON precomputada (`src/data/municipalGeometries.ts`).
 - **TypeScript estricto:** `tsc` debe compilar con **0 errores**. Evita `any` salvo en límites explícitos de librerías externas sin tipado.
 - **Sin duplicación:** extrae helpers o componentes compartidos en lugar de copiar lógica.
+- **Búsqueda y filtros en español:** normaliza diacríticos (`NFD` sin tildes) mediante `normalizeSearchText()` para que `"panuco"`, `"cordoba"` o `"pavimentacion"` coincidan aunque el usuario omita acentos.
+- **Claves únicas en mapas multi-entidad:** nunca uses el `slug` del municipio solo como clave global (`actopan`, `acatlan`, `emiliano-zapata` se repiten entre estados); usa `inegiCode` o `${stateCode}:${id}`.
+- **Propiedades completas en etiquetas MapLibre:** si un handler de `hover`/`click` escucha sobre `muni-labels-layer`, incluye `population`, `inegiCode`, `subregion` y `budget2026Mxn` en los puntos de etiqueta, no solo en los polígonos.
 - **Comentarios y copy:**
   - En la interfaz de usuario usa **español claro para usuario final** (sin jerga técnica como `z-score`, `Lorenz`, `Gini`, `P25–P75`, `ciencia de datos` ni citas a artículos de ley en el aviso legal).
   - En el código, escribe comentarios sobrios explicando el *porqué*, sin etiquetas promocionales ni ruido de desarrollo.
@@ -37,6 +41,7 @@ src/components/*  ──▶  src/state/*  ──▶  src/providers/*  ──▶ 
 - **Tipografía:** `Public Sans` (con `tabular-nums` en todas las cifras, tablas y coordenadas).
 - **Iconos:** exclusivamente **Microsoft Fluent UI Icons** (`@fluentui/react-icons`) a través de `src/components/Icon.tsx`. No reintroducir `lucide-react`.
 - **Layout del panel:** panel lateral izquierdo anclado a altura completa en escritorio (`border-radius: 0`), y bottom sheet GPU (`translate3d` + `requestAnimationFrame`) en móvil (`<= 860px`).
+- **Despeje de barra fija móvil:** compensa el desplazamiento `translate3d` en `.gm-panel-scroll` con `padding-bottom` suficiente para que el último control (ej. enlace legal) nunca quede oculto detrás de `.mobile-bottom-nav` ni `.gm-legend` tape la escala o el botón `i`.
 - **Prohibido:** bento grids, tarjetas flotantes redundantes, divisores decorativos innecesarios o viñetas de puntos de colores en listas.
 - **Accesibilidad:** mantener `WCAG 2.2 AA`, `:focus-visible`, `.sr-only`, `overscroll-behavior-y: contain` en móvil y `@media (prefers-contrast: more)`.
 
