@@ -4,21 +4,21 @@ Guía técnica para colaboradores y agentes de código en este repositorio.
 
 ## 1. Arquitectura (Monolito Modular)
 
-El proyecto es una aplicación estática en **React 19 + Vite 6 + TypeScript + MapLibre GL** desplegada en **AWS Amplify Gen 3**. No requiere servidor backend ni base de datos propia; los datasets pesados se procesan offline con Python y se sirven como JSON estáticos por estado.
+El proyecto es una aplicación estática en **React 19 + Vite 6 + TypeScript + MapLibre GL** bajo el workspace `frontend/`, acompañada de `data-pipeline/` (Python/Node) y desplegada en **AWS Amplify Gen 3** (`dist/`). No requiere servidor backend ni base de datos propia; revisa `docs/ARCHITECTURE.md` para detalles.
 
 Flujo estricto de dependencias (unidireccional):
 
 ```text
-src/components/*  ──▶  src/state/*  ──▶  src/providers/*  ──▶  src/api/*
-        │                   │                   │
-        └───────────────────┴───────────────────┴──▶  src/domain/types.ts
+frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/src/providers/*  ──▶  frontend/src/api/*
+             │                           │                            │
+             └───────────────────────────┴────────────────────────────┴──▶  frontend/src/domain/types.ts
 ```
 
 ### Reglas de límites entre módulos
-1. **Ningún componente UI** (`src/components/**`) debe importar clientes crudos de APIs estatales (`src/api/orfis.ts`, etc.). Toda consulta externa entra por `src/providers/registry.ts` usando el contrato `StateAuditProvider` en `src/domain/types.ts`.
-2. **Datos estáticos por estado** van bajo `public/data/states/{cve_ent}/` (`index.json`, `munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) para carga bajo demanda sin inflar el bundle JS.
-3. **Cartografía cacheada por estado:** `src/utils/cartography.ts` cachea en `Map<string, PreparedCartography>`.
-4. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `public/data/states/{cve_ent}/photos-2026.json`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio la `Content-Security-Policy` de `customHttp.yml`.
+1. **Ningún componente UI** (`frontend/src/components/**`) ni hook de estado (`frontend/src/state/**`) debe importar clientes crudos de APIs estatales (`frontend/src/api/orfis.ts`, etc.). Toda consulta externa entra por `frontend/src/providers/registry.ts` usando el contrato `StateAuditProvider` en `frontend/src/domain/types.ts`.
+2. **Datos estáticos por estado** van bajo `frontend/public/data/states/{cve_ent}/` (`index.json`, `munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) para carga bajo demanda sin inflar el bundle JS.
+3. **Cartografía cacheada por estado:** `frontend/src/utils/cartography.ts` cachea en `Map<string, PreparedCartography>`.
+4. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `frontend/public/data/states/{cve_ent}/photos-2026.json`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio la `Content-Security-Policy` de `customHttp.yml`.
 
 ---
 
@@ -64,8 +64,11 @@ npm run dev -- --port 5173
 # Verificación de tipos y build de producción
 npm run build
 
-# Auditoría de datasets estatales
-python scripts/pipeline/validate_state.py --state 30
+# Verificación de arquitectura, tipos y datos
+npm run check
+
+# Auditoría directa de datasets estatales
+python data-pipeline/validate_state.py --state 30
 ```
 
 Antes de hacer `git push origin main`:

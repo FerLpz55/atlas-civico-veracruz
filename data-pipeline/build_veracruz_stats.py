@@ -12,7 +12,7 @@ civic analytics:
   - Statewide inequality metrics: Gini coefficient, Lorenz curve, Pareto Top 10/20
   - Per-capita investment histogram & regional summaries
 
-Output: public/data/states/30/stats-2026.json
+Output: frontend/public/data/states/30/stats-2026.json
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import pathlib
 import statistics
 import urllib.request
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-MUNIS_PATH = ROOT / "public" / "data" / "states" / "30" / "munis.json"
-OUT_PATH = ROOT / "public" / "data" / "states" / "30" / "stats-2026.json"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+MUNIS_PATH = ROOT / "frontend" / "public" / "data" / "states" / "30" / "munis.json"
+OUT_PATH = ROOT / "frontend" / "public" / "data" / "states" / "30" / "stats-2026.json"
 ORFIS_BASE = "https://sistemas.orfis.gob.mx/SIMVERP/api/"
 EJERCICIO_2026_ID = 14
 

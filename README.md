@@ -4,19 +4,32 @@ Visor cartográfico 2D/3D y plataforma abierta de consulta ciudadana para los **
 
 - **Sitio en producción:** [https://rewind-2026.amplify.app/](https://rewind-2026.amplify.app/)
 - **Licencia:** [MIT](LICENSE)
+- **Arquitectura (por qué no tenemos `backend/`):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Guía para colaboradores:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
+
+## Estructura del repositorio (`npm workspaces`)
+
+```text
+atlas-civico-veracruz/
+├── frontend/             # App web estática (React 19 + Vite 6 + MapLibre GL + dev-proxy local)
+├── data-pipeline/        # ETL offline Python/Node (2026), validación de datos y guardián arquitectónico
+├── docs/                 # Decisiones técnicas (ARCHITECTURE.md)
+└── .github/              # GitHub Actions CI + plantillas de Issues y Pull Requests
+```
+
+> **¿Por qué no hay `backend/`?** Hoy el 100% de la información es pública de solo lectura: los datasets de 2026 se procesan offline en `data-pipeline/` y se sirven como JSON estáticos en AWS Amplify CDN (costo casi cero, resiliencia alta y trazabilidad en Git). Revisa [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para ver cuándo sí convendría añadir un workspace `backend/`.
 
 ## Capacidades principales
 
 - **Cartografía 2D/3D satelital:** MapLibre GL con relieve DEM (`maplibre-contour`), imágenes Esri World Imagery y límites oficiales de los 212 municipios en TopoJSON cuantizado.
 - **Cuatro capas temáticas uniformes:**
-  1. *Obras y puntos 2026* (4,605 obras georreferenciadas y validadas dentro de polígono municipal, clasificadas por rubro).
+  1. *Obras y puntos 2026* (`4,605` obras georreferenciadas y validadas dentro de polígono municipal).
   2. *Inversión $/hab.* (ejercicio 2026 FAISMUN / FORTAMUNDF / otros fondos).
   3. *Pobreza* (CONEVAL 2020 con 6 carencias sociales).
   4. *Lluvia en vivo* (radar RainViewer y pronóstico Open-Meteo por municipio).
-- **Fiscalización ciudadana ORFIS (2015–2026):** Consulta por municipio, filtro de obras/acciones sin acentos, descarga CSV, ficha oficial en SIMVERP y galería fotográfica de avance físico (`646` obras indexadas para hosting estático).
+- **Fiscalización ciudadana ORFIS (2015–2026):** Consulta por municipio, filtro de obras/acciones sin acentos, descarga CSV, ficha oficial en SIMVERP y galería fotográfica de avance físico (`646` obras indexadas).
 
 ## Fuentes oficiales
 
@@ -27,17 +40,6 @@ Visor cartográfico 2D/3D y plataforma abierta de consulta ciudadana para los **
 | **CONEVAL** (Pobreza Municipal 2020) | 212 municipios | Pobreza moderada/extrema y 6 carencias sociales. |
 | **Open-Meteo & RainViewer** | Tiempo real | Condiciones meteorológicas y radar de lluvia en vivo. |
 
-## Arquitectura (Monolito Modular)
-
-```text
-src/components/*  ──▶  src/state/*  ──▶  src/providers/*  ──▶  src/api/*
-        │                   │                   │
-        └───────────────────┴───────────────────┴──▶  src/domain/types.ts
-```
-
-- **Regla de fronteras:** Los componentes UI (`src/components/**`) y los hooks de estado (`src/state/**`) nunca importan clientes crudos de `src/api/*`; toda consulta entra por `src/providers/registry.ts` usando los contratos de `src/domain/types.ts`.
-- **Fuente única de datasets:** `public/data/states/30/` (`munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`).
-
 ## Inicio rápido
 
 Requisitos: **Node.js >= 20** (`.nvmrc`) y **Python >= 3.10** (solo biblioteca estándar).
@@ -47,20 +49,20 @@ npm ci
 npm run dev
 ```
 
-### Comandos principales
+### Comandos principales (desde la raíz)
 
 | Comando | Propósito |
 | :--- | :--- |
-| `npm run dev` | Inicia Vite en modo desarrollo con proxy local `/api/orfis-obra`. |
-| `npm run check` | Ejecuta `typecheck` + `check:arch` (límites modulares y tamaño) + `validate:data` (212 municipios). |
+| `npm run dev` | Inicia `frontend` en modo desarrollo con proxy local `/api/orfis-obra`. |
+| `npm run check` | Ejecuta `typecheck` + `check:arch` + `validate:data` (212 municipios). |
 | `npm run build` | Compila TypeScript y genera el bundle estático de producción en `dist/`. |
 | `npm run preview` | Sirve `dist/` localmente para pruebas QA de producción. |
-| `npm run pipeline:stats` | Recalcula `public/data/states/30/stats-2026.json` desde la API pública del ORFIS. |
-| `npm run sync:photos` | Reindexa `public/data/states/30/photos-2026.json` desde SIMVERP. |
+| `npm run pipeline:stats` | Recalcula `frontend/public/data/states/30/stats-2026.json` desde ORFIS. |
+| `npm run sync:photos` | Reindexa `frontend/public/data/states/30/photos-2026.json` desde SIMVERP. |
 
 ## Despliegue en AWS Amplify Gen 3
 
-El repositorio incluye `amplify.yml`, `amplify.jsonc`, `customHttp.yml` (cabeceras de seguridad y `Content-Security-Policy`), `.npmrc` y `.nvmrc`. En producción estática, `dist/` se sirve directamente sin requerir backend propio.
+El repositorio incluye `amplify.yml`, `amplify.jsonc`, `customHttp.yml` (cabeceras de seguridad y `Content-Security-Policy`), `.npmrc` y `.nvmrc`. `frontend/vite.config.ts` compila directo hacia `dist/` en la raíz para mantener compatibilidad total con AWS Amplify Hosting.
 
 ## Cómo colaborar
 

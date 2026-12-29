@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audita la integridad de los datasets estáticos de un estado bajo public/data/states/{code}/."""
+"""Audita la integridad de los datasets estáticos de un estado bajo frontend/public/data/states/{code}/."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def main() -> int:
     parser.add_argument("--state", required=True, help="Clave INEGI de entidad (ej. 30)")
     args = parser.parse_args()
 
-    base = Path("public/data/states") / args.state
+    base = Path("frontend/public/data/states") / args.state
     required = [
         "munis.json",
         "topology.json",

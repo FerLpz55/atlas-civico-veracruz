@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { orfisPlugin } from './server/orfisPlugin';
+import { orfisPlugin } from './dev-proxy/orfisPlugin';
 
 export default defineConfig({
   plugins: [react(), orfisPlugin()],
@@ -12,6 +12,8 @@ export default defineConfig({
     legalComments: 'none',
   },
   build: {
+    outDir: '../dist',
+    emptyOutDir: true,
     sourcemap: false,
     reportCompressedSize: false,
     rollupOptions: {

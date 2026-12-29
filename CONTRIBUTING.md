@@ -5,7 +5,7 @@
 ## 1. Requisitos del entorno
 
 - **Node.js:** `>= 20.0.0` (ver `.nvmrc`).
-- **Python:** `>= 3.10` (los scripts en `scripts/pipeline/` usan exclusivamente la biblioteca estándar; ver `scripts/pipeline/requirements.txt`).
+- **Python:** `>= 3.10` (los scripts en `data-pipeline/` usan exclusivamente la biblioteca estándar; ver `data-pipeline/README.md`).
 - **Sistema operativo:** Compatible con Windows (PowerShell), macOS y Linux.
 
 ## 2. Levantar el proyecto en local
@@ -22,17 +22,17 @@ npm run dev
 El proyecto sigue un **monolito modular estricto** documentado en [AGENTS.md](AGENTS.md). Antes de enviar un PR ten presente:
 
 1. **Dependencias unidireccionales:**
-   - `src/components/**` y `src/state/**` **nunca** deben importar `src/api/*` directamente.
-   - Usa `src/domain/types.ts` para tipos y `src/providers/registry.ts` para adaptadores.
-2. **Tamaño de archivo:** Todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`, `.mjs`) debe mantenerse por debajo de **500–600 líneas** (límite estricto `< 1,000` líneas, salvo `src/data/municipalGeometries.ts`).
+   - `frontend/src/components/**` y `frontend/src/state/**` **nunca** deben importar `frontend/src/api/*` directamente.
+   - Usa `frontend/src/domain/types.ts` para tipos y `frontend/src/providers/registry.ts` para adaptadores.
+2. **Tamaño de archivo:** Todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`, `.mjs`) debe mantenerse por debajo de **500–600 líneas** (límite estricto `< 1,000` líneas, salvo `frontend/src/data/municipalGeometries.ts`).
 3. **Iconografía y tipografía:**
-   - Usa exclusivamente `@fluentui/react-icons` a través de `src/components/Icon.tsx`. **Prohibido** instalar o importar `lucide-react`.
+   - Usa exclusivamente `@fluentui/react-icons` a través de `frontend/src/components/Icon.tsx`. **Prohibido** instalar o importar `lucide-react`.
    - Mantén `Public Sans` con `tabular-nums` en cifras y tablas.
 4. **Diseño UX/UI y lenguaje ciudadano:**
    - Panel lateral anclado a altura completa en escritorio y bottom sheet fluido (`translate3d`) en móvil (`<= 860px`). Sin bento grids ni tarjetas flotantes decorativas.
    - Redacta textos de interfaz en español claro y neutral para usuario final (evita jerga técnica o tono partidista).
 5. **Veracidad de datos (2026):**
-   - Los datos de obra pública y presupuesto activo corresponden al **ejercicio fiscal 2026** (`public/data/states/30/`).
+   - Los datos de obra pública y presupuesto activo corresponden al **ejercicio fiscal 2026** (`frontend/public/data/states/30/`).
    - **Prohibido** inventar polígonos, estimar presupuestos o rellenar datos faltantes sin respaldo oficial verificable.
 
 ## 4. Cómo actualizar datos o proponer otro estado
@@ -44,9 +44,9 @@ El proyecto sigue un **monolito modular estricto** documentado en [AGENTS.md](AG
   npm run validate:data
   ```
 - **Proponer una nueva entidad federativa:**
-  1. Implementa un adaptador que cumpla `StateAuditProvider` en `src/providers/`.
-  2. Registra la entidad en `public/data/states/index.json` y coloca sus archivos validados bajo `public/data/states/{cve_ent}/`.
-  3. Verifica con `python scripts/pipeline/validate_state.py --state {cve_ent}`.
+  1. Implementa un adaptador que cumpla `StateAuditProvider` en `frontend/src/providers/`.
+  2. Registra la entidad en `frontend/public/data/states/index.json` y coloca sus archivos validados bajo `frontend/public/data/states/{cve_ent}/`.
+  3. Verifica con `python data-pipeline/validate_state.py --state {cve_ent}`.
 
 ## 5. Checklist obligatorio antes de abrir un Pull Request
 

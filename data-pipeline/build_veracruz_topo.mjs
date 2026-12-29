@@ -4,10 +4,10 @@ import { topology } from 'topojson-server';
 import { presimplify, simplify, quantile } from 'topojson-simplify';
 
 const ROOT = process.cwd();
-const OUT_TOPO = path.join(ROOT, 'src', 'data', 'municipalTopology.json');
-const OUT_VER = path.join(ROOT, 'src', 'data', 'veracruzMunis.json');
-const OUT_STATE_TOPO = path.join(ROOT, 'public', 'data', 'states', '30', 'topology.json');
-const OUT_STATE_VER = path.join(ROOT, 'public', 'data', 'states', '30', 'munis.json');
+const OUT_TOPO = path.join(ROOT, 'frontend', 'src', 'data', 'municipalTopology.json');
+const OUT_VER = path.join(ROOT, 'frontend', 'src', 'data', 'veracruzMunis.json');
+const OUT_STATE_TOPO = path.join(ROOT, 'frontend', 'public', 'data', 'states', '30', 'topology.json');
+const OUT_STATE_VER = path.join(ROOT, 'frontend', 'public', 'data', 'states', '30', 'munis.json');
 
 // Map existing 6 core corridor slugs so all curated zones/events/links stay 100% compatible
 const CORE_SLUG_BY_INEGI = {

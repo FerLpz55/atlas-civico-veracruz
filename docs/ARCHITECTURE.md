@@ -1,0 +1,40 @@
+# Arquitectura del Sistema — Atlas Cívico Veracruz
+
+Este documento registra las decisiones arquitectónicas (ADR) que definen la estructura actual del repositorio.
+
+## 1. Por qué NO hay `backend/` (Arquitectura Static-First)
+
+El proyecto utiliza una arquitectura **Static-First + Data Pipeline Offline (JAMstack)** con `npm workspaces`, separada en:
+
+- `frontend/`: Aplicación web estática (React 19 + Vite 6 + TypeScript + MapLibre GL).
+- `data-pipeline/`: ETL offline en Python (`>= 3.10`, biblioteca estándar) y Node.js que descarga, depura, cruza y valida los datos oficiales del **ejercicio 2026**.
+- `docs/`: Documentación técnica y decisiones de diseño.
+
+No se mantiene un servidor `backend/` 24/7 por cuatro motivos concretos:
+
+1. **Datos 100% públicos de solo lectura:** Los cortes oficiales (ORFIS 2026, INEGI 2020, CONEVAL 2020) cambian por mes/año y se sirven mejor como JSON estáticos cacheados en CDN. Las consultas en vivo (`sistemas.orfis.gob.mx`, `api.open-meteo.com`, `api.rainviewer.com`) tienen CORS abierto.
+2. **Costo operativo mínimo y escalabilidad inmediata:** Al desplegar `dist/` en AWS Amplify Gen 3 + CloudFront, un pico de visitas no satura ninguna base de datos ni requiere autoescalado.
+3. **Seguridad:** Sin base de datos ni sesiones de usuario, la superficie de ataque queda acotada por `Content-Security-Policy` (`customHttp.yml`).
+4. **Auditabilidad cívica:** Cada dataset 2026 bajo `frontend/public/data/states/30/` vive versionado en Git y se audita automáticamente en CI mediante `data-pipeline/validate_state.py`.
+
+> **Nota sobre `frontend/dev-proxy/orfisPlugin.ts`:** Este archivo reemplaza la antigua carpeta `server/` para dejar claro que es exclusivamente un middleware local de `vite dev` / `vite preview`. En producción estática (`PROD`), el frontend lee el snapshot preindexado `frontend/public/data/states/30/photos-2026.json`.
+
+## 2. Flujo interno del frontend (Monolito Modular)
+
+```text
+frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/src/providers/*  ──▶  frontend/src/api/*
+             │                           │                            │
+             └───────────────────────────┴────────────────────────────┴──▶  frontend/src/domain/types.ts
+```
+
+- `data-pipeline/check_architecture.mjs` impide que `components/`, `state/` o `App.tsx` importen clientes crudos de `api/`.
+- El mismo script prohíbe `lucide-react` y vigila el límite de tamaño por archivo (`< 1,000` líneas, con la excepción histórica `frontend/src/data/municipalGeometries.ts`).
+
+## 3. Cuándo agregar un `backend/` en el futuro
+
+Solo se justifica crear un nuevo workspace `backend/` si el proyecto evoluciona hacia alguno de estos requerimientos:
+
+1. **Integrar estados cuyos portales bloqueen CORS** o exijan caché/scraping del lado servidor (preferiblemente funciones serverless ligeras: AWS Lambda / Cloudflare Workers).
+2. **Funcionalidades con escritura ciudadana** (cuentas, reportes vecinales de obras, alertas suscritas).
+
+Mientras tanto, las actualizaciones periódicas de los JSON 2026 pueden automatizarse con un workflow programado (`cron`) en GitHub Actions sin necesidad de operar un servidor permanente.

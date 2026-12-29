@@ -6,7 +6,7 @@ Esta aplicación es un cliente estático (React + Vite) desplegado en AWS Amplif
 
 ## Reporte de vulnerabilidades
 
-Si detectas un problema de seguridad (por ejemplo, XSS en el parser HTML de `server/orfisPlugin.ts`, fuga en cabeceras CSP o exposición accidental de secretos):
+Si detectas un problema de seguridad (por ejemplo, XSS en el parser HTML de `frontend/dev-proxy/orfisPlugin.ts`, fuga en cabeceras CSP o exposición accidental de secretos):
 
 1. **No** publiques el detalle en un Issue público.
 2. Abre un reporte privado desde la pestaña **Security → Advisories** del repositorio en GitHub o contacta directamente a las personas mantenedoras.

@@ -3,12 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const SRC_DIR = path.join(ROOT, 'src');
-const SCRIPTS_DIR = path.join(ROOT, 'scripts');
+const FRONTEND_SRC_DIR = path.join(ROOT, 'frontend', 'src');
+const FRONTEND_PROXY_DIR = path.join(ROOT, 'frontend', 'dev-proxy');
+const PIPELINE_DIR = path.join(ROOT, 'data-pipeline');
 
 const MAX_LINES_HARD = 1000;
 const MAX_LINES_WARN = 580;
-const LINE_EXEMPTIONS = new Set(['src/data/municipalGeometries.ts']);
+const LINE_EXEMPTIONS = new Set(['frontend/src/data/municipalGeometries.ts']);
 const CODE_EXTS = new Set(['.ts', '.tsx', '.css', '.py', '.mjs']);
 
 function walk(dir) {
@@ -25,7 +26,7 @@ function walk(dir) {
 const errors = [];
 const warnings = [];
 
-for (const file of [...walk(SRC_DIR), ...walk(SCRIPTS_DIR)]) {
+for (const file of [...walk(FRONTEND_SRC_DIR), ...walk(FRONTEND_PROXY_DIR), ...walk(PIPELINE_DIR)]) {
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
   const ext = path.extname(file);
   if (!CODE_EXTS.has(ext)) continue;
@@ -41,15 +42,19 @@ for (const file of [...walk(SRC_DIR), ...walk(SCRIPTS_DIR)]) {
     }
   }
 
-  if (rel.startsWith('src/') && /from\s+['"]lucide-react['"]/.test(content)) {
+  if (rel.startsWith('frontend/src/') && /from\s+['"]lucide-react['"]/.test(content)) {
     errors.push(`${rel}: importa 'lucide-react' (prohibido; usa @fluentui/react-icons vía Icon.tsx)`);
   }
 
   if (
-    (rel.startsWith('src/components/') || rel.startsWith('src/state/') || rel === 'src/App.tsx') &&
+    (rel.startsWith('frontend/src/components/') ||
+      rel.startsWith('frontend/src/state/') ||
+      rel === 'frontend/src/App.tsx') &&
     /from\s+['"][^'"]*api\/orfis['"]/.test(content)
   ) {
-    errors.push(`${rel}: importa 'src/api/orfis' directamente (debe entrar vía src/providers/ o src/domain/types.ts)`);
+    errors.push(
+      `${rel}: importa 'src/api/orfis' directamente (debe entrar vía frontend/src/providers/ o frontend/src/domain/types.ts)`
+    );
   }
 }
 

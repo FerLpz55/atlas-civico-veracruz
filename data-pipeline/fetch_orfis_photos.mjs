@@ -82,7 +82,7 @@ for (const enteId of ENTE_IDS) {
 console.log(`Fetching field photos for ${workIds.length} active 2026 physical works...`);
 const photoMap = await fetchWithPool(workIds, 10);
 
-const outDir = path.resolve('public/data/states/30');
+const outDir = path.resolve('frontend/public/data/states/30');
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, 'photos-2026.json');
 fs.writeFileSync(outFile, JSON.stringify(photoMap));

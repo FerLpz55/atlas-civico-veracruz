@@ -1,6 +1,6 @@
 {
   // AWS Amplify Gen 3 — configuración de despliegue estático (Vite + React)
-  "name": "rewind-altas-montanas-2026",
+  "name": "atlas-civico-veracruz",
   "deploy": {
     "install": "npm ci",
     "build": "npm run build",
