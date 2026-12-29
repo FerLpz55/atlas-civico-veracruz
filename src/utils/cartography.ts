@@ -75,9 +75,14 @@ export function getPreparedCartography(stateCode = '30'): PreparedCartography {
     muniLabels.push(
       turf.point(labelPt.geometry.coordinates, {
         id: rec.id,
+        inegiCode: rec.inegiCode,
         name: rec.name,
         officialName: rec.officialName,
+        subregion: rec.subregion ?? 'Veracruz',
         tier: rec.tier ?? 'core',
+        population: rec.population2020,
+        budget2026Mxn: rec.budget2026Mxn,
+        altitudeM: rec.altitudeM,
         populationLabel: `${(rec.population2020 / 1000).toFixed(1)}k hab.`,
       })
     );

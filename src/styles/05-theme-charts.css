@@ -547,8 +547,8 @@
     display: block !important;
     left: 12px;
     right: auto;
-    bottom: 74px;
-    max-width: calc(100vw - 84px);
+    bottom: 106px;
+    max-width: calc(100vw - 24px);
     padding: 6px 10px;
     font-size: 0.7rem;
     z-index: 22;

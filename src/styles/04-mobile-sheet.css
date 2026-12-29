@@ -271,7 +271,7 @@
 }
 
 .gm-event-filter-btn.is-active {
-  background: #202124;
+  background: var(--gm-blue);
   color: #ffffff;
 }
 

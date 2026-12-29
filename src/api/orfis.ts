@@ -150,6 +150,16 @@ export const orfis = {
   detalleObra: async (obraId: number): Promise<OrfisObraDetail> => {
     const key = `detail:${obraId}`;
     if (!cache.has(key)) {
+      const isProd = Boolean(
+        (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD
+      );
+      if (isProd) {
+        const p = loadStaticPhotosSnapshot().then((snapshot) => ({
+          photos: snapshot[String(obraId)] ?? [],
+        }));
+        cache.set(key, p);
+        return p;
+      }
       const p = fetch(`/api/orfis-obra?id=${obraId}`)
         .then(async (r) => {
           const ct = r.headers.get('content-type') ?? '';

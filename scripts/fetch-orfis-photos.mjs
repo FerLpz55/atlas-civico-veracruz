@@ -3,7 +3,9 @@ import path from 'node:path';
 
 const API_BASE = 'https://sistemas.orfis.gob.mx/SIMVERP/api/';
 const DETAIL_BASE = 'https://sistemas.orfis.gob.mx/SIMVERP/Obra/Detalles/';
-const ENTE_IDS = [29, 123, 75, 143, 126, 86]; // Mendoza, Nogales, Huiloapan, Río Blanco, Orizaba, Ixtaczoquitlán
+// 6 Altas Montañas corridor + major Veracruz cities (Xalapa, Veracruz, Coatzacoalcos,
+// Poza Rica, Córdoba, Boca del Río, Tuxpan, Minatitlán, Papantla, San Andrés Tuxtla, Martínez)
+const ENTE_IDS = [29, 123, 75, 143, 126, 86, 92, 200, 41, 138, 46, 30, 196, 114, 131, 148, 108];
 const EJERCICIO_ID = 14; // 2026
 
 function decodeHtmlEntities(str) {
