@@ -27,7 +27,7 @@ export function usePovertyData() {
   useEffect(() => {
     let cancelled = false;
     if (!cachedPromise) {
-      cachedPromise = fetch('/data/pobreza-veracruz-2020.json')
+      cachedPromise = fetch('/data/states/30/pobreza-2020.json')
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
     }

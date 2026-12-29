@@ -1,0 +1,3 @@
+# El pipeline estadístico y el validador (validate_state.py, build_veracruz_stats.py)
+# utilizan únicamente la biblioteca estándar de Python >= 3.10.
+# No se requieren paquetes externos para ejecutar CI ni validar datasets.

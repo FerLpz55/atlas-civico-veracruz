@@ -11,6 +11,14 @@ dist-ssr/
 .env.*
 !.env.example
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
 # Logs & caches
 *.log
 npm-debug.log*

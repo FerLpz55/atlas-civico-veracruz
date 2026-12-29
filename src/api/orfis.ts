@@ -13,74 +13,36 @@
  *   GET Municipios/GetCierres?m={ente}&e={ej}  -> cierres de ejercicio
  */
 
+import veracruzMunis from '../data/veracruzMunis.json';
+import type {
+  OrfisEjercicio,
+  OrfisEnte,
+  OrfisObra,
+  OrfisObraDetail,
+  OrfisObraPhoto,
+  OrfisPgiTecho,
+  OrfisPhoto,
+  OrfisPrograma,
+  OrfisResumen,
+} from '../domain/types';
+
+export type {
+  OrfisEjercicio,
+  OrfisEnte,
+  OrfisObra,
+  OrfisObraDetail,
+  OrfisObraPhoto,
+  OrfisPgiTecho,
+  OrfisPhoto,
+  OrfisPrograma,
+  OrfisResumen,
+};
+
 export const ORFIS_API = 'https://sistemas.orfis.gob.mx/SIMVERP/api/';
 export const ORFIS_PORTAL = 'https://sistemas.orfis.gob.mx/SIMVERP/Home/Municipios';
 
-export interface OrfisEjercicio {
-  Id: number;
-  Ds: string;
-}
-
-export interface OrfisEnte {
-  Id: number;
-  Ds: string;
-  Lat: number;
-  Lng: number;
-  Z: number;
-  NumeroSIMVER: number;
-  Agem: string;
-}
-
-export interface OrfisObra {
-  Id: number;
-  ProgramaId: number;
-  Programa: string;
-  Numero: string;
-  Descripcion: string;
-  LocalidadId: number;
-  ClaveLocalidad: string;
-  MunicipioId: number;
-  Localidad: string;
-  Lat: number;
-  Lng: number;
-  Fondo: string;
-  LatLocalidad: number;
-  LngLocalidad: number;
-  EsObra: boolean;
-  Activo: boolean;
-  MontoTotal: number;
-  NombreMunicipio: string;
-}
-
-export interface OrfisObraPhoto {
-  url: string;
-  caption: string;
-  month: string;
-}
-
-export interface OrfisObraDetail {
-  photos: OrfisPhotoOrEmpty[];
-}
-
-type OrfisPhotoOrEmpty = OrfisPhoto;
-export type OrfisPhoto = OrfisObraPhoto;
-
-export interface OrfisPgiTecho {
-  id: number;
-  fondo: string;
-  techoFinanciero: number;
-  montoAprobado: number;
-  montoDisponible: number;
-  clave: string;
-}
-
 export const ORFIS_OBRA_URL = (id: number) =>
   `https://sistemas.orfis.gob.mx/SIMVERP/Obra/Detalles/${id}`;
-export interface OrfisPrograma {
-  ProgramaId: number;
-  Descripcion: string;
-  Total: number;
-}
 
 /** 12 ejercicios fiscales históricos verificados en vivo en SIMVERP (2015–2026). */
 export const ORFIS_EJERCICIOS_HISTORICOS: OrfisEjercicio[] = [
@@ -97,8 +59,6 @@ export const ORFIS_EJERCICIOS_HISTORICOS: OrfisEjercicio[] = [
   { Id: 4, Ds: '2016' },
   { Id: 3, Ds: '2015' },
 ];
-
-import veracruzMunis from '../data/veracruzMunis.json';
 
 /** Ids SIMVER verificados de los 212 municipios de Veracruz (ObtenerMunicipios?t=1). */
 export const ORFIS_ENTE_IDS: Record<string, number> = Object.fromEntries(
@@ -126,7 +86,7 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 let staticPhotosPromise: Promise<Record<string, OrfisObraPhoto[]>> | null = null;
 function loadStaticPhotosSnapshot(): Promise<Record<string, OrfisObraPhoto[]>> {
   if (!staticPhotosPromise) {
-    staticPhotosPromise = fetch('/data/orfis-photos.json')
+    staticPhotosPromise = fetch('/data/states/30/photos-2026.json')
       .then((r) => {
         const ct = r.headers.get('content-type') ?? '';
         return r.ok && ct.includes('application/json') ? r.json() : {};
@@ -150,10 +110,7 @@ export const orfis = {
   detalleObra: async (obraId: number): Promise<OrfisObraDetail> => {
     const key = `detail:${obraId}`;
     if (!cache.has(key)) {
-      const isProd = Boolean(
-        (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD
-      );
-      if (isProd) {
+      if (import.meta.env.PROD) {
         const p = loadStaticPhotosSnapshot().then((snapshot) => ({
           photos: snapshot[String(obraId)] ?? [],
         }));
@@ -179,17 +136,6 @@ export const orfis = {
     return cache.get(key) as Promise<OrfisObraDetail>;
   },
 };
-
-export interface OrfisResumen {
-  ejercicio: OrfisEjercicio;
-  obras: OrfisObra[];
-  registros: number;
-  obrasFisicas: number;
-  conGps: number;
-  montoTotal: number;
-  porFondo: Array<{ fondo: string; monto: number; n: number }>;
-  porPrograma: Array<{ programa: string; monto: number; n: number }>;
-}
 
 export function resumir(ejercicio: OrfisEjercicio, obras: OrfisObra[]): OrfisResumen {
   const activas = obras.filter((o) => o.Activo);
@@ -219,9 +165,4 @@ export function resumir(ejercicio: OrfisEjercicio, obras: OrfisObra[]): OrfisRes
   };
 }
 
-/** Coordenada de la obra: GPS exacto si existe; si no, centro de la localidad. */
-export function obraLngLat(o: OrfisObra): [number, number] | null {
-  if (o.Lat && o.Lng) return [o.Lng, o.Lat];
-  if (o.LatLocalidad && o.LngLocalidad) return [o.LngLocalidad, o.LatLocalidad];
-  return null;
-}
+export { obraLngLat } from '../domain/types';

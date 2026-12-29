@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { VeracruzDataset } from '../components/VeracruzAnalytics';
-import type { VeracruzPovertyDataset } from '../hooks/usePovertyData';
+import type { VeracruzPovertyDataset } from './usePovertyData';
 
 export interface StateCatalogData {
   code: string;

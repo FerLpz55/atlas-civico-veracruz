@@ -1,0 +1,37 @@
+name: Reporte de error (Bug)
+description: Reporta un fallo visual, de mapa o de interacción en escritorio o móvil.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: ¿Qué ocurrió y qué esperabas que pasara?
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Entorno / Dispositivo
+      options:
+        - Escritorio (1440x900 o similar)
+        - Móvil (390x844 o similar)
+        - Desarrollo local (npm run dev)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Ir a...
+        2. Seleccionar el municipio...
+        3. Hacer clic en...
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Errores en consola o red (opcional)
+      render: text

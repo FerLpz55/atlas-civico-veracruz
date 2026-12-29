@@ -12,22 +12,18 @@ import {
   type FocusRequest,
   type MapLayerMode,
 } from './components/RegionMap3D';
-import {
-  ORFIS_ENTE_IDS,
-  ORFIS_PORTAL,
-  obraLngLat,
-  type OrfisObra,
-} from './api/orfis';
+import { ORFIS_ENTE_IDS, ORFIS_PORTAL } from './providers/orfisProvider';
+import { obraLngLat, type OrfisObra } from './domain/types';
 import {
   MUNICIPALITIES,
   type MappedZone,
   type MunicipalityRecord,
 } from './data/regionRewind2026';
-import { useOrfisData } from './hooks/useOrfisData';
-import { usePlacePhotos } from './hooks/usePlacePhotos';
-import { useWeatherData } from './hooks/useWeatherData';
+import { useOrfisData } from './state/useOrfisData';
+import { usePlacePhotos } from './state/usePlacePhotos';
+import { useWeatherData } from './state/useWeatherData';
 import { useVeracruzStats } from './components/VeracruzAnalytics';
-import { usePovertyData } from './hooks/usePovertyData';
+import { usePovertyData } from './state/usePovertyData';
 
 export function App() {
   const [panelOpen, setPanelOpen] = useState(true);

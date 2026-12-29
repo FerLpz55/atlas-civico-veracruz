@@ -20,7 +20,14 @@ def main() -> int:
     args = parser.parse_args()
 
     base = Path("public/data/states") / args.state
-    required = ["munis.json", "topology.json", "stats-2026.json", "pobreza-2020.json", "obras-2026.json"]
+    required = [
+        "munis.json",
+        "topology.json",
+        "stats-2026.json",
+        "pobreza-2020.json",
+        "obras-2026.json",
+        "photos-2026.json",
+    ]
     errors: list[str] = []
 
     for name in required:
@@ -37,13 +44,22 @@ def main() -> int:
     stats = json.loads((base / "stats-2026.json").read_text(encoding="utf-8"))
     pobreza = json.loads((base / "pobreza-2020.json").read_text(encoding="utf-8"))
     obras = json.loads((base / "obras-2026.json").read_text(encoding="utf-8"))
+    photos = json.loads((base / "photos-2026.json").read_text(encoding="utf-8"))
 
     muni_ids = {m["id"] for m in munis}
     topo_geoms = topo.get("objects", {}).get("municipalities", {}).get("geometries", [])
     topo_ids = {g.get("properties", {}).get("id") for g in topo_geoms}
 
     if muni_ids != topo_ids:
-        errors.append(f"Desfase munis vs topology: faltan {len(muni_ids - topo_ids)}, sobran {len(topo_ids - muni_ids)}")
+        errors.append(
+            f"Desfase munis vs topology: faltan {len(muni_ids - topo_ids)}, sobran {len(topo_ids - muni_ids)}"
+        )
+
+    if "2026" not in str(stats.get("source", "")):
+        errors.append("stats-2026.json no declara fuente del ejercicio 2026")
+
+    if str(obras.get("ejercicio", "")) != "2026":
+        errors.append(f"obras-2026.json declara ejercicio '{obras.get('ejercicio')}' en lugar de '2026'")
 
     stats_by_muni = stats.get("byMunicipality", {})
     if set(stats_by_muni.keys()) != muni_ids:
@@ -83,7 +99,26 @@ def main() -> int:
     if bad_pts > 0:
         errors.append(f"{bad_pts} puntos en obras-2026 con municipio desconocido")
 
-    print(f"Estado {args.state}: {len(munis)} municipios, {len(pts)} obras GPS, monto=${sum_monto:,.2f} MXN")
+    if not isinstance(photos, dict) or len(photos) == 0:
+        errors.append("photos-2026.json debe ser un objeto no vacío")
+    else:
+        bad_photos = sum(
+            1
+            for entries in photos.values()
+            if not isinstance(entries, list)
+            or any(
+                not isinstance(item, dict)
+                or not str(item.get("url", "")).startswith("https://sim.orfis.gob.mx/")
+                for item in entries
+            )
+        )
+        if bad_photos > 0:
+            errors.append(f"{bad_photos} obras en photos-2026.json con URL inválida")
+
+    print(
+        f"Estado {args.state} (2026): {len(munis)} municipios, {len(pts)} obras GPS, "
+        f"{len(photos)} obras con fotos, monto=${sum_monto:,.2f} MXN"
+    )
     if errors:
         for err in errors:
             print(f"[ERROR] {err}")

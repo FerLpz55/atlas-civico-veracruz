@@ -105,3 +105,12 @@ export const orfisProvider: StateAuditProvider = {
     return ORFIS_PORTAL;
   },
 };
+
+export {
+  ORFIS_EJERCICIOS_HISTORICOS,
+  ORFIS_ENTE_IDS,
+  ORFIS_OBRA_URL,
+  ORFIS_PORTAL,
+  orfis,
+  resumir,
+};

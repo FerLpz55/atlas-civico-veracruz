@@ -5,7 +5,7 @@ import type {
   OrfisObraPhoto,
   OrfisPgiTecho,
   OrfisResumen,
-} from '../../api/orfis';
+} from '../../domain/types';
 import {
   EMERGENCY_CONTACTS,
   MAPPED_ZONES_2026,
@@ -14,9 +14,9 @@ import {
   type MappedZone,
   type MunicipalityRecord,
 } from '../../data/regionRewind2026';
-import type { OrfisHistoryRow, OrfisMuniCount } from '../../hooks/useOrfisData';
+import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
 import type { VeracruzDataset } from '../VeracruzAnalytics';
-import type { VeracruzPovertyDataset } from '../../hooks/usePovertyData';
+import type { VeracruzPovertyDataset } from '../../state/usePovertyData';
 import { OrfisSection } from './OrfisSection';
 import {
   SourceLinks,

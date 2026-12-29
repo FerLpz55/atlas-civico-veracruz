@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../Icon';
+import { getAuditProvider } from '../../providers/registry';
 import {
-  ORFIS_OBRA_URL,
   obraLngLat,
   type OrfisEjercicio,
   type OrfisObra,
   type OrfisObraPhoto,
   type OrfisPgiTecho,
   type OrfisResumen,
-} from '../../api/orfis';
+} from '../../domain/types';
 import {
   MUNICIPALITIES,
   type MunicipalityRecord,
 } from '../../data/regionRewind2026';
-import type { OrfisHistoryRow, OrfisMuniCount } from '../../hooks/useOrfisData';
+import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
 import { decFmt, intFmt, normalizeSearchText } from './types';
 
 interface OrfisSectionProps {
@@ -101,7 +101,7 @@ export function OrfisSection({
         o.Lat || '',
         o.Lng || '',
         o.Descripcion,
-        ORFIS_OBRA_URL(o.Id),
+        getAuditProvider('30').getWorkUrl(o.Id),
       ]),
     ]
       .map((r) => r.map(esc).join(','))
@@ -178,7 +178,7 @@ export function OrfisSection({
                   <span className="orfis-selected-num">Obra #{selectedOrfisObra.Numero}</span>
                   <div className="orfis-selected-actions">
                     <a
-                      href={ORFIS_OBRA_URL(selectedOrfisObra.Id)}
+                      href={getAuditProvider('30').getWorkUrl(selectedOrfisObra.Id)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="gm-source-link"

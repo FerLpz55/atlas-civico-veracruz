@@ -1,0 +1,37 @@
+name: Verificación o corrección de datos (2026)
+description: Reporta una discrepancia entre los datos mostrados y la fuente oficial (ORFIS / INEGI / CONEVAL).
+title: "[Datos 2026]: "
+labels: ["data"]
+body:
+  - type: input
+    id: municipality
+    attributes:
+      label: Municipio / Clave INEGI
+      placeholder: "Ej. Nogales (30115)"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Fuente oficial de referencia
+      options:
+        - ORFIS SIMVERP (2026)
+        - ORFIS SIMVERP (Histórico 2015–2025)
+        - INEGI Censo 2020
+        - CONEVAL Pobreza Municipal 2020
+    validations:
+      required: true
+  - type: input
+    id: official_url
+    attributes:
+      label: Enlace directo a la fuente oficial
+      placeholder: "https://sistemas.orfis.gob.mx/SIMVERP/..."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Diferencia observada
+      description: Indica el valor mostrado en el visor y el valor exacto en la fuente oficial.
+    validations:
+      required: true

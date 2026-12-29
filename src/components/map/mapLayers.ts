@@ -1,7 +1,7 @@
 import type { MutableRefObject } from 'react';
 import type maplibregl from 'maplibre-gl';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import type { OrfisObra } from '../../api/orfis';
+import type { OrfisObra } from '../../domain/types';
 import {
   MAPPED_ZONES_2026,
   MUNICIPALITIES,

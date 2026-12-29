@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '../Icon';
-import type { OrfisObra, OrfisObraPhoto } from '../../api/orfis';
+import type { OrfisObra, OrfisObraPhoto } from '../../domain/types';
 
 interface OrfisLightboxDialogProps {
   photos: OrfisObraPhoto[];

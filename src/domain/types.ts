@@ -66,6 +66,92 @@ export interface WorkSummary {
   obras: WorkItem[];
 }
 
+export interface OrfisEjercicio {
+  Id: number;
+  Ds: string;
+}
+
+export interface OrfisEnte {
+  Id: number;
+  Ds: string;
+  Lat: number;
+  Lng: number;
+  Z: number;
+  NumeroSIMVER: number;
+  Agem: string;
+}
+
+export interface OrfisObra {
+  Id: number;
+  ProgramaId: number;
+  Programa: string;
+  Numero: string;
+  Descripcion: string;
+  LocalidadId: number;
+  ClaveLocalidad: string;
+  MunicipioId: number;
+  Localidad: string;
+  Lat: number;
+  Lng: number;
+  Fondo: string;
+  LatLocalidad: number;
+  LngLocalidad: number;
+  EsObra: boolean;
+  Activo: boolean;
+  MontoTotal: number;
+  NombreMunicipio: string;
+}
+
+export interface OrfisObraPhoto {
+  url: string;
+  caption: string;
+  month: string;
+}
+
+export type OrfisPhoto = OrfisObraPhoto;
+
+export interface OrfisObraDetail {
+  photos: OrfisObraPhoto[];
+}
+
+export interface OrfisPgiTecho {
+  id: number;
+  fondo: string;
+  techoFinanciero: number;
+  montoAprobado: number;
+  montoDisponible: number;
+  clave: string;
+}
+
+export interface OrfisPrograma {
+  ProgramaId: number;
+  Descripcion: string;
+  Total: number;
+}
+
+export interface OrfisResumen {
+  ejercicio: OrfisEjercicio;
+  obras: OrfisObra[];
+  registros: number;
+  obrasFisicas: number;
+  conGps: number;
+  montoTotal: number;
+  porFondo: Array<{ fondo: string; monto: number; n: number }>;
+  porPrograma: Array<{ programa: string; monto: number; n: number }>;
+}
+
+/** Coordenada de la obra: GPS exacto si existe; si no, centro de la localidad. */
+export function obraLngLat(o: {
+  Lat: number;
+  Lng: number;
+  LatLocalidad: number;
+  LngLocalidad: number;
+}): [number, number] | null {
+  if (o.Lat && o.Lng) return [o.Lng, o.Lat];
+  if (o.LatLocalidad && o.LngLocalidad) return [o.LngLocalidad, o.LatLocalidad];
+  return null;
+}
+
 export interface StateAuditProvider {
   readonly id: string;
   readonly sourceLabel: string;

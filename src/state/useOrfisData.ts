@@ -4,11 +4,13 @@ import {
   ORFIS_ENTE_IDS,
   orfis,
   resumir,
-  type OrfisObra,
-  type OrfisObraPhoto,
-  type OrfisPgiTecho,
-  type OrfisResumen,
-} from '../api/orfis';
+} from '../providers/orfisProvider';
+import type {
+  OrfisObra,
+  OrfisObraPhoto,
+  OrfisPgiTecho,
+  OrfisResumen,
+} from '../domain/types';
 
 const CORE_SLUGS = [
   'ciudad-mendoza',
@@ -61,7 +63,7 @@ export function useOrfisData(
       setAllObras([]);
       return;
     }
-    fetch('/data/veracruz-obras-puntos-2026.json')
+    fetch('/data/states/30/obras-2026.json')
       .then((r) => (r.ok ? r.json() : null))
       .then(
         (

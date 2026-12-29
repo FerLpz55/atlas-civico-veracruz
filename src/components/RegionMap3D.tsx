@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { type Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { OrfisObra, OrfisResumen } from '../api/orfis';
+import type { OrfisObra, OrfisResumen } from '../domain/types';
 import type { VeracruzDataset } from './VeracruzAnalytics';
-import type { VeracruzPovertyDataset } from '../hooks/usePovertyData';
+import type { VeracruzPovertyDataset } from '../state/usePovertyData';
 import { MapOverlays, type MapLayerMode } from './map/MapOverlays';
 import { registerMapLayers } from './map/mapLayers';
 import { buildBaseMapStyle, formatDMS } from './map/mapStyle';

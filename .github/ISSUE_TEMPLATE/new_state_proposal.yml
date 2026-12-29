@@ -1,0 +1,26 @@
+name: Propuesta de nuevo estado
+description: Propón la integración de otra entidad federativa usando StateAuditProvider y public/data/states/{cve_ent}/.
+title: "[Estado]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: state_name
+    attributes:
+      label: Entidad federativa y clave INEGI
+      placeholder: "Ej. Puebla (21)"
+    validations:
+      required: true
+  - type: textarea
+    id: audit_portal
+    attributes:
+      label: Portal / API pública de fiscalización disponible
+      description: Enlace al órgano fiscalizador estatal y formato de datos abiertos (JSON, CSV, API REST).
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alcance propuesto (ejercicio 2026)
+      description: ¿Cuántos municipios tiene y qué capas oficiales se pueden validar sin inventar datos?
+    validations:
+      required: true

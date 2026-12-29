@@ -62,7 +62,7 @@ export function useVeracruzStats() {
   useEffect(() => {
     let cancelled = false;
     if (!cachedPromise) {
-      cachedPromise = fetch('/data/veracruz-2026.json')
+      cachedPromise = fetch('/data/states/30/stats-2026.json')
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
     }

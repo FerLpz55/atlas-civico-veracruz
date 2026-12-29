@@ -6,6 +6,8 @@ import { presimplify, simplify, quantile } from 'topojson-simplify';
 const ROOT = process.cwd();
 const OUT_TOPO = path.join(ROOT, 'src', 'data', 'municipalTopology.json');
 const OUT_VER = path.join(ROOT, 'src', 'data', 'veracruzMunis.json');
+const OUT_STATE_TOPO = path.join(ROOT, 'public', 'data', 'states', '30', 'topology.json');
+const OUT_STATE_VER = path.join(ROOT, 'public', 'data', 'states', '30', 'munis.json');
 
 // Map existing 6 core corridor slugs so all curated zones/events/links stay 100% compatible
 const CORE_SLUG_BY_INEGI = {
@@ -146,8 +148,12 @@ topo = presimplify(topo);
 topo = simplify(topo, quantile(topo, 0.06));
 
 const topoStr = JSON.stringify(topo);
+const munisStr = JSON.stringify(munis, null, 2);
+await fs.mkdir(path.dirname(OUT_STATE_TOPO), { recursive: true });
 await fs.writeFile(OUT_TOPO, topoStr, 'utf8');
-await fs.writeFile(OUT_VER, JSON.stringify(munis, null, 2), 'utf8');
+await fs.writeFile(OUT_VER, munisStr, 'utf8');
+await fs.writeFile(OUT_STATE_TOPO, topoStr, 'utf8');
+await fs.writeFile(OUT_STATE_VER, munisStr, 'utf8');
 
 const totalPop = munis.reduce((s, m) => s + m.population2020, 0);
 const matchedOrfis = munis.filter((m) => m.orfisId > 0).length;
