@@ -35,6 +35,11 @@
   .gm-panel-scroll {
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(36dvh + 28px);
+  }
+
+  .gm-panel.is-sheet-expanded .gm-panel-scroll {
+    padding-bottom: 28px;
   }
 
   .mobile-sheet-grabber {

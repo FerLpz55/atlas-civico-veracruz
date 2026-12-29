@@ -14,6 +14,14 @@ export const oneDecFmt = new Intl.NumberFormat('es-MX', {
   maximumFractionDigits: 1,
 });
 
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export const THEME_ICON_NAMES: Record<string, string> = {
   hidraulica: 'water_drop',
   vialidad: 'route',

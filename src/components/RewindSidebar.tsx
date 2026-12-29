@@ -9,9 +9,7 @@ import type {
 } from '../api/orfis';
 import {
   CORRIDOR_SUMMARY,
-  MAPPED_ZONES_2026,
   MUNICIPALITIES,
-  THEME_META,
   type MappedZone,
   type MunicipalityRecord,
 } from '../data/regionRewind2026';
@@ -27,6 +25,7 @@ import {
   MUNICIPAL_TABS,
   REGIONAL_TABS,
   intFmt,
+  normalizeSearchText,
   type MunicipalTab,
   type RegionalTab,
 } from './sidebar/types';
@@ -87,7 +86,6 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
     onChangeRegionalTab,
     onChangeMunicipalTab,
     onSelectMunicipality,
-    onSelectZone,
     onResetRegion,
   } = props;
 
@@ -213,30 +211,22 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
   const validPhotoUrl = photo?.imageUrl && photo.imageUrl !== failedUrl ? photo.imageUrl : null;
 
   const searchResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearchText(query);
     if (!q) return [];
-    const munis = MUNICIPALITIES.filter(
+    return MUNICIPALITIES.filter(
       (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.officialName.toLowerCase().includes(q) ||
+        normalizeSearchText(m.name).includes(q) ||
+        normalizeSearchText(m.officialName).includes(q) ||
         m.inegiCode.includes(q)
-    ).map((m) => ({
-      kind: 'muni' as const,
-      id: m.id,
-      title: m.officialName,
-      subtitle: `${m.subregion ?? 'Veracruz'} · ${intFmt.format(m.population2020)} hab.`,
-      record: m,
-    }));
-    const zones = MAPPED_ZONES_2026.filter(
-      (z) => z.name.toLowerCase().includes(q) || z.municipalityName.toLowerCase().includes(q)
-    ).map((z) => ({
-      kind: 'zone' as const,
-      id: z.id,
-      title: z.name,
-      subtitle: `${z.municipalityName} · ${THEME_META[z.theme].label}`,
-      record: z,
-    }));
-    return [...munis, ...zones].slice(0, 8);
+    )
+      .map((m) => ({
+        kind: 'muni' as const,
+        id: m.id,
+        title: m.officialName,
+        subtitle: `${m.subregion ?? 'Veracruz'} · ${intFmt.format(m.population2020)} hab.`,
+        record: m,
+      }))
+      .slice(0, 8);
   }, [query]);
 
   const activeTabs = selectedMunicipality ? MUNICIPAL_TABS : REGIONAL_TABS;
@@ -373,8 +363,7 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
                         setQuery('');
                         setSearchFocused(false);
                         if (!panelOpen) onTogglePanel();
-                        if (item.kind === 'muni') onSelectMunicipality(item.record);
-                        else onSelectZone(item.record);
+                        onSelectMunicipality(item.record);
                       }}
                     >
                       <Icon name="location_on" size={18} filled className="gm-auto-pin" />

@@ -548,7 +548,7 @@
     left: 12px;
     right: auto;
     bottom: 106px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 74px);
     padding: 6px 10px;
     font-size: 0.7rem;
     z-index: 22;

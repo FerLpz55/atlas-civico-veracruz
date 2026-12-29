@@ -14,7 +14,7 @@ import {
   type MunicipalityRecord,
 } from '../../data/regionRewind2026';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../hooks/useOrfisData';
-import { decFmt, intFmt } from './types';
+import { decFmt, intFmt, normalizeSearchText } from './types';
 
 interface OrfisSectionProps {
   municipality: MunicipalityRecord;
@@ -70,14 +70,14 @@ export function OrfisSection({
 
   const allFilteredObras = useMemo(() => {
     if (!orfisResumen) return [];
-    const q = orfisFilter.trim().toLowerCase();
+    const q = normalizeSearchText(orfisFilter);
     return q
       ? orfisResumen.obras.filter(
           (o) =>
-            o.Descripcion.toLowerCase().includes(q) ||
-            o.Programa.toLowerCase().includes(q) ||
-            o.Fondo.toLowerCase().includes(q) ||
-            o.Localidad.toLowerCase().includes(q)
+            normalizeSearchText(o.Descripcion).includes(q) ||
+            normalizeSearchText(o.Programa).includes(q) ||
+            normalizeSearchText(o.Fondo).includes(q) ||
+            normalizeSearchText(o.Localidad).includes(q)
         )
       : orfisResumen.obras;
   }, [orfisResumen, orfisFilter]);

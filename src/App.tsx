@@ -235,13 +235,22 @@ export function App() {
     [requestFocus]
   );
 
+  const handleChangeOrfisEjercicio = useCallback(
+    (id: number) => {
+      setSelectedOrfisObra(null);
+      orfisState.setSelectedEjercicioId(id);
+    },
+    [orfisState.setSelectedEjercicioId]
+  );
+
   const handleResetRegion = useCallback(() => {
     setSelectedMunicipality(null);
     setSelectedZone(null);
     setSelectedOrfisObra(null);
     setHoveredMunicipalityId(null);
+    orfisState.setSelectedEjercicioId(14);
     requestFocus('region');
-  }, [requestFocus]);
+  }, [requestFocus, orfisState.setSelectedEjercicioId]);
 
   const handleMobileTab = useCallback(
     (target: 'mapa' | 'municipios' | 'obras' | 'ayuda') => {
@@ -330,7 +339,7 @@ export function App() {
         orfisPgiTechos={orfisState.pgiTechos}
         orfisHistoryRows={orfisState.historyRows}
         orfisHistoryLoading={orfisState.historyLoading}
-        onChangeOrfisEjercicio={orfisState.setSelectedEjercicioId}
+        onChangeOrfisEjercicio={handleChangeOrfisEjercicio}
         onLoadOrfisHistory={orfisState.loadHistory}
         orfisObraPhotos={orfisState.obraPhotos}
         orfisPhotosLoading={orfisState.photosLoading}
