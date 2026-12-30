@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MUNICIPALITIES } from '../data/regionRewind2026';
+import { MUNICIPALITIES } from '../data/veracruzCatalog';
 import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
 
 export interface MunicipalityWeather {

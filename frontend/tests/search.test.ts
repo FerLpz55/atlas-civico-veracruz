@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -6,7 +8,17 @@ import {
   filterMunicipalities,
   type SearchableMunicipality,
 } from '../src/utils/search';
-import { MUNICIPALITIES } from '../src/data/regionRewind2026';
+import {
+  buildMunicipalitiesCatalog,
+  type VeracruzMuniRow,
+} from '../src/data/veracruzCatalog';
+
+const munisPath = fs.existsSync(path.resolve(process.cwd(), 'frontend/public/data/states/30/munis.json'))
+  ? path.resolve(process.cwd(), 'frontend/public/data/states/30/munis.json')
+  : path.resolve(process.cwd(), 'public/data/states/30/munis.json');
+const MUNICIPALITIES = buildMunicipalitiesCatalog(
+  JSON.parse(fs.readFileSync(munisPath, 'utf8')) as VeracruzMuniRow[]
+);
 
 function muni(overrides: Partial<SearchableMunicipality> = {}): SearchableMunicipality {
   return {

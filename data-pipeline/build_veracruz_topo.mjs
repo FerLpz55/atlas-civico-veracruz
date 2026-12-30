@@ -4,7 +4,6 @@ import { topology } from 'topojson-server';
 import { presimplify, simplify, quantile } from 'topojson-simplify';
 
 const ROOT = process.cwd();
-const OUT_VER = path.join(ROOT, 'frontend', 'src', 'data', 'veracruzMunis.json');
 const OUT_STATE_TOPO = path.join(ROOT, 'frontend', 'public', 'data', 'states', '30', 'topology.json');
 const OUT_STATE_VER = path.join(ROOT, 'frontend', 'public', 'data', 'states', '30', 'munis.json');
 
@@ -149,7 +148,6 @@ topo = simplify(topo, quantile(topo, 0.06));
 const topoStr = JSON.stringify(topo);
 const munisStr = JSON.stringify(munis, null, 2);
 await fs.mkdir(path.dirname(OUT_STATE_TOPO), { recursive: true });
-await fs.writeFile(OUT_VER, munisStr, 'utf8');
 await fs.writeFile(OUT_STATE_TOPO, topoStr, 'utf8');
 await fs.writeFile(OUT_STATE_VER, munisStr, 'utf8');
 

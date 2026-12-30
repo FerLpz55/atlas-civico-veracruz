@@ -1,7 +1,7 @@
 import maplibregl from 'maplibre-gl';
 import mlcontour from 'maplibre-contour';
 import { obraLngLat, type OrfisObra } from '../../domain/types';
-import { REGION_BOUNDS } from '../../data/regionRewind2026';
+import { REGION_BOUNDS } from '../../data/veracruzCatalog';
 import type { PreparedCartography } from '../../utils/cartography';
 
 export interface FocusRequest {

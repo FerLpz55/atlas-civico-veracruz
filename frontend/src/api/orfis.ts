@@ -13,7 +13,6 @@
  *   GET Municipios/GetCierres?m={ente}&e={ej}  -> cierres de ejercicio
  */
 
-import veracruzMunis from '../data/veracruzMunis.json';
 import type {
   OrfisEjercicio,
   OrfisEnte,
@@ -59,13 +58,6 @@ export const ORFIS_EJERCICIOS_HISTORICOS: OrfisEjercicio[] = [
   { Id: 4, Ds: '2016' },
   { Id: 3, Ds: '2015' },
 ];
-
-/** Ids SIMVER verificados de los 212 municipios de Veracruz (ObtenerMunicipios?t=1). */
-export const ORFIS_ENTE_IDS: Record<string, number> = Object.fromEntries(
-  (veracruzMunis as Array<{ id: string; orfisId: number }>)
-    .filter((m) => m.orfisId > 0)
-    .map((m) => [m.id, m.orfisId])
-);
 
 const cache = new Map<string, Promise<unknown>>();
 

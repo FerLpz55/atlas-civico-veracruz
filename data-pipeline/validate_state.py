@@ -27,6 +27,7 @@ def main() -> int:
         "pobreza-2020.json",
         "obras-2026.json",
         "photos-2026.json",
+        "zones-2026.json",
     ]
     errors: list[str] = []
 
@@ -45,6 +46,7 @@ def main() -> int:
     pobreza = json.loads((base / "pobreza-2020.json").read_text(encoding="utf-8"))
     obras = json.loads((base / "obras-2026.json").read_text(encoding="utf-8"))
     photos = json.loads((base / "photos-2026.json").read_text(encoding="utf-8"))
+    zones_payload = json.loads((base / "zones-2026.json").read_text(encoding="utf-8"))
 
     muni_ids = {m["id"] for m in munis}
     topo_geoms = topo.get("objects", {}).get("municipalities", {}).get("geometries", [])
@@ -115,9 +117,24 @@ def main() -> int:
         if bad_photos > 0:
             errors.append(f"{bad_photos} obras en photos-2026.json con URL inválida")
 
+    zones_map = zones_payload.get("zones", {}) if isinstance(zones_payload, dict) else {}
+    if not isinstance(zones_map, dict) or len(zones_map) == 0:
+        errors.append("zones-2026.json debe declarar un objeto 'zones' no vacío")
+    else:
+        bad_zones = sum(
+            1
+            for geom in zones_map.values()
+            if not isinstance(geom, dict)
+            or geom.get("type") not in {"Polygon", "MultiPolygon"}
+            or not isinstance(geom.get("coordinates"), list)
+            or len(geom.get("coordinates", [])) == 0
+        )
+        if bad_zones > 0:
+            errors.append(f"{bad_zones} geometrías inválidas en zones-2026.json")
+
     print(
         f"Estado {args.state} (2026): {len(munis)} municipios, {len(pts)} obras GPS, "
-        f"{len(photos)} obras con fotos, monto=${sum_monto:,.2f} MXN"
+        f"{len(photos)} obras con fotos, {len(zones_map)} zonas, monto=${sum_monto:,.2f} MXN"
     )
     if errors:
         for err in errors:

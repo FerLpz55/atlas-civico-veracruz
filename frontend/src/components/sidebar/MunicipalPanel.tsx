@@ -13,7 +13,7 @@ import {
   THEME_META,
   type MappedZone,
   type MunicipalityRecord,
-} from '../../data/regionRewind2026';
+} from '../../data/veracruzCatalog';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
 import type { VeracruzDataset } from '../../state/useVeracruzStats';
 import type { VeracruzPovertyDataset } from '../../state/usePovertyData';

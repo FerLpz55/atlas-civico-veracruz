@@ -1,4 +1,3 @@
-import { EXACT_ZONE_GEOMETRIES } from './municipalGeometries';
 import type { MappedZone } from './types';
 
 export const MAPPED_ZONES_2026: MappedZone[] = [
@@ -13,7 +12,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Sector serrano al sur de Ciudad Mendoza proyectado para introducción y mejora de red de agua potable tras más de dos décadas de abasto por tandeo, además de obras FORTAMUN.',
     sourceIds: ['prensa_oem', 'ayto_mendoza'],
-    geometry: EXACT_ZONE_GEOMETRIES['necoxtla-la-cuesta'],
   },
   {
     id: 'ojo-zarco-corredor',
@@ -26,7 +24,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Trazo real de la Carretera Federal 150 hacia Ojo Zarco intervenido en coordinación estatal como ruta alterna ante cierres en las Cumbres de Maltrata.',
     sourceIds: ['prensa_oem', 'prensa_alcalor'],
-    geometry: EXACT_ZONE_GEOMETRIES['ojo-zarco-corredor'],
   },
   {
     id: 'laguna-nogales',
@@ -39,7 +36,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Espejos de agua reales del manantial donde operaron la muestra comercial de primavera (Pato Fest) y la iluminación decembrina.',
     sourceIds: ['prensa_oem', 'prensa_alcalor'],
-    geometry: EXACT_ZONE_GEOMETRIES['laguna-nogales'],
   },
   {
     id: 'cabecera-huiloapan',
@@ -52,7 +48,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Asentamiento principal junto al río Blanco y la autopista 150D donde se concentran las gestiones federales de infraestructura hidráulica y pavimentación.',
     sourceIds: ['prensa_alcalor', 'inegi_censo'],
-    geometry: EXACT_ZONE_GEOMETRIES['cabecera-huiloapan'],
   },
   {
     id: 'ex-fabrica-rio-blanco',
@@ -65,7 +60,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Polígono predial real de la histórica planta textil, habilitado en 2026 para actividades cívicas y ferias bajo el proyecto de corredor cultural y museo obrero.',
     sourceIds: ['prensa_oem'],
-    geometry: EXACT_ZONE_GEOMETRIES['ex-fabrica-rio-blanco'],
   },
   {
     id: 'colonia-modelo-ferrosur',
@@ -78,7 +72,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Corredor ferroviario real donde las paradas de trenes de carga interrumpen la circulación urbana y de emergencias; principal rezago vial señalado en 2026.',
     sourceIds: ['prensa_oem', 'prensa_alcalor'],
-    geometry: EXACT_ZONE_GEOMETRIES['colonia-modelo-ferrosur'],
   },
   {
     id: 'cerro-borrego',
@@ -91,7 +84,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Polígono natural protegido del Cerro del Borrego y línea real del Teleférico de Orizaba, eje de los más de 138,000 visitantes recibidos en verano de 2026.',
     sourceIds: ['sectur_pueblos', 'prensa_oem'],
-    geometry: EXACT_ZONE_GEOMETRIES['cerro-borrego'],
   },
   {
     id: 'centro-historico-orizaba',
@@ -104,7 +96,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Cuadrante central que abarca el Palacio de Hierro (Museo Interactivo renovado y nuevo Salón de la Industria) y la Plaza Bicentenario (sede del 3er Festival del Pambazo).',
     sourceIds: ['sectur_pueblos', 'prensa_oem', 'ayto_orizaba'],
-    geometry: EXACT_ZONE_GEOMETRIES['centro-historico-orizaba'],
   },
   {
     id: 'parques-industriales-ixtac',
@@ -117,7 +108,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Polígonos reales de las plantas papeleras, alimentarias, logísticas y de distribución asentadas en Escamela y el corredor fabril de Ixtaczoquitlán.',
     sourceIds: ['inegi_economicos', 'datamexico'],
-    geometry: EXACT_ZONE_GEOMETRIES['parques-industriales-ixtac'],
   },
   {
     id: 'corredor-industrial-150d',
@@ -130,7 +120,6 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Trazo real de la autopista 150D en el tramo fabril donde el gobierno estatal licitó en 2026 carriles de incorporación y nuevo acceso para transporte pesado.',
     sourceIds: ['gob_veracruz_siop', 'prensa_alcalor'],
-    geometry: EXACT_ZONE_GEOMETRIES['corredor-industrial-150d'],
   },
   {
     id: 'cuautlapan-ameyal',
@@ -143,6 +132,5 @@ export const MAPPED_ZONES_2026: MappedZone[] = [
     summary:
       'Polígono real de la localidad de Cuautlapan, atendida en 2026 mediante la nueva línea de conducción desde el manantial El Ameyal y obras complementarias en pozos.',
     sourceIds: ['ayto_ixtac', 'prensa_oem'],
-    geometry: EXACT_ZONE_GEOMETRIES['cuautlapan-ameyal'],
   },
 ];

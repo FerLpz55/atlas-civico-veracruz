@@ -21,7 +21,7 @@ import {
   REGION_BOUNDS,
   type MappedZone,
   type MunicipalityRecord,
-} from '../data/regionRewind2026';
+} from '../data/veracruzCatalog';
 import { loadPreparedCartography, type PreparedCartography } from '../utils/cartography';
 
 export type { FocusRequest, MapLayerMode };
@@ -446,7 +446,6 @@ export function RegionMap3D({
         showContours={showContours}
         showRainRadar={showRainRadar}
         layerMode={layerMode}
-        selectedMunicipalityId={selectedMunicipality?.id ?? null}
         mapRef={mapRef}
         coordsSpanRef={coordsSpanRef}
         elevSpanRef={elevSpanRef}

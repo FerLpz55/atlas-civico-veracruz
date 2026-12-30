@@ -13,7 +13,7 @@ import {
 import {
   MUNICIPALITIES,
   type MunicipalityRecord,
-} from '../../data/regionRewind2026';
+} from '../../data/veracruzCatalog';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
 import { decFmt, intFmt } from './types';
 

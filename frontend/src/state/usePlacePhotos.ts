@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { MunicipalityRecord } from '../data/regionRewind2026';
+import type { MunicipalityRecord } from '../data/veracruzCatalog';
 import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
 import {
   loadPhotoCache,

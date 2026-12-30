@@ -12,7 +12,7 @@ import {
   MUNICIPALITIES,
   type MappedZone,
   type MunicipalityRecord,
-} from '../data/regionRewind2026';
+} from '../data/veracruzCatalog';
 import type { PlacePhoto } from '../state/usePlacePhotos';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../state/useOrfisData';
 import type { MunicipalityWeather } from '../state/useWeatherData';
@@ -73,7 +73,7 @@ interface GoogleMapsPanelProps {
   onResetRegion: () => void;
 }
 
-export function RewindSidebar(props: GoogleMapsPanelProps) {
+export function AtlasSidebar(props: GoogleMapsPanelProps) {
   const {
     panelOpen,
     sheetExpanded = false,

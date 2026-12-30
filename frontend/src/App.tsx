@@ -4,26 +4,23 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HelpTutorialDialog } from './components/HelpTutorialDialog';
 import { LegalDialog } from './components/LegalDialog';
 import {
-  RewindSidebar,
+  AtlasSidebar,
   type MunicipalTab,
   type RegionalTab,
-} from './components/RewindSidebar';
+} from './components/AtlasSidebar';
 import {
   RegionMap3D,
   type FocusRequest,
   type MapLayerMode,
 } from './components/RegionMap3D';
-import {
-  ORFIS_EJERCICIOS_HISTORICOS,
-  ORFIS_ENTE_IDS,
-  ORFIS_PORTAL,
-} from './providers/orfisProvider';
+import { getAuditProvider } from './providers/registry';
 import { obraLngLat, type OrfisObra } from './domain/types';
 import {
   MUNICIPALITIES,
   type MappedZone,
   type MunicipalityRecord,
-} from './data/regionRewind2026';
+} from './data/veracruzCatalog';
+import { useVeracruzCatalog } from './state/useVeracruzCatalog';
 import { useOrfisData } from './state/useOrfisData';
 import { usePlacePhotos } from './state/usePlacePhotos';
 import { useWeatherData } from './state/useWeatherData';
@@ -41,9 +38,7 @@ import {
   setStorageFlag,
 } from './utils/storage';
 
-const VALID_MUNI_IDS = new Set(MUNICIPALITIES.map((m) => m.id));
-
-function readBootUrlState() {
+function readBootUrlState(validMuniIds: ReadonlySet<string>) {
   if (typeof window === 'undefined') {
     return {
       municipalityId: null,
@@ -52,18 +47,23 @@ function readBootUrlState() {
       needsNormalization: false,
     };
   }
+  const ejercicios = getAuditProvider('30')
+    .getFiscalYears()
+    .map((y) => ({ Id: Number(y.id), Ds: y.label }));
   return parseInitialUrlState(
     window.location.search,
     window.location.pathname,
-    VALID_MUNI_IDS,
-    ORFIS_EJERCICIOS_HISTORICOS
+    validMuniIds,
+    ejercicios
   );
 }
 
-export function App() {
+function AtlasApp() {
+  const auditProvider = useMemo(() => getAuditProvider('30'), []);
+  const validMuniIds = useMemo(() => new Set(MUNICIPALITIES.map((m) => m.id)), []);
   const bootUrlRef = useRef<ReturnType<typeof readBootUrlState> | null>(null);
   if (bootUrlRef.current === null) {
-    bootUrlRef.current = readBootUrlState();
+    bootUrlRef.current = readBootUrlState(validMuniIds);
   }
   const bootUrl = bootUrlRef.current;
 
@@ -150,7 +150,7 @@ export function App() {
     allObras: orfisState.allObras,
     orfisResumen: orfisState.resumen,
     orfisLoading: orfisState.loading,
-    validMuniIds: VALID_MUNI_IDS,
+    validMuniIds,
     setSelectedMunicipality,
     setSelectedEjercicioId: orfisState.setSelectedEjercicioId,
     setSelectedOrfisObra,
@@ -197,11 +197,9 @@ export function App() {
       setSelectedZone(null);
       setSelectedOrfisObra(obra);
       if (!obra) return;
-      const slugEntry = Object.entries(ORFIS_ENTE_IDS).find(
-        ([, enteId]) => enteId === obra.MunicipioId
-      );
-      if (slugEntry) {
-        const muni = MUNICIPALITIES.find((m) => m.id === slugEntry[0]) ?? null;
+      const slug = auditProvider.getMunicipalitySlugByExternalId(obra.MunicipioId);
+      if (slug) {
+        const muni = MUNICIPALITIES.find((m) => m.id === slug) ?? null;
         if (muni) setSelectedMunicipality(muni);
       }
       setMunicipalTab('informe');
@@ -213,7 +211,7 @@ export function App() {
         requestFocus('point', String(obra.Id), coords);
       }
     },
-    [requestFocus]
+    [auditProvider, requestFocus]
   );
 
   const handleChangeOrfisEjercicio = useCallback(
@@ -305,7 +303,7 @@ export function App() {
         />
       </ErrorBoundary>
 
-      <RewindSidebar
+      <AtlasSidebar
         panelOpen={panelOpen}
         sheetExpanded={sheetExpanded}
         onToggleSheetExpand={() => setSheetExpanded((v) => !v)}
@@ -328,7 +326,7 @@ export function App() {
         orfisPhotosLoading={orfisState.photosLoading}
         orfisLoading={orfisState.loading}
         orfisError={orfisState.error}
-        orfisPortalUrl={ORFIS_PORTAL}
+        orfisPortalUrl={auditProvider.getPortalUrl()}
         hoveredMunicipalityId={hoveredMunicipalityId}
         weatherByMuni={weatherByMuni}
         veracruzStats={veracruzStats}
@@ -391,6 +389,38 @@ export function App() {
       </nav>
     </main>
   );
+}
+
+export function App() {
+  const { ready, error, retry } = useVeracruzCatalog('30');
+
+  if (error) {
+    return (
+      <main className="error-boundary-shell" role="alert">
+        <div className="error-boundary-card">
+          <h1>No se pudo cargar el visor</h1>
+          <p>{error}</p>
+          <div className="error-boundary-actions">
+            <button type="button" className="error-boundary-btn" onClick={retry}>
+              Reintentar
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <main className="error-boundary-shell" aria-busy="true">
+        <div className="error-boundary-card">
+          <p>Cargando catálogo municipal de Veracruz…</p>
+        </div>
+      </main>
+    );
+  }
+
+  return <AtlasApp />;
 }
 
 export default App;

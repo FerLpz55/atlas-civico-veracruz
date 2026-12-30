@@ -19,7 +19,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 ### Reglas de límites entre módulos
 1. **Ningún componente UI** (`frontend/src/components/**`) ni hook de estado (`frontend/src/state/**`) debe importar clientes crudos de APIs estatales (`frontend/src/api/orfis.ts`, etc.). Toda consulta externa entra por `frontend/src/providers/registry.ts` usando el contrato `StateAuditProvider` en `frontend/src/domain/types.ts`.
 2. **Sin dependencias inversas hacia UI:** los hooks de datos viven en `frontend/src/state/` (nunca dentro de `components/`), y ningún archivo en `state/`, `providers/` o `api/` debe hacer imports runtime desde `components/`.
-3. **Datos estáticos sin duplicar en el bundle:** los datasets del estado 30 van bajo `frontend/public/data/states/30/` (`munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) y el catálogo en `frontend/public/data/states/index.json`, para carga bajo demanda (`fetch`) sin duplicarlos en `frontend/src/data/` ni inflar el bundle JS.
+3. **Datos estáticos sin duplicar en el bundle:** los datasets del estado 30 van bajo `frontend/public/data/states/30/` (`munis.json`, `topology.json`, `zones-2026.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) y el catálogo en `frontend/public/data/states/index.json`, para carga bajo demanda (`fetch`) sin duplicarlos en `frontend/src/data/` ni inflar el bundle JS.
 4. **Cartografía bajo demanda cacheada por estado:** `frontend/src/utils/cartography.ts` descarga `/data/states/{code}/topology.json` y cachea el resultado en `Map<string, PreparedCartography>` (limpiando la promesa cacheada si el `fetch` falla para permitir reintento).
 5. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `frontend/public/data/states/30/photos-2026.json`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio tanto `frontend/security/cspPolicy.mjs` como `customHttp.yml`.
 
@@ -27,7 +27,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 
 ## 2. Buenas Prácticas de Código
 
-- **Tamaño de archivo:** todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`) debe mantenerse idealmente **< 500 líneas** (y estrictamente **< 1,000 líneas**). La única excepción histórica es geometría GeoJSON precomputada (`src/data/municipalGeometries.ts`).
+- **Tamaño de archivo:** todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`) debe mantenerse **< 500 líneas** (y estrictamente **< 1,000 líneas**, sin excepciones).
 - **TypeScript estricto en app y tests:** `npm run typecheck` debe compilar con **0 errores** tanto `tsconfig.json` como `tsconfig.test.json` (este último debe conservar `"types": ["vite/client", "node"]` para módulos transitivos que usan `import.meta.env`). Evita `any` salvo en límites explícitos de librerías externas sin tipado.
 - **Cero código muerto o andamiaje sin conectar:** no dejes hooks, proveedores o utilidades "preparadas para después" sin al menos un consumidor real en `src/` o `tests/` (`noUnusedLocals` de `tsc` no detecta archivos exportados huérfanos). Si se recorta o difiere alcance, elimina los archivos sin consumidores en el mismo cambio.
 - **Sin duplicación:** extrae helpers o componentes compartidos en lugar de copiar lógica.

@@ -129,36 +129,6 @@
   margin-top: 2px;
 }
 
-/* ==================== TOP-RIGHT MAP EMBLEM ==================== */
-.map-emblem-wrap {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  z-index: 16;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.map-emblem-img {
-  width: 68px;
-  height: auto;
-  display: block;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.42));
-}
-
-@media (max-width: 860px) {
-  .map-emblem-wrap {
-    top: 10px;
-    right: 10px;
-  }
-
-  .map-emblem-img {
-    width: 48px;
-  }
-}
-
 /* ==================== EXTERNAL SAFETY ROWS (VIALIDAD) ==================== */
 .gm-external-row {
   text-decoration: none;

@@ -1,16 +1,21 @@
 import * as turf from '@turf/turf';
 import { feature as topoFeature, mesh as topoMesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
+import type { MultiPolygon, Polygon } from 'geojson';
 import {
   MAPPED_ZONES_2026,
   MUNICIPALITIES,
-  TELEFERICO_LINE,
   THEME_META,
-} from '../data/regionRewind2026';
+} from '../data/veracruzCatalog';
 
 type MunicipalTopology = Topology<{
   municipalities: GeometryCollection<{ id: string }>;
 }>;
+
+interface StaticZonesPayload {
+  telefericoLine?: Array<[number, number]>;
+  zones?: Record<string, Polygon | MultiPolygon>;
+}
 
 export interface PreparedCartography {
   municipalPolygons: GeoJSON.FeatureCollection<GeoJSON.Polygon>;
@@ -31,6 +36,7 @@ const cartographyPromiseCache = new Map<string, Promise<PreparedCartography>>();
 
 export function buildPreparedCartography(
   topologyData: MunicipalTopology,
+  zonesPayload: StaticZonesPayload = {},
   stateCode = '30'
 ): PreparedCartography {
   const hit = cartographyCache.get(stateCode);
@@ -40,7 +46,7 @@ export function buildPreparedCartography(
   const muniById = new Map(MUNICIPALITIES.map((m) => [m.id, m]));
   const muniBboxes: Record<string, [number, number, number, number]> = {};
 
-  // 1. Densified exact municipal polygons for smooth 3D DEM draping & 2D fills
+  // 1. Exact municipal polygons for 3D DEM draping & 2D fills
   const muniFeatures: Array<GeoJSON.Feature<GeoJSON.Polygon>> = [];
   const muniLabels: Array<GeoJSON.Feature<GeoJSON.Point>> = [];
 
@@ -49,7 +55,6 @@ export function buildPreparedCartography(
     const rec = muniById.get(id);
     if (!rec || feat.geometry.type !== 'Polygon') continue;
 
-    // Skip heavy geodesic densification across 212 state polygons for fast 60 FPS WebGL load
     const polyFeat = turf.polygon(feat.geometry.coordinates, {
       id: rec.id,
       inegiCode: rec.inegiCode,
@@ -69,7 +74,6 @@ export function buildPreparedCartography(
     const bb = turf.bbox(polyFeat) as [number, number, number, number];
     muniBboxes[rec.id] = bb;
 
-    // Place municipality label cleanly on urban seat (verified inside polygon via Turf, fallback to pointOnFeature)
     const seatPt = turf.point([rec.lng, rec.lat]);
     const labelPt = turf.booleanPointInPolygon(seatPt, polyFeat)
       ? seatPt
@@ -133,34 +137,47 @@ export function buildPreparedCartography(
     },
   };
 
-  // 4. Exact OSM / Turf 2026 Mapped Zones + guaranteed interior label anchors + exact bboxes
+  // 4. Optional curated zones loaded on demand from /data/states/{code}/zones-2026.json
   const zoneBboxes: Record<string, [number, number, number, number]> = {};
   const zoneLabels: Array<GeoJSON.Feature<GeoJSON.Point>> = [];
-  const zoneFeatures: Array<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>> =
-    MAPPED_ZONES_2026.map((z) => {
-      const feat = turf.feature(z.geometry, {
+  const zoneFeatures: Array<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>> = [];
+  const zoneGeomMap = zonesPayload.zones ?? {};
+
+  for (const z of MAPPED_ZONES_2026) {
+    const geom = zoneGeomMap[z.id];
+    if (!geom) continue;
+    const feat = turf.feature(geom, {
+      id: z.id,
+      name: z.name,
+      municipalityId: z.municipalityId,
+      municipalityName: z.municipalityName,
+      themeLabel: THEME_META[z.theme].label,
+      color: THEME_META[z.theme].color,
+      status2026: z.status2026,
+      keyFigure: z.keyFigure,
+      areaHa: Number((turf.area(geom) / 10000).toFixed(1)),
+    });
+    zoneBboxes[z.id] = turf.bbox(feat) as [number, number, number, number];
+    const interiorPt = turf.pointOnFeature(feat);
+    zoneLabels.push(
+      turf.point(interiorPt.geometry.coordinates, {
         id: z.id,
         name: z.name,
-        municipalityId: z.municipalityId,
-        municipalityName: z.municipalityName,
-        themeLabel: THEME_META[z.theme].label,
         color: THEME_META[z.theme].color,
-        status2026: z.status2026,
-        keyFigure: z.keyFigure,
-        areaHa: Number((turf.area(z.geometry) / 10000).toFixed(1)),
-      });
+      })
+    );
+    zoneFeatures.push(feat);
+  }
 
-      zoneBboxes[z.id] = turf.bbox(feat) as [number, number, number, number];
-      const interiorPt = turf.pointOnFeature(feat);
-      zoneLabels.push(
-        turf.point(interiorPt.geometry.coordinates, {
-          id: z.id,
-          name: z.name,
-          color: THEME_META[z.theme].color,
-        })
-      );
-      return feat;
-    });
+  const telefericoCoords = zonesPayload.telefericoLine ?? [];
+  const telefericoFeature: GeoJSON.Feature<GeoJSON.LineString> = {
+    type: 'Feature',
+    properties: { name: 'Teleférico de Orizaba' },
+    geometry: {
+      type: 'LineString',
+      coordinates: telefericoCoords,
+    },
+  };
 
   const result: PreparedCartography = {
     municipalPolygons,
@@ -170,9 +187,7 @@ export function buildPreparedCartography(
     municipalLabelPoints: turf.featureCollection(muniLabels),
     zonePolygons: turf.featureCollection(zoneFeatures),
     zoneLabelPoints: turf.featureCollection(zoneLabels),
-    telefericoFeature: turf.lineString(TELEFERICO_LINE, {
-      name: 'Teleférico de Orizaba',
-    }),
+    telefericoFeature,
     regionBbox,
     muniBboxes,
     zoneBboxes,
@@ -182,7 +197,7 @@ export function buildPreparedCartography(
   return result;
 }
 
-/** Carga bajo demanda el TopoJSON estatal y cachea la cartografía preparada. */
+/** Carga bajo demanda el TopoJSON y zonas estatales y cachea la cartografía preparada. */
 export function loadPreparedCartography(stateCode = '30'): Promise<PreparedCartography> {
   const ready = cartographyCache.get(stateCode);
   if (ready) return Promise.resolve(ready);
@@ -190,14 +205,19 @@ export function loadPreparedCartography(stateCode = '30'): Promise<PreparedCarto
   const pending = cartographyPromiseCache.get(stateCode);
   if (pending) return pending;
 
-  const promise = fetch(`/data/states/${stateCode}/topology.json`)
-    .then((res) => {
-      if (!res.ok) {
-        throw new Error(`Error ${res.status} al cargar cartografía (${stateCode})`);
-      }
-      return res.json() as Promise<MunicipalTopology>;
-    })
-    .then((topo) => buildPreparedCartography(topo, stateCode))
+  const topoReq = fetch(`/data/states/${stateCode}/topology.json`).then((res) => {
+    if (!res.ok) {
+      throw new Error(`Error ${res.status} al cargar cartografía (${stateCode})`);
+    }
+    return res.json() as Promise<MunicipalTopology>;
+  });
+
+  const zonesReq = fetch(`/data/states/${stateCode}/zones-2026.json`)
+    .then((res) => (res.ok ? (res.json() as Promise<StaticZonesPayload>) : {}))
+    .catch(() => ({} as StaticZonesPayload));
+
+  const promise = Promise.all([topoReq, zonesReq])
+    .then(([topo, zones]) => buildPreparedCartography(topo, zones, stateCode))
     .catch((err) => {
       cartographyPromiseCache.delete(stateCode);
       throw err;

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { ORFIS_ENTE_IDS } from '../providers/orfisProvider';
+import { getAuditProvider } from '../providers/registry';
 import { obraLngLat, type OrfisEjercicio, type OrfisObra, type OrfisResumen } from '../domain/types';
-import { MUNICIPALITIES, type MunicipalityRecord } from '../data/regionRewind2026';
-import type { MunicipalTab } from '../components/RewindSidebar';
+import { MUNICIPALITIES, type MunicipalityRecord } from '../data/veracruzCatalog';
+import type { MunicipalTab } from '../components/AtlasSidebar';
 import type { FocusRequest } from '../components/RegionMap3D';
 import { buildCanonicalUrl, parseInitialUrlState } from '../utils/urlState';
 
@@ -111,11 +111,9 @@ export function useUrlSync({
     pendingObraIdRef.current = null;
 
     if (!selectedMunicipality) {
-      const slugEntry = Object.entries(ORFIS_ENTE_IDS).find(
-        ([, enteId]) => enteId === match.MunicipioId
-      );
-      if (slugEntry) {
-        const muni = MUNICIPALITIES.find((m) => m.id === slugEntry[0]) ?? null;
+      const slug = getAuditProvider('30').getMunicipalitySlugByExternalId(match.MunicipioId);
+      if (slug) {
+        const muni = MUNICIPALITIES.find((m) => m.id === slug) ?? null;
         if (muni) setSelectedMunicipality(muni);
       }
     }

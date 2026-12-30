@@ -11,7 +11,7 @@ const PIPELINE_DIR = path.join(ROOT, 'data-pipeline');
 
 const MAX_LINES_HARD = 1000;
 const MAX_LINES_WARN = 500;
-const LINE_EXEMPTIONS = new Set(['frontend/src/data/municipalGeometries.ts']);
+const LINE_EXEMPTIONS = new Set();
 const CODE_EXTS = new Set(['.ts', '.tsx', '.css', '.py', '.mjs']);
 
 const UNSAFE_SINK_RE =
@@ -81,7 +81,16 @@ for (const file of [...walk(FRONTEND_SRC_DIR), ...walk(FRONTEND_PROXY_DIR), ...w
       /from\s+['"][^'"]*api\/orfis['"]/.test(content)
     ) {
       errors.push(
-        `${rel}: importa 'src/api/orfis' directamente (debe entrar vía frontend/src/providers/ o frontend/src/domain/types.ts)`
+        `${rel}: importa 'src/api/orfis' directamente (debe entrar vía frontend/src/providers/registry.ts o frontend/src/domain/types.ts)`
+      );
+    }
+
+    if (
+      rel !== 'frontend/src/providers/registry.ts' &&
+      /from\s+['"][^'"]*providers\/orfisProvider['"]/.test(content)
+    ) {
+      errors.push(
+        `${rel}: importa 'providers/orfisProvider' directamente (debe entrar vía frontend/src/providers/registry.ts)`
       );
     }
 

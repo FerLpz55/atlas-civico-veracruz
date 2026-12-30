@@ -5,7 +5,7 @@ import {
   MUNICIPALITIES,
   SOURCES_CATALOG,
   type MunicipalityRecord,
-} from '../../data/regionRewind2026';
+} from '../../data/veracruzCatalog';
 import { VeracruzAnalytics } from '../VeracruzAnalytics';
 import type { VeracruzDataset } from '../../state/useVeracruzStats';
 import {

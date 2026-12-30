@@ -7,7 +7,7 @@ import {
   MUNICIPALITIES,
   type MappedZone,
   type MunicipalityRecord,
-} from '../../data/regionRewind2026';
+} from '../../data/veracruzCatalog';
 import type { PreparedCartography } from '../../utils/cartography';
 import type { MapLayerMode } from './MapOverlays';
 import { buildPopupDom } from './mapStyle';
