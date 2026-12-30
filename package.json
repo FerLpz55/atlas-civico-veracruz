@@ -33,7 +33,7 @@
     "sync:photos": "node data-pipeline/fetch_orfis_photos.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3"
   }
