@@ -1,0 +1,60 @@
+/* QA & Security Hardening Styles (mobile scroll affordance, select sizing, smooth card reveal) */
+.orfis-year-select {
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1;
+  min-width: 74px;
+}
+
+.orfis-selected-card {
+  scroll-margin-top: 12px;
+}
+
+.frame-guard-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f6f7f9;
+  color: #1b1f24;
+  font-family: var(--font-gm, 'Public Sans', sans-serif);
+}
+
+.frame-guard-box {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.frame-guard-box h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.frame-guard-box p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #3d454f;
+}
+
+.frame-guard-link {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #1e3a5f;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 860px) {
+  .gm-chips-bar {
+    padding-right: 28px;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  }
+}

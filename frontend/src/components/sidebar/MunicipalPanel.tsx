@@ -84,6 +84,16 @@ export function MunicipalPanel({
 }: MunicipalPanelProps) {
   const muniZones = MAPPED_ZONES_2026.filter((z) => z.municipalityId === municipality.id);
   const verStat = veracruzStats?.byMunicipality[municipality.id];
+  const verRank =
+    verStat && veracruzStats
+      ? (() => {
+          const all = Object.values(veracruzStats.byMunicipality).sort(
+            (a, b) => b.perCapita - a.perCapita
+          );
+          const idx = all.findIndex((m) => m.id === municipality.id);
+          return idx >= 0 ? { rank: idx + 1, total: all.length } : null;
+        })()
+      : null;
   const povStat = povertyStats?.byMunicipality[municipality.id];
   const totalPov = povStat?.pobreza ?? municipality.povertyPct;
   const modPov = povStat?.moderada ?? municipality.moderatePovertyPct;
@@ -150,7 +160,9 @@ export function MunicipalPanel({
                 <div className="gm-fact-row">
                   <span>Posición en Veracruz ($/hab.)</span>
                   <strong className="tabular-nums">
-                    Arriba del {Math.round(verStat.percentile)}% de los municipios
+                    {verRank
+                      ? `Lugar #${verRank.rank} de ${verRank.total} en Veracruz`
+                      : `Arriba del ${Math.round(verStat.percentile)}% de los municipios`}
                   </strong>
                 </div>
               </>

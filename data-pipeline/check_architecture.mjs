@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const FRONTEND_SRC_DIR = path.join(ROOT, 'frontend', 'src');
@@ -11,6 +12,11 @@ const MAX_LINES_HARD = 1000;
 const MAX_LINES_WARN = 580;
 const LINE_EXEMPTIONS = new Set(['frontend/src/data/municipalGeometries.ts']);
 const CODE_EXTS = new Set(['.ts', '.tsx', '.css', '.py', '.mjs']);
+
+const UNSAFE_SINK_RE =
+  /(dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\s*\(|new\s+Function\s*\(|document\.write\s*\()/;
+const CONSOLE_DEBUG_RE = /\bconsole\.(log|debug)\s*\(/;
+const LEGACY_KEY_RE = /(valle-orizaba:|observatorio-orizaba:)/;
 
 function walk(dir) {
   const out = [];
@@ -42,19 +48,59 @@ for (const file of [...walk(FRONTEND_SRC_DIR), ...walk(FRONTEND_PROXY_DIR), ...w
     }
   }
 
-  if (rel.startsWith('frontend/src/') && /from\s+['"]lucide-react['"]/.test(content)) {
-    errors.push(`${rel}: importa 'lucide-react' (prohibido; usa @fluentui/react-icons vía Icon.tsx)`);
-  }
+  if (rel.startsWith('frontend/src/')) {
+    if (/from\s+['"]lucide-react['"]/.test(content)) {
+      errors.push(`${rel}: importa 'lucide-react' (prohibido; usa @fluentui/react-icons vía Icon.tsx)`);
+    }
 
-  if (
-    (rel.startsWith('frontend/src/components/') ||
-      rel.startsWith('frontend/src/state/') ||
-      rel === 'frontend/src/App.tsx') &&
-    /from\s+['"][^'"]*api\/orfis['"]/.test(content)
-  ) {
-    errors.push(
-      `${rel}: importa 'src/api/orfis' directamente (debe entrar vía frontend/src/providers/ o frontend/src/domain/types.ts)`
-    );
+    if (
+      (rel.startsWith('frontend/src/components/') ||
+        rel.startsWith('frontend/src/state/') ||
+        rel === 'frontend/src/App.tsx') &&
+      /from\s+['"][^'"]*api\/orfis['"]/.test(content)
+    ) {
+      errors.push(
+        `${rel}: importa 'src/api/orfis' directamente (debe entrar vía frontend/src/providers/ o frontend/src/domain/types.ts)`
+      );
+    }
+
+    if (CONSOLE_DEBUG_RE.test(content)) {
+      errors.push(`${rel}: contiene console.log/console.debug (prohibido en producción)`);
+    }
+
+    if (UNSAFE_SINK_RE.test(content)) {
+      errors.push(`${rel}: contiene un sink inseguro (innerHTML/eval/new Function/document.write)`);
+    }
+
+    if (rel !== 'frontend/src/utils/storage.ts' && LEGACY_KEY_RE.test(content)) {
+      errors.push(`${rel}: contiene clave legada (valle-orizaba:/observatorio-orizaba:) fuera de storage.ts`);
+    }
+  }
+}
+
+// Gate 4: vite.config.ts must keep sourcemap: false
+const viteConfigPath = path.join(ROOT, 'frontend', 'vite.config.ts');
+if (fs.existsSync(viteConfigPath)) {
+  const viteConfig = fs.readFileSync(viteConfigPath, 'utf8');
+  if (/sourcemap\s*:\s*true/.test(viteConfig) || !/sourcemap\s*:\s*false/.test(viteConfig)) {
+    errors.push('frontend/vite.config.ts: debe mantener sourcemap: false en producción');
+  }
+}
+
+// Gate 5: CSP origin parity between frontend/security/cspPolicy.mjs and customHttp.yml
+const cspPolicyPath = path.join(ROOT, 'frontend', 'security', 'cspPolicy.mjs');
+const customHttpPath = path.join(ROOT, 'customHttp.yml');
+if (fs.existsSync(cspPolicyPath) && fs.existsSync(customHttpPath)) {
+  const { CSP_DIRECTIVES } = await import(pathToFileURL(cspPolicyPath).href);
+  const customHttp = fs.readFileSync(customHttpPath, 'utf8');
+  for (const [directive, sources] of Object.entries(CSP_DIRECTIVES)) {
+    for (const src of sources) {
+      if (src.startsWith('https://') && !customHttp.includes(src)) {
+        errors.push(
+          `customHttp.yml: falta el origen '${src}' declarado en cspPolicy.mjs (${directive})`
+        );
+      }
+    }
   }
 }
 
@@ -69,4 +115,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('ARQUITECTURA OK: 0 errores de fronteras modulares, iconos ni tamaño de archivo.');
+console.log('ARQUITECTURA Y SSD OK: 0 errores de fronteras modulares, seguridad, iconos ni tamaño de archivo.');

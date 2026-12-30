@@ -287,7 +287,7 @@ export function registerMapLayers({
       'circle-opacity': 0.92,
       'circle-stroke-width': 2,
       'circle-stroke-color': '#ffffff',
-      'circle-radius': ['step', ['get', 'point_count'], 12, 10, 15, 25, 18],
+      'circle-radius': ['step', ['get', 'point_count'], 11, 10, 14, 25, 17],
     },
   });
   map.addLayer({
@@ -332,9 +332,61 @@ export function registerMapLayers({
     },
   });
 
+  // 7. Dedicated non-clustered selected obra pin (visible on ALL layer modes)
+  map.addSource('orfis-selected-pin', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  });
+  map.addLayer({
+    id: 'orfis-selected-pin-halo',
+    type: 'circle',
+    source: 'orfis-selected-pin',
+    layout: { visibility: 'visible' },
+    paint: {
+      'circle-radius': 14,
+      'circle-color': 'rgba(180, 67, 44, 0.22)',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#ffffff',
+    },
+  });
+  map.addLayer({
+    id: 'orfis-selected-pin-dot',
+    type: 'circle',
+    source: 'orfis-selected-pin',
+    layout: { visibility: 'visible' },
+    paint: {
+      'circle-radius': 7.5,
+      'circle-color': '#B4432C',
+      'circle-stroke-width': 2.4,
+      'circle-stroke-color': '#ffffff',
+    },
+  });
+
   if (map.getLayer('muni-labels-layer')) {
     map.moveLayer('muni-labels-layer');
   }
+  if (map.getLayer('orfis-selected-pin-halo')) {
+    map.moveLayer('orfis-selected-pin-halo');
+  }
+  if (map.getLayer('orfis-selected-pin-dot')) {
+    map.moveLayer('orfis-selected-pin-dot');
+  }
+
+  const clearHoverAndPopup = () => {
+    hoveredMuniIdRef.current = '';
+    hoveredZoneIdRef.current = '';
+    if (map.getLayer('muni-hover-fill')) {
+      map.setPaintProperty('muni-hover-fill', 'fill-opacity', 0.015);
+    }
+    if (map.getLayer('zones-fill')) {
+      map.setPaintProperty('zones-fill', 'fill-opacity', 0.28);
+    }
+    map.getCanvas().style.cursor = '';
+    popup.remove();
+  };
+
+  map.on('movestart', clearHoverAndPopup);
+  map.on('zoomstart', clearHoverAndPopup);
 
   // Hover & click: Zones
   map.on('mousemove', 'zones-fill', (e) => {
@@ -372,6 +424,7 @@ export function registerMapLayers({
   });
 
   map.on('click', 'zones-fill', (e) => {
+    clearHoverAndPopup();
     const id = String(e.features?.[0]?.properties?.id ?? '');
     const found = MAPPED_ZONES_2026.find((z) => z.id === id);
     if (found) onSelectZoneRef.current(found);
@@ -433,6 +486,7 @@ export function registerMapLayers({
       const zHits = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] });
       if (zHits.length > 0) return;
     }
+    clearHoverAndPopup();
     const id = String(e.features?.[0]?.properties?.id ?? '');
     const found = MUNICIPALITIES.find((m) => m.id === id);
     if (found) onSelectMuniRef.current(found);
@@ -445,6 +499,7 @@ export function registerMapLayers({
   }
 
   map.on('click', 'zone-labels-layer', (e) => {
+    clearHoverAndPopup();
     const id = String(e.features?.[0]?.properties?.id ?? '');
     const found = MAPPED_ZONES_2026.find((z) => z.id === id);
     if (found) onSelectZoneRef.current(found);
@@ -458,6 +513,7 @@ export function registerMapLayers({
     map.getCanvas().style.cursor = '';
   });
   map.on('click', 'orfis-obras-clusters', (e) => {
+    clearHoverAndPopup();
     const feat = e.features?.[0];
     const clusterId = feat?.properties?.cluster_id;
     if (clusterId === undefined || !feat || feat.geometry.type !== 'Point') return;
@@ -493,6 +549,7 @@ export function registerMapLayers({
   });
 
   map.on('click', 'orfis-obras-points', (e) => {
+    clearHoverAndPopup();
     const id = Number(e.features?.[0]?.properties?.id ?? -1);
     const found = orfisObrasRef.current.find((o) => o.Id === id);
     if (found) onSelectObraRef.current(found);

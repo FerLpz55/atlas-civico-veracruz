@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../Icon';
 import { getAuditProvider } from '../../providers/registry';
+import { sanitizeCsvCell } from '../../utils/security';
 import {
   obraLngLat,
   type OrfisEjercicio,
@@ -63,10 +64,28 @@ export function OrfisSection({
 }: OrfisSectionProps) {
   const [orfisFilter, setOrfisFilter] = useState('');
   const [showAllOrfis, setShowAllOrfis] = useState(false);
+  const selectedCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setShowAllOrfis(false);
   }, [municipality.id, orfisFilter]);
+
+  useEffect(() => {
+    const card = selectedCardRef.current;
+    if (!selectedOrfisObra || !card) return;
+    const scroller = card.closest('.gm-panel-scroll') as HTMLElement | null;
+    if (!scroller) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const cardRect = card.getBoundingClientRect();
+    const scrollerRect = scroller.getBoundingClientRect();
+    const targetTop = Math.max(0, scroller.scrollTop + (cardRect.top - scrollerRect.top) - 12);
+    scroller.scrollTo({
+      top: targetTop,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }, [selectedOrfisObra?.Id]);
 
   const allFilteredObras = useMemo(() => {
     if (!orfisResumen) return [];
@@ -88,7 +107,6 @@ export function OrfisSection({
   );
 
   const exportCsv = () => {
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = [
       ['Numero', 'Fondo', 'Programa', 'Localidad', 'Tipo', 'MontoTotal', 'Lat', 'Lng', 'Descripcion', 'FichaORFIS'],
       ...allFilteredObras.map((o) => [
@@ -104,7 +122,7 @@ export function OrfisSection({
         getAuditProvider('30').getWorkUrl(o.Id),
       ]),
     ]
-      .map((r) => r.map(esc).join(','))
+      .map((r) => r.map(sanitizeCsvCell).join(','))
       .join('\n');
     const blob = new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -173,7 +191,7 @@ export function OrfisSection({
             </div>
 
             {selectedOrfisObra && (
-              <div className="orfis-selected-card">
+              <div ref={selectedCardRef} className="orfis-selected-card">
                 <div className="orfis-selected-head">
                   <span className="orfis-selected-num">Obra #{selectedOrfisObra.Numero}</span>
                   <div className="orfis-selected-actions">
@@ -323,6 +341,13 @@ export function OrfisSection({
           </button>
         </div>
 
+        {orfisHistoryLoading && (
+          <div className="orfis-loading" role="status">
+            <progress className="orfis-progress" aria-label="Cargando histórico ORFIS" />
+            <span>Consultando 12 ejercicios fiscales en ORFIS (2015–2026)…</span>
+          </div>
+        )}
+
         {orfisHistoryRows.length > 0 && (
           <div style={{ marginTop: '14px' }}>
             <h3 className="gm-section-title" style={{ marginBottom: '6px' }}>
@@ -364,7 +389,7 @@ export function OrfisSection({
 
       {Object.keys(orfisCountsByMuni).length > 0 && (
         <div className="gm-section">
-          <h2 className="gm-section-title">Obras totales por municipio (corredor)</h2>
+          <h2 className="gm-section-title">Municipios consultados en esta sesión</h2>
           <table className="gm-table">
             <thead>
               <tr>

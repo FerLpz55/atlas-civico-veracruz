@@ -1,5 +1,54 @@
 import maplibregl from 'maplibre-gl';
 import mlcontour from 'maplibre-contour';
+import { obraLngLat, type OrfisObra } from '../../domain/types';
+
+function getObraColor(programa: string): string {
+  const p = programa.toUpperCase();
+  if (p.includes('AGUA') || p.includes('DRENAJE') || p.includes('SANEAMIENTO')) return '#1E5F74';
+  if (p.includes('URBANIZ') || p.includes('CAMINO') || p.includes('VIAL')) return '#B4532A';
+  if (p.includes('EDUCA') || p.includes('SALUD') || p.includes('EQUIPAMIENTO') || p.includes('SEGURIDAD')) return '#5D4B7A';
+  if (p.includes('VIVIENDA') || p.includes('ELECTRI')) return '#9E6224';
+  if (p.includes('RURAL') || p.includes('ECÓLOG') || p.includes('ECOLOG')) return '#2E5E4E';
+  return '#1E3A5F';
+}
+
+export function buildOrfisObrasGeoJson(
+  obras: OrfisObra[]
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  const features: Array<GeoJSON.Feature<GeoJSON.Point>> = obras
+    .filter((o) => o.EsObra && o.Lat && o.Lng && o.Lat !== 0 && o.Lng !== 0)
+    .map((o) => ({
+      type: 'Feature',
+      properties: {
+        id: o.Id,
+        programa: o.Programa,
+        fondo: o.Fondo,
+        localidad: o.Localidad,
+        monto: o.MontoTotal,
+        color: getObraColor(o.Programa || ''),
+      },
+      geometry: { type: 'Point', coordinates: [o.Lng, o.Lat] },
+    }));
+  return { type: 'FeatureCollection', features };
+}
+
+export function buildSelectedObraPinGeoJson(
+  obra: OrfisObra | null
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  if (!obra) return { type: 'FeatureCollection', features: [] };
+  const coords = obraLngLat(obra);
+  if (!coords) return { type: 'FeatureCollection', features: [] };
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { id: obra.Id, numero: obra.Numero },
+        geometry: { type: 'Point', coordinates: coords },
+      },
+    ],
+  };
+}
 
 // Shared Web-Worker DEM source for 3D terrain, Swiss 315° hillshading, and vector contour isolines
 let sharedDemSource: InstanceType<typeof mlcontour.DemSource> | null = null;

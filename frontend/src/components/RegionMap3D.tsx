@@ -6,7 +6,12 @@ import type { VeracruzDataset } from './VeracruzAnalytics';
 import type { VeracruzPovertyDataset } from '../state/usePovertyData';
 import { MapOverlays, type MapLayerMode } from './map/MapOverlays';
 import { registerMapLayers } from './map/mapLayers';
-import { buildBaseMapStyle, formatDMS } from './map/mapStyle';
+import {
+  buildBaseMapStyle,
+  buildOrfisObrasGeoJson,
+  buildSelectedObraPinGeoJson,
+  formatDMS,
+} from './map/mapStyle';
 import {
   REGION_BOUNDS,
   type MappedZone,
@@ -65,9 +70,9 @@ function getMapPadding(open: boolean) {
   }
   return {
     left: 24,
-    top: 86,
+    top: open ? 52 : 86,
     right: 24,
-    bottom: open ? Math.round(window.innerHeight * 0.56) : 92,
+    bottom: open ? Math.round(window.innerHeight * 0.64) : 92,
   };
 }
 
@@ -116,6 +121,7 @@ export function RegionMap3D({
   onSelectZoneRef.current = onSelectZone;
   const onSelectObraRef = useRef(onSelectOrfisObra);
   onSelectObraRef.current = onSelectOrfisObra;
+  const initialFocusRef = useRef<FocusRequest | null>(focusRequest);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -213,12 +219,14 @@ export function RegionMap3D({
         onSelectObraRef,
       });
 
-      map.fitBounds(carto.regionBbox, {
-        padding: getMapPadding(panelOpen),
-        pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
-        bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
-        duration: 0,
-      });
+      if (!initialFocusRef.current) {
+        map.fitBounds(carto.regionBbox, {
+          padding: getMapPadding(panelOpen),
+          pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
+          bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
+          duration: 0,
+        });
+      }
 
       readyRef.current = true;
       setMapLoaded(true);
@@ -251,34 +259,17 @@ export function RegionMap3D({
 
     const src = map.getSource('orfis-obras') as maplibregl.GeoJSONSource | undefined;
     if (!src) return;
-
-    const getObraColor = (programa: string): string => {
-      const p = programa.toUpperCase();
-      if (p.includes('AGUA') || p.includes('DRENAJE') || p.includes('SANEAMIENTO')) return '#1E5F74';
-      if (p.includes('URBANIZ') || p.includes('CAMINO') || p.includes('VIAL')) return '#B4532A';
-      if (p.includes('EDUCA') || p.includes('SALUD') || p.includes('EQUIPAMIENTO') || p.includes('SEGURIDAD')) return '#5D4B7A';
-      if (p.includes('VIVIENDA') || p.includes('ELECTRI')) return '#9E6224';
-      if (p.includes('RURAL') || p.includes('ECÓLOG') || p.includes('ECOLOG')) return '#2E5E4E';
-      return '#1E3A5F';
-    };
-
-    const features: Array<GeoJSON.Feature<GeoJSON.Point>> = obras
-      .filter((o) => o.EsObra && o.Lat && o.Lng && o.Lat !== 0 && o.Lng !== 0)
-      .map((o) => ({
-        type: 'Feature',
-        properties: {
-          id: o.Id,
-          programa: o.Programa,
-          fondo: o.Fondo,
-          localidad: o.Localidad,
-          monto: o.MontoTotal,
-          color: getObraColor(o.Programa || ''),
-        },
-        geometry: { type: 'Point', coordinates: [o.Lng, o.Lat] },
-      }));
-
-    src.setData({ type: 'FeatureCollection', features });
+    src.setData(buildOrfisObrasGeoJson(obras));
   }, [mapLoaded, selectedMunicipality, orfisResumen, allOrfisObras]);
+
+  // Keep dedicated non-clustered pin synced for selected obra on ALL layer modes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const pinSrc = map.getSource('orfis-selected-pin') as maplibregl.GeoJSONSource | undefined;
+    if (!pinSrc) return;
+    pinSrc.setData(buildSelectedObraPinGeoJson(selectedOrfisObra));
+  }, [mapLoaded, selectedOrfisObra]);
 
   // Paint all 212 Veracruz municipalities by selected indicator:
   // - 'choropleth': ORFIS 2026 per-capita investment ($/hab.) blue ramp
@@ -464,18 +455,25 @@ export function RegionMap3D({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !readyRef.current || !focusRequest) return;
+    if (!map || !mapLoaded || !focusRequest) return;
 
     const pad = getMapPadding(panelOpen);
     const reduced = prefersReducedMotion();
+    const isNarrowSheet =
+      typeof window !== 'undefined' && window.innerWidth <= 860 && panelOpen;
     const targetPitch = is3D
       ? focusRequest.type === 'region'
         ? REGION_BOUNDS.initialPitch
         : focusRequest.type === 'point'
-          ? 32
-          : 44
+          ? isNarrowSheet
+            ? 0
+            : 22
+          : isNarrowSheet
+            ? 24
+            : 44
       : 0;
-    const targetBearing = is3D && focusRequest.type !== 'region' ? -8 : 0;
+    const targetBearing =
+      is3D && focusRequest.type !== 'region' && targetPitch > 0 ? -8 : 0;
 
     if (focusRequest.type === 'point' && focusRequest.coords) {
       map.flyTo({
@@ -533,7 +531,7 @@ export function RegionMap3D({
       duration: reduced ? 0 : 900,
       essential: true,
     });
-  }, [focusRequest, is3D, panelOpen, carto]);
+  }, [mapLoaded, focusRequest, is3D, panelOpen, carto]);
 
   return (
     <div className="earth-stage">

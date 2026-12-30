@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MUNICIPALITIES } from '../data/regionRewind2026';
+import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
 
 export interface MunicipalityWeather {
   temperatureC: number;
@@ -150,7 +151,10 @@ export function useWeatherData(
         const past = data.radar?.past ?? [];
         const latest = past[past.length - 1];
         if (latest?.path) {
-          setRainTileUrl(`${data.host}${latest.path}/256/{z}/{x}/{y}/2/1_1.png`);
+          const candidateUrl = `${data.host}${latest.path}/256/{z}/{x}/{y}/2/1_1.png`;
+          if (isAllowedHttpsUrl(candidateUrl, ALLOWED_MEDIA_HOSTS.rainTiles)) {
+            setRainTileUrl(candidateUrl);
+          }
         }
       })
       .catch(() => {

@@ -6,9 +6,18 @@ interface OrfisPhoto {
   month: string;
 }
 
+const MAX_UPSTREAM_BYTES = 2_097_152; // 2 MB cap
+
 function decodeHtmlEntities(str: string): string {
   return str
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number.parseInt(dec, 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
@@ -50,12 +59,13 @@ function registerOrfisMiddleware(middlewares: {
   ) => void;
 }) {
   middlewares.use('/api/orfis-obra', async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     try {
       const parsed = new URL(req.url || '/', 'http://127.0.0.1');
       const id = parsed.searchParams.get('id');
-      if (!id || !/^\d+$/.test(id)) {
+      if (!id || !/^\d{1,10}$/.test(id)) {
         res.statusCode = 400;
-        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify({ error: 'Missing or invalid obra id' }));
         return;
       }
@@ -66,12 +76,27 @@ function registerOrfisMiddleware(middlewares: {
       );
       if (!upstream.ok) {
         res.statusCode = upstream.status;
-        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify({ error: `ORFIS HTTP ${upstream.status}`, photos: [] }));
         return;
       }
 
+      const contentType = upstream.headers.get('content-type') ?? '';
+      if (!contentType.includes('text/html')) {
+        res.statusCode = 502;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: 'Unexpected upstream content-type', photos: [] }));
+        return;
+      }
+
       const html = await upstream.text();
+      if (Buffer.byteLength(html, 'utf8') > MAX_UPSTREAM_BYTES) {
+        res.statusCode = 502;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: 'Upstream response too large', photos: [] }));
+        return;
+      }
+
       const data = parseOrfisDetailHtml(html);
 
       res.statusCode = 200;
@@ -80,7 +105,7 @@ function registerOrfisMiddleware(middlewares: {
       res.end(JSON.stringify(data));
     } catch (err) {
       res.statusCode = 502;
-      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.end(
         JSON.stringify({
           error: err instanceof Error ? err.message : 'Upstream error',

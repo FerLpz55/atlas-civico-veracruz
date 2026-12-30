@@ -63,7 +63,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     title: 'Consulta obras y fotos reales',
     description:
-      'Al entrar a un municipio, abre la pestaña "Obras 2026" para revisar los montos invertidos y las fotografías oficiales de avance.',
+      'Al entrar a un municipio, abre la pestaña "Obras" para revisar los montos invertidos (2015–2026) y las fotografías oficiales de avance.',
     items: [
       {
         icon: 'touch_app',

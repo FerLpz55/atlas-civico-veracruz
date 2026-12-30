@@ -11,6 +11,7 @@ import type {
   OrfisPgiTecho,
   OrfisResumen,
 } from '../domain/types';
+import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
 
 const CORE_SLUGS = [
   'ciudad-mendoza',
@@ -35,11 +36,64 @@ export interface OrfisHistoryRow {
   monto: number;
 }
 
+let cachedObras2026Promise: Promise<OrfisObra[]> | null = null;
+
+function loadStatewideObras2026(): Promise<OrfisObra[]> {
+  if (!cachedObras2026Promise) {
+    cachedObras2026Promise = fetch('/data/states/30/obras-2026.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          payload: {
+            points?: Array<[number, number, number, string, number, string, string, string]>;
+          } | null
+        ) => {
+          if (!payload?.points) return [];
+          return payload.points.map(
+            ([lng, lat, id, slug, monto, programa, fondo, localidad]) => ({
+              Id: id,
+              ProgramaId: 0,
+              Programa: programa,
+              Numero: '',
+              Descripcion: '',
+              LocalidadId: 0,
+              ClaveLocalidad: '',
+              MunicipioId: ORFIS_ENTE_IDS[slug] ?? 0,
+              Localidad: localidad,
+              Lat: lat,
+              Lng: lng,
+              Fondo: fondo,
+              LatLocalidad: lat,
+              LngLocalidad: lng,
+              EsObra: true,
+              Activo: true,
+              MontoTotal: monto,
+              NombreMunicipio: slug,
+            })
+          );
+        }
+      )
+      .catch(() =>
+        Promise.all(
+          CORE_SLUGS.map((slug) => {
+            const enteId = ORFIS_ENTE_IDS[slug];
+            return orfis
+              .obras(enteId, 14)
+              .then((list) => list.filter((o) => o.Activo && o.EsObra && o.Lat && o.Lng))
+              .catch(() => [] as OrfisObra[]);
+          })
+        ).then((groups) => groups.flat())
+      );
+  }
+  return cachedObras2026Promise;
+}
+
 export function useOrfisData(
   municipalityId: string | null,
-  selectedObraId: number | null
+  selectedObraId: number | null,
+  initialEjercicioId = 14
 ) {
-  const [selectedEjercicioId, setSelectedEjercicioId] = useState<number>(14); // 2026 default
+  const [selectedEjercicioId, setSelectedEjercicioId] = useState<number>(initialEjercicioId);
   const [allObras, setAllObras] = useState<OrfisObra[]>([]);
   const [countsByMuni, setCountsByMuni] = useState<Record<string, OrfisMuniCount>>({});
   const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string | null>(null);
@@ -63,54 +117,9 @@ export function useOrfisData(
       setAllObras([]);
       return;
     }
-    fetch('/data/states/30/obras-2026.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then(
-        (
-          payload: {
-            points?: Array<[number, number, number, string, number, string, string, string]>;
-          } | null
-        ) => {
-          if (cancelled || !payload?.points) return;
-          const mapped: OrfisObra[] = payload.points.map(
-            ([lng, lat, id, slug, monto, programa, fondo, localidad]) => ({
-              Id: id,
-              ProgramaId: 0,
-              Programa: programa,
-              Numero: '',
-              Descripcion: '',
-              LocalidadId: 0,
-              ClaveLocalidad: '',
-              MunicipioId: ORFIS_ENTE_IDS[slug] ?? 0,
-              Localidad: localidad,
-              Lat: lat,
-              Lng: lng,
-              Fondo: fondo,
-              LatLocalidad: lat,
-              LngLocalidad: lng,
-              EsObra: true,
-              Activo: true,
-              MontoTotal: monto,
-              NombreMunicipio: slug,
-            })
-          );
-          setAllObras(mapped);
-        }
-      )
-      .catch(() => {
-        // Fallback: preload 6 core corridor municipalities if static index is unavailable
-        Promise.all(
-          CORE_SLUGS.map((slug) => {
-            const enteId = ORFIS_ENTE_IDS[slug];
-            return orfis
-              .obras(enteId, selectedEjercicioId)
-              .then((list) => list.filter((o) => o.Activo && o.EsObra && o.Lat && o.Lng))
-              .catch(() => [] as OrfisObra[]);
-          })
-        ).then((groups) => {
-          if (!cancelled) setAllObras(groups.flat());
-        });
-      });
+    loadStatewideObras2026().then((mapped) => {
+      if (!cancelled) setAllObras(mapped);
+    });
     return () => {
       cancelled = true;
     };
@@ -231,7 +240,12 @@ export function useOrfisData(
     orfis
       .detalleObra(selectedObraId)
       .then((res) => {
-        if (!cancelled) setObraPhotos(res.photos ?? []);
+        if (!cancelled) {
+          const safePhotos = (res.photos ?? []).filter((p) =>
+            isAllowedHttpsUrl(p.url, ALLOWED_MEDIA_HOSTS.orfisPhotos)
+          );
+          setObraPhotos(safePhotos);
+        }
       })
       .catch(() => {
         if (!cancelled) setObraPhotos([]);

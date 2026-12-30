@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { HelpTutorialDialog } from './components/HelpTutorialDialog';
 import { LegalDialog } from './components/LegalDialog';
@@ -12,7 +12,11 @@ import {
   type FocusRequest,
   type MapLayerMode,
 } from './components/RegionMap3D';
-import { ORFIS_ENTE_IDS, ORFIS_PORTAL } from './providers/orfisProvider';
+import {
+  ORFIS_EJERCICIOS_HISTORICOS,
+  ORFIS_ENTE_IDS,
+  ORFIS_PORTAL,
+} from './providers/orfisProvider';
 import { obraLngLat, type OrfisObra } from './domain/types';
 import {
   MUNICIPALITIES,
@@ -24,63 +28,97 @@ import { usePlacePhotos } from './state/usePlacePhotos';
 import { useWeatherData } from './state/useWeatherData';
 import { useVeracruzStats } from './components/VeracruzAnalytics';
 import { usePovertyData } from './state/usePovertyData';
+import { useUrlSync } from './state/useUrlSync';
+import {
+  DEFAULT_EJERCICIO_ID,
+  parseInitialUrlState,
+} from './utils/urlState';
+import {
+  STORAGE_KEYS,
+  getStorageFlag,
+  migrateLegacyStorageKeys,
+  setStorageFlag,
+} from './utils/storage';
+
+const VALID_MUNI_IDS = new Set(MUNICIPALITIES.map((m) => m.id));
+
+function readBootUrlState() {
+  if (typeof window === 'undefined') {
+    return {
+      municipalityId: null,
+      ejercicioId: DEFAULT_EJERCICIO_ID,
+      pendingObraId: null,
+      needsNormalization: false,
+    };
+  }
+  return parseInitialUrlState(
+    window.location.search,
+    window.location.pathname,
+    VALID_MUNI_IDS,
+    ORFIS_EJERCICIOS_HISTORICOS
+  );
+}
 
 export function App() {
+  const bootUrlRef = useRef<ReturnType<typeof readBootUrlState> | null>(null);
+  if (bootUrlRef.current === null) {
+    bootUrlRef.current = readBootUrlState();
+  }
+  const bootUrl = bootUrlRef.current;
+
+  const initialMuni = useMemo(
+    () =>
+      bootUrl.municipalityId
+        ? MUNICIPALITIES.find((m) => m.id === bootUrl.municipalityId) ?? null
+        : null,
+    [bootUrl.municipalityId]
+  );
+
   const [panelOpen, setPanelOpen] = useState(true);
   const [is3D, setIs3D] = useState(true);
   const [showContours, setShowContours] = useState(true);
   const [showRainRadar, setShowRainRadar] = useState(false);
   const [layerMode, setLayerMode] = useState<MapLayerMode>('choropleth');
   const [regionalTab, setRegionalTab] = useState<RegionalTab>('resumen');
-  const [municipalTab, setMunicipalTab] = useState<MunicipalTab>('resumen');
+  const [municipalTab, setMunicipalTab] = useState<MunicipalTab>(
+    bootUrl.pendingObraId !== null ? 'informe' : 'resumen'
+  );
   const [selectedMunicipality, setSelectedMunicipality] = useState<MunicipalityRecord | null>(
-    null
+    initialMuni
   );
   const [selectedZone, setSelectedZone] = useState<MappedZone | null>(null);
   const [selectedOrfisObra, setSelectedOrfisObra] = useState<OrfisObra | null>(null);
   const [hoveredMunicipalityId, setHoveredMunicipalityId] = useState<string | null>(null);
-  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(() =>
+    initialMuni ? { type: 'municipality', id: initialMuni.id, nonce: 1 } : null
+  );
   const [helpOpen, setHelpOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const nonceRef = useRef(1);
 
   useEffect(() => {
-    try {
-      const legalSeen = window.localStorage.getItem('valle-orizaba:legal-accepted:v1');
-      if (!legalSeen) {
-        setLegalOpen(true);
-        return;
-      }
-      const seen = window.localStorage.getItem('valle-orizaba:tutorial-seen:v1');
-      if (!seen) {
-        setHelpOpen(true);
-      }
-    } catch {
-      // ignore storage access errors
+    migrateLegacyStorageKeys();
+    if (!getStorageFlag(STORAGE_KEYS.legalAccepted)) {
+      setLegalOpen(true);
+      return;
+    }
+    if (!getStorageFlag(STORAGE_KEYS.tutorialSeen)) {
+      setHelpOpen(true);
     }
   }, []);
 
   const handleCloseLegal = useCallback(() => {
     setLegalOpen(false);
-    try {
-      window.localStorage.setItem('valle-orizaba:legal-accepted:v1', '1');
-      const seen = window.localStorage.getItem('valle-orizaba:tutorial-seen:v1');
-      if (!seen) {
-        setHelpOpen(true);
-      }
-    } catch {
-      // ignore
+    setStorageFlag(STORAGE_KEYS.legalAccepted);
+    if (!getStorageFlag(STORAGE_KEYS.tutorialSeen)) {
+      setHelpOpen(true);
     }
   }, []);
 
   const handleCloseHelp = useCallback(() => {
     setHelpOpen(false);
-    try {
-      window.localStorage.setItem('valle-orizaba:tutorial-seen:v1', '1');
-    } catch {
-      // ignore
-    }
+    setStorageFlag(STORAGE_KEYS.tutorialSeen);
   }, []);
 
   const { getPhoto } = usePlacePhotos(MUNICIPALITIES, selectedMunicipality);
@@ -89,9 +127,9 @@ export function App() {
   const povertyStats = usePovertyData();
   const orfisState = useOrfisData(
     selectedMunicipality?.id ?? null,
-    selectedOrfisObra?.Id ?? null
+    selectedOrfisObra?.Id ?? null,
+    bootUrl.ejercicioId
   );
-  const urlInitDoneRef = useRef(false);
 
   const requestFocus = useCallback(
     (type: FocusRequest['type'], id?: string, coords?: [number, number]) => {
@@ -101,81 +139,24 @@ export function App() {
     []
   );
 
-  // Restore municipality from shareable link (?m=orizaba) on first load
-  useEffect(() => {
-    if (urlInitDoneRef.current) return;
-    urlInitDoneRef.current = true;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const yParam = params.get('y');
-      if (yParam) {
-        const ej = orfisState.ejercicios.find((e) => e.Ds === yParam);
-        if (ej) orfisState.setSelectedEjercicioId(ej.Id);
-      }
-      const mParam = params.get('m');
-      if (mParam) {
-        const muni = MUNICIPALITIES.find((m) => m.id === mParam) ?? null;
-        if (muni) {
-          setSelectedMunicipality(muni);
-          setMunicipalTab('resumen');
-          requestFocus('municipality', muni.id);
-        }
-      }
-    } catch {
-      // ignore URL errors
-    }
-  }, [requestFocus]);
-
-  // Restore obra from shareable link (?obra=1234) once ORFIS obras preload
-  const obraInitDoneRef = useRef(false);
-  useEffect(() => {
-    if (obraInitDoneRef.current || orfisState.allObras.length === 0) return;
-    try {
-      const obraParam = new URLSearchParams(window.location.search).get('obra');
-      if (!obraParam) {
-        obraInitDoneRef.current = true;
-        return;
-      }
-      const targetId = Number(obraParam);
-      const obra = orfisState.allObras.find((o) => o.Id === targetId);
-      if (obra) {
-        obraInitDoneRef.current = true;
-        const slugEntry = Object.entries(ORFIS_ENTE_IDS).find(
-          ([, enteId]) => enteId === obra.MunicipioId
-        );
-        if (slugEntry) {
-          const muni = MUNICIPALITIES.find((m) => m.id === slugEntry[0]) ?? null;
-          if (muni) setSelectedMunicipality(muni);
-        }
-        setSelectedOrfisObra(obra);
-        setMunicipalTab('informe');
-        const coords = obraLngLat(obra);
-        if (coords) requestFocus('point', String(obra.Id), coords);
-      }
-    } catch {
-      // ignore
-    }
-  }, [orfisState.allObras, requestFocus]);
-
-  // Keep shareable URL in sync with selected municipality / obra
-  useEffect(() => {
-    if (!urlInitDoneRef.current) return;
-    try {
-      const url = new URL(window.location.href);
-      if (selectedMunicipality) url.searchParams.set('m', selectedMunicipality.id);
-      else url.searchParams.delete('m');
-      const activeYear = orfisState.ejercicios.find(
-        (e) => e.Id === orfisState.selectedEjercicioId
-      )?.Ds;
-      if (activeYear && activeYear !== '2026') url.searchParams.set('y', activeYear);
-      else url.searchParams.delete('y');
-      if (selectedOrfisObra) url.searchParams.set('obra', String(selectedOrfisObra.Id));
-      else url.searchParams.delete('obra');
-      window.history.replaceState(null, '', url.toString());
-    } catch {
-      // ignore
-    }
-  }, [selectedMunicipality, selectedOrfisObra, orfisState.selectedEjercicioId, orfisState.ejercicios]);
+  useUrlSync({
+    initialPendingObraId: bootUrl.pendingObraId,
+    initialNeedsNormalization: bootUrl.needsNormalization,
+    ejercicios: orfisState.ejercicios,
+    selectedEjercicioId: orfisState.selectedEjercicioId,
+    selectedMunicipality,
+    selectedOrfisObra,
+    allObras: orfisState.allObras,
+    orfisResumen: orfisState.resumen,
+    orfisLoading: orfisState.loading,
+    validMuniIds: VALID_MUNI_IDS,
+    setSelectedMunicipality,
+    setSelectedEjercicioId: orfisState.setSelectedEjercicioId,
+    setSelectedOrfisObra,
+    setMunicipalTab,
+    setPanelOpen,
+    requestFocus,
+  });
 
   const handleSelectMunicipality = useCallback(
     (muni: MunicipalityRecord) => {
@@ -225,6 +206,9 @@ export function App() {
       setMunicipalTab('informe');
       const coords = obraLngLat(obra);
       if (coords) {
+        if (typeof window !== 'undefined' && window.innerWidth <= 860) {
+          setSheetExpanded(false);
+        }
         requestFocus('point', String(obra.Id), coords);
       }
     },
@@ -244,7 +228,7 @@ export function App() {
     setSelectedZone(null);
     setSelectedOrfisObra(null);
     setHoveredMunicipalityId(null);
-    orfisState.setSelectedEjercicioId(14);
+    orfisState.setSelectedEjercicioId(DEFAULT_EJERCICIO_ID);
     requestFocus('region');
   }, [requestFocus, orfisState.setSelectedEjercicioId]);
 
@@ -279,7 +263,7 @@ export function App() {
         }
       }
     },
-    [requestFocus, selectedMunicipality]
+    [selectedMunicipality]
   );
 
   const mobileActive: 'mapa' | 'municipios' | 'obras' = !panelOpen
@@ -390,7 +374,7 @@ export function App() {
           onClick={() => handleMobileTab('obras')}
         >
           <Icon name="construction" size={21} filled={mobileActive === 'obras'} />
-          <span>Obras</span>
+          <span>{selectedMunicipality ? 'Obras' : 'Cifras'}</span>
         </button>
 
         <button

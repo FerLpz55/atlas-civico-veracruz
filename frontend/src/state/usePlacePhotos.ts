@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { MunicipalityRecord } from '../data/regionRewind2026';
+import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
+import {
+  loadPhotoCache,
+  savePhotoCacheEntry,
+  type CachedPlacePhoto,
+} from '../utils/storage';
 
-export interface PlacePhoto {
-  key: string;
-  title: string;
-  description: string;
-  extract: string;
-  imageUrl: string | null;
-  pageUrl: string | null;
-}
+export type PlacePhoto = CachedPlacePhoto;
 
 interface WikiSummary {
   title?: string;
@@ -19,8 +18,9 @@ interface WikiSummary {
   content_urls?: { desktop?: { page?: string } };
 }
 
-const PHOTO_CACHE_KEY = 'observatorio-orizaba:photos:v2';
-const PHOTO_TTL_MS = 24 * 60 * 60_000;
+const NON_PHOTO_RE =
+  /(\.svg|flag_of|coat_of_arms|escudo|locator|location_map|mapa_de|logo|emblem|seal|badge|bandera|insignia|wordmark|icon|heraldic|veracruz_estado)/i;
+
 const memoryCache = new Map<string, PlacePhoto>();
 const inflight = new Set<string>();
 let storageHydrated = false;
@@ -28,32 +28,8 @@ let storageHydrated = false;
 function hydrateCache(): void {
   if (storageHydrated || typeof window === 'undefined') return;
   storageHydrated = true;
-  try {
-    const raw = window.localStorage.getItem(PHOTO_CACHE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as Record<string, { photo: PlacePhoto; savedAt: number }>;
-    const now = Date.now();
-    for (const [k, entry] of Object.entries(parsed)) {
-      if (entry?.photo && entry.savedAt && now - entry.savedAt < PHOTO_TTL_MS) {
-        memoryCache.set(k, entry.photo);
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function persistPhoto(key: string, photo: PlacePhoto): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const raw = window.localStorage.getItem(PHOTO_CACHE_KEY);
-    const parsed: Record<string, { photo: PlacePhoto; savedAt: number }> = raw
-      ? JSON.parse(raw)
-      : {};
-    parsed[key] = { photo, savedAt: Date.now() };
-    window.localStorage.setItem(PHOTO_CACHE_KEY, JSON.stringify(parsed));
-  } catch {
-    // ignore storage errors
+  for (const [k, photo] of loadPhotoCache().entries()) {
+    memoryCache.set(k, photo);
   }
 }
 
@@ -78,11 +54,9 @@ async function fetchWikiSummary(lang: 'es' | 'en', title: string): Promise<WikiS
 function pickPhotoUrl(summary: WikiSummary | null): string | null {
   if (!summary) return null;
   const candidates = [summary.thumbnail?.source, summary.originalimage?.source].filter(
-    (u): u is string => typeof u === 'string' && u.startsWith('https://')
+    (u): u is string => isAllowedHttpsUrl(u, ALLOWED_MEDIA_HOSTS.wikiPhotos)
   );
-  const realPhoto = candidates.find(
-    (u) => !/(\.svg|flag_of|coat_of_arms|escudo|locator|location_map|mapa_de)/i.test(u)
-  );
+  const realPhoto = candidates.find((u) => !NON_PHOTO_RE.test(u));
   return realPhoto ?? null;
 }
 
@@ -141,7 +115,7 @@ export function usePlacePhotos(
     fetchPlacePhoto(target)
       .then((photo) => {
         memoryCache.set(target.id, photo);
-        persistPhoto(target.id, photo);
+        savePhotoCacheEntry(target.id, photo);
         if (!cancelled) {
           setPhotos((prev) => ({ ...prev, [target.id]: photo }));
         }

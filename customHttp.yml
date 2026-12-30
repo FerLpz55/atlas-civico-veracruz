@@ -1,18 +1,20 @@
 customHeaders:
-  - pattern: '**/*'
+  - pattern: '**'
     headers:
       - key: 'Strict-Transport-Security'
         value: 'max-age=31536000; includeSubDomains'
       - key: 'X-Frame-Options'
-        value: 'SAMEORIGIN'
+        value: 'DENY'
       - key: 'X-Content-Type-Options'
         value: 'nosniff'
       - key: 'Referrer-Policy'
         value: 'strict-origin-when-cross-origin'
       - key: 'Permissions-Policy'
         value: 'camera=(), microphone=(), geolocation=()'
+      - key: 'Cross-Origin-Opener-Policy'
+        value: 'same-origin-allow-popups'
       - key: 'Content-Security-Policy'
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://s3.amazonaws.com https://sim.orfis.gob.mx https://upload.wikimedia.org https://tilecache.rainviewer.com; connect-src 'self' https://server.arcgisonline.com https://s3.amazonaws.com https://demotiles.maplibre.org https://sistemas.orfis.gob.mx https://es.wikipedia.org https://en.wikipedia.org https://api.open-meteo.com https://api.rainviewer.com https://tilecache.rainviewer.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://s3.amazonaws.com https://sim.orfis.gob.mx https://upload.wikimedia.org https://tilecache.rainviewer.com; connect-src 'self' https://server.arcgisonline.com https://s3.amazonaws.com https://demotiles.maplibre.org https://sistemas.orfis.gob.mx https://es.wikipedia.org https://en.wikipedia.org https://api.open-meteo.com https://api.rainviewer.com https://tilecache.rainviewer.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   - pattern: '/index.html'
     headers:
       - key: 'Cache-Control'
