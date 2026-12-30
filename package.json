@@ -10,8 +10,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/FerLpz55/valle-orizaba-mapa-2026.git"
+    "url": "https://github.com/FerLpz55/atlas-civico-veracruz.git"
   },
+  "bugs": {
+    "url": "https://github.com/FerLpz55/atlas-civico-veracruz/issues"
+  },
+  "homepage": "https://rewind-2026.amplify.app/",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -29,6 +33,7 @@
     "sync:photos": "node data-pipeline/fetch_orfis_photos.mjs"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3"
   }

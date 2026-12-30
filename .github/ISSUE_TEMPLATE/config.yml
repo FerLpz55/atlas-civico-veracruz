@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Reportar vulnerabilidad de seguridad
+    url: https://github.com/FerLpz55/atlas-civico-veracruz/security/advisories/new
+    about: No publiques detalles de seguridad en issues públicos. Usa el reporte privado de GitHub (ver SECURITY.md).
+  - name: Guía de contribución y arquitectura
+    url: https://github.com/FerLpz55/atlas-civico-veracruz/blob/main/CONTRIBUTING.md
+    about: Requisitos, reglas de diseño y alcance actual (solo Veracruz, 212 municipios).

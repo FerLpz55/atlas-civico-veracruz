@@ -15,7 +15,7 @@ Describe brevemente qué resuelve o agrega este Pull Request.
 
 ## Checklist de verificación
 
-- [ ] `npm run check` pasa con 0 errores (`typecheck`, `check:arch`, `validate:data`)
+- [ ] `npm run check` pasa con 0 errores (`typecheck`, `check:arch`, `test`, `validate:data`)
 - [ ] `npm run build` termina con código 0
 - [ ] Probado en escritorio (`1440×900`) y móvil (`390×844`) con 0 errores en consola (si aplica)
 - [ ] Sin imports de `lucide-react` ni llamadas directas de UI a `src/api/*`

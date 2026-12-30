@@ -1,6 +1,6 @@
 # Guía de Contribución — Atlas Cívico Veracruz
 
-¡Gracias por tu interés en colaborar! Este proyecto busca acercar información pública oficial (ORFIS 2026, INEGI y CONEVAL) con rigor técnico, diseño limpio y enfoque apartidista.
+¡Gracias por tu interés en colaborar! Este proyecto busca acercar información pública oficial (ORFIS 2026, INEGI y CONEVAL) con rigor técnico, diseño limpio y enfoque apartidista. Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md).
 
 ## 1. Requisitos del entorno
 
@@ -11,8 +11,8 @@
 ## 2. Levantar el proyecto en local
 
 ```bash
-git clone https://github.com/FerLpz55/valle-orizaba-mapa-2026.git
-cd valle-orizaba-mapa-2026
+git clone https://github.com/FerLpz55/atlas-civico-veracruz.git
+cd atlas-civico-veracruz
 npm ci
 npm run dev
 ```
@@ -35,7 +35,11 @@ El proyecto sigue un **monolito modular estricto** documentado en [AGENTS.md](AG
    - Los datos de obra pública y presupuesto activo corresponden al **ejercicio fiscal 2026** (`frontend/public/data/states/30/`).
    - **Prohibido** inventar polígonos, estimar presupuestos o rellenar datos faltantes sin respaldo oficial verificable.
 
-## 4. Cómo actualizar datos o proponer otro estado
+## 4. Alcance actual: solo el estado de Veracruz (212 municipios)
+
+El visor atiende **únicamente el estado de Veracruz** (`cve_ent = 30`) con **todos sus municipios (212)**. No incluye otras entidades federativas. El contrato `StateAuditProvider` y la carpeta `frontend/public/data/states/30/` dejan espacio para crecer, pero la implementación actual **no es multiestatal**: hay rutas `/data/states/30/...`, geometrías de Veracruz y el código de estado `'30'` fijos en varios módulos. La lista completa está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#3-alcance-actual-solo-el-estado-de-veracruz-clave-30-212-municipios).
+
+Por eso:
 
 - **Actualizar estadísticas 2026 o fotos ORFIS:**
   ```bash
@@ -43,14 +47,13 @@ El proyecto sigue un **monolito modular estricto** documentado en [AGENTS.md](AG
   npm run sync:photos
   npm run validate:data
   ```
-- **Proponer una nueva entidad federativa:**
-  1. Implementa un adaptador que cumpla `StateAuditProvider` en `frontend/src/providers/`.
-  2. Registra la entidad en `frontend/public/data/states/index.json` y coloca sus archivos validados bajo `frontend/public/data/states/{cve_ent}/`.
-  3. Verifica con `python data-pipeline/validate_state.py --state {cve_ent}`.
+- **Proponer soporte para otra entidad federativa:** es un **refactor de arquitectura**, no solo agregar datos. Abre un issue con la plantilla *Propuesta de soporte multiestatal (refactor)* describiendo la fuente oficial, el esquema de datos y el alcance; el equipo mantenedor evaluará primero la viabilidad.
 
 ## 5. Checklist obligatorio antes de abrir un Pull Request
 
-1. `npm run check` termina con **0 errores** (`typecheck`, `check:arch` y `validate:data`).
+1. `npm run check` termina con **0 errores** (`typecheck`, `check:arch`, `test` y `validate:data`).
 2. `npm run build` termina con código `0`.
 3. Si modificaste interfaz o mapa, probaste el build (`npm run preview`) en escritorio (`1440×900`) y móvil (`390×844`) con **0 errores en consola**.
-4. Si integraste dominios externos nuevos (tiles, APIs o imágenes), actualizaste la `Content-Security-Policy` en `customHttp.yml`.
+4. Si integraste dominios externos nuevos (tiles, APIs o imágenes), actualizaste la `Content-Security-Policy` en `frontend/security/cspPolicy.mjs` y `customHttp.yml`.
+
+> **Seguridad:** no publiques vulnerabilidades en issues públicos. Sigue [SECURITY.md](SECURITY.md).

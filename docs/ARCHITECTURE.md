@@ -30,7 +30,19 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 - `data-pipeline/check_architecture.mjs` impide que `components/`, `state/` o `App.tsx` importen clientes crudos de `api/`.
 - El mismo script prohíbe `lucide-react` y vigila el límite de tamaño por archivo (`< 1,000` líneas, con la excepción histórica `frontend/src/data/municipalGeometries.ts`).
 
-## 3. Cuándo agregar un `backend/` en el futuro
+## 3. Alcance actual: solo el estado de Veracruz (clave 30, 212 municipios)
+
+Decisión de producto: el visor atiende **exclusivamente el estado de Veracruz** (`cve_ent = 30`) con **todos sus municipios (212)**; no incluye otras entidades federativas. El contrato `StateAuditProvider` y la carpeta `frontend/public/data/states/30/` dejan espacio para crecer, pero la implementación actual **no es multiestatal** y no debe presentarse como tal:
+
+- `frontend/src/providers/registry.ts` solo registra el estado `30` (`DEFAULT_STATE_CODE = '30'`).
+- Hay rutas `/data/states/30/...` fijas en `frontend/src/api/orfis.ts`, `frontend/src/state/useOrfisData.ts`, `frontend/src/state/usePovertyData.ts`, `frontend/src/state/useStateCatalog.ts`, `frontend/src/utils/cartography.ts` y `frontend/src/components/VeracruzAnalytics.tsx`.
+- `frontend/src/data/veracruzMunis.json` y `frontend/src/data/municipalGeometries.ts` se importan de forma estática.
+- `frontend/src/components/sidebar/OrfisSection.tsx` invoca `getAuditProvider('30')` de forma explícita.
+- `data-pipeline/validate_state.py` valida únicamente el esquema de los archivos de Veracruz (`--state 30`).
+
+Integrar otra entidad federativa es un **refactor de arquitectura**, no solo agregar datos: implica parametrizar esas dependencias fijas, registrar un proveedor que cumpla `StateAuditProvider`, generalizar el validador y contar con fuentes oficiales verificables. Cualquier propuesta debe abrirse con la plantilla *Propuesta de soporte multiestatal (refactor)*.
+
+## 4. Cuándo agregar un `backend/` en el futuro
 
 Solo se justifica crear un nuevo workspace `backend/` si el proyecto evoluciona hacia alguno de estos requerimientos:
 

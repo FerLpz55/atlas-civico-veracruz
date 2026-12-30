@@ -2,6 +2,8 @@
 
 Visor cartográfico 2D/3D y plataforma abierta de consulta ciudadana para los **212 municipios de Veracruz**, con énfasis en el ejercicio fiscal **2026** (ORFIS SIMVERP) e historial **2015–2026**, indicadores sociodemográficos del **INEGI (Censo 2020)**, medición municipal de pobreza del **CONEVAL (2020)** y clima/radar en vivo.
 
+> **Cobertura:** únicamente el estado de **Veracruz** (clave INEGI `30`) con todos sus municipios (**212**). No incluye otros estados.
+
 - **Sitio en producción:** [https://rewind-2026.amplify.app/](https://rewind-2026.amplify.app/)
 - **Licencia:** [MIT](LICENSE)
 - **Arquitectura (por qué no tenemos `backend/`):** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
@@ -54,7 +56,8 @@ npm run dev
 | Comando | Propósito |
 | :--- | :--- |
 | `npm run dev` | Inicia `frontend` en modo desarrollo con proxy local `/api/orfis-obra`. |
-| `npm run check` | Ejecuta `typecheck` + `check:arch` + `validate:data` (212 municipios). |
+| `npm run check` | Ejecuta `typecheck` + `check:arch` + `test` + `validate:data` (212 municipios). |
+| `npm test` | Corre las pruebas unitarias de seguridad y deep-links. |
 | `npm run build` | Compila TypeScript y genera el bundle estático de producción en `dist/`. |
 | `npm run preview` | Sirve `dist/` localmente para pruebas QA de producción. |
 | `npm run pipeline:stats` | Recalcula `frontend/public/data/states/30/stats-2026.json` desde ORFIS. |
@@ -64,6 +67,12 @@ npm run dev
 
 El repositorio incluye `amplify.yml`, `amplify.jsonc`, `customHttp.yml` (cabeceras de seguridad y `Content-Security-Policy`), `.npmrc` y `.nvmrc`. `frontend/vite.config.ts` compila directo hacia `dist/` en la raíz para mantener compatibilidad total con AWS Amplify Hosting.
 
+## Licencia y datos
+
+- **Código:** [MIT](LICENSE).
+- **Datos e imágenes de terceros:** los datasets de ORFIS (SIMVERP), INEGI (Marco Geoestadístico y Censo 2020), CONEVAL (Pobreza Municipal 2020), las imágenes satelitales de Esri/Maxar, el radar de RainViewer, el pronóstico de Open-Meteo y las fotografías de Wikimedia conservan los términos y la atribución de sus fuentes originales. La licencia MIT cubre el código de la aplicación y no sustituye esas condiciones.
+- El mapa muestra la atribución visible de imágenes y radar; al reutilizar los datasets, cita la fuente oficial correspondiente.
+
 ## Cómo colaborar
 
-¿Quieres corregir un dato, mejorar la accesibilidad o proponer la integración de otra entidad federativa? Revisa [CONTRIBUTING.md](CONTRIBUTING.md) y abre un Issue o Pull Request.
+El visor cubre únicamente el estado de Veracruz (clave 30) con todos sus municipios (212); el soporte para otra entidad federativa requiere un refactor de arquitectura (ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). ¿Quieres corregir un dato o mejorar la accesibilidad? Revisa [CONTRIBUTING.md](CONTRIBUTING.md) y abre un Issue o Pull Request.

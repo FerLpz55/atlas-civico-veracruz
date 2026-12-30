@@ -1,8 +1,12 @@
-name: Propuesta de nuevo estado
-description: Propón la integración de otra entidad federativa usando StateAuditProvider y public/data/states/{cve_ent}/.
-title: "[Estado]: "
+name: Propuesta de soporte multiestatal (refactor)
+description: El visor cubre únicamente el estado de Veracruz y sus 212 municipios. Usa esta plantilla para proponer el refactor que permitiría integrar otra entidad federativa.
+title: "[Multiestatal]: "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Alcance actual:** la aplicación atiende exclusivamente el **estado de Veracruz** (clave INEGI `30`) con sus **212 municipios**. Integrar otra entidad no es solo agregar datos: requiere refactorizar rutas, geometrías y el código de estado fijos documentados en `docs/ARCHITECTURE.md` §3.
   - type: input
     id: state_name
     attributes:
@@ -22,5 +26,12 @@ body:
     attributes:
       label: Alcance propuesto (ejercicio 2026)
       description: ¿Cuántos municipios tiene y qué capas oficiales se pueden validar sin inventar datos?
+    validations:
+      required: true
+  - type: textarea
+    id: refactor_plan
+    attributes:
+      label: Impacto esperado en el refactor
+      description: ¿Qué dependencias fijas de Veracruz habría que parametrizar y cómo se mantendría la compatibilidad con el estado 30?
     validations:
       required: true

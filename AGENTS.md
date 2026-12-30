@@ -6,6 +6,8 @@ Guía técnica para colaboradores y agentes de código en este repositorio.
 
 El proyecto es una aplicación estática en **React 19 + Vite 6 + TypeScript + MapLibre GL** bajo el workspace `frontend/`, acompañada de `data-pipeline/` (Python/Node) y desplegada en **AWS Amplify Gen 3** (`dist/`). No requiere servidor backend ni base de datos propia; revisa `docs/ARCHITECTURE.md` para detalles.
 
+**Alcance actual:** solo el estado de Veracruz (`cve_ent = 30`) con todos sus municipios (212); no incluye otros estados. Aunque el contrato `StateAuditProvider` anticipa soporte multiestatal, la implementación tiene rutas `data/states/30/`, geometrías y el código `'30'` fijos; ver `docs/ARCHITECTURE.md` §3 antes de tocar ese supuesto.
+
 Flujo estricto de dependencias (unidireccional):
 
 ```text
@@ -16,9 +18,9 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 
 ### Reglas de límites entre módulos
 1. **Ningún componente UI** (`frontend/src/components/**`) ni hook de estado (`frontend/src/state/**`) debe importar clientes crudos de APIs estatales (`frontend/src/api/orfis.ts`, etc.). Toda consulta externa entra por `frontend/src/providers/registry.ts` usando el contrato `StateAuditProvider` en `frontend/src/domain/types.ts`.
-2. **Datos estáticos por estado** van bajo `frontend/public/data/states/{cve_ent}/` (`index.json`, `munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) para carga bajo demanda sin inflar el bundle JS.
+2. **Datos estáticos** del estado 30 van bajo `frontend/public/data/states/30/` (`munis.json`, `topology.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) y el catálogo en `frontend/public/data/states/index.json`, para carga bajo demanda sin inflar el bundle JS.
 3. **Cartografía cacheada por estado:** `frontend/src/utils/cartography.ts` cachea en `Map<string, PreparedCartography>`.
-4. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `frontend/public/data/states/{cve_ent}/photos-2026.json`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio la `Content-Security-Policy` de `customHttp.yml`.
+4. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `frontend/public/data/states/30/photos-2026.json`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio la `Content-Security-Policy` de `customHttp.yml`.
 
 ---
 
@@ -51,7 +53,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 
 - **Solo fuentes oficiales verificables:** ORFIS (SIMVERP), INEGI (Censo 2020 / Marco Geoestadístico), CONEVAL (Pobreza Municipal 2020), SEFIPLAN, SIOP, IMT/SICT, CAPUFE, Open-Meteo y RainViewer.
 - **Prohibido inventar datos o geometrías:** nunca generar polígonos ficticios, presupuestos estimados ni eventos no verificables para rellenar municipios faltantes.
-- **Validación obligatoria antes de publicar datos nuevos:** ejecutar `python scripts/pipeline/validate_state.py --state <cve_ent>` y confirmar **0 errores**.
+- **Validación obligatoria antes de publicar datos nuevos:** ejecutar `python data-pipeline/validate_state.py --state 30` y confirmar **0 errores**.
 
 ---
 
