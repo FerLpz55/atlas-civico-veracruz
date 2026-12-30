@@ -80,7 +80,7 @@ atlas-civico-veracruz/
 ├── frontend/       App estática: React 19, Vite 6, TypeScript y MapLibre GL
 ├── data-pipeline/  Scripts Python/Node de extracción, validación y arquitectura
 ├── docs/           Decisiones técnicas
-└── .github/        CI, Dependabot y plantillas de issues y PRs
+└── .github/        CI, bot de triage, Dependabot y plantillas de issues y PRs
 ```
 
 No hay `backend/` ni base de datos. Los datos se procesan offline y se publican como JSON estáticos en AWS Amplify Gen 3, así que el sitio no tiene sesiones ni estado propio. Las dependencias del frontend van en una sola dirección: componentes y estado consumen `providers`, que usan `api`, y todo comparte tipos en `domain/types.ts`. Las reglas completas están en [AGENTS.md](AGENTS.md) y el porqué de la arquitectura en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -95,6 +95,20 @@ Si encuentras una vulnerabilidad, no la publiques en un issue: sigue [SECURITY.m
 
 El código está bajo licencia [MIT](LICENSE). Los datos de ORFIS, INEGI, CONEVAL, las imágenes de Esri/Maxar, el radar de RainViewer, el pronóstico de Open-Meteo y las fotos de Wikimedia siguen siendo de sus fuentes y conservan sus términos y atribución; la MIT aplica al código, no a esos contenidos. El mapa ya muestra la atribución visible; si reutilizas los datos, cita la fuente oficial.
 
-## Contribuir
+## Cómo colaborar
 
-Se aceptan correcciones de datos, mejoras de accesibilidad, documentación y código. Antes de mandar un PR, lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md). Los issues se abren con las plantillas del repositorio (error, verificación de datos o propuesta de soporte multiestatal), y el PR debe pasar `npm run check` y `npm run build`.
+El proyecto está abierto a contribuciones de datos, accesibilidad, documentación y código. No hace falta ser desarrollador: una corrección de datos con su fuente oficial vale igual que un pull request.
+
+- **Un dato no coincide con la fuente oficial:** abre un issue con la plantilla *Verificación o corrección de datos* e incluye el enlace a ORFIS, INEGI o CONEVAL.
+- **Un error del visor:** usa la plantilla de bug con pasos para reproducir y si pasó en escritorio o móvil.
+- **Proponer otro estado:** el visor hoy cubre solo Veracruz; el refactor necesario está en el issue [#10](https://github.com/FerLpz55/atlas-civico-veracruz/issues/10) y se puede discutir con la plantilla de soporte multiestatal.
+- **Código, pruebas o documentación:** busca issues con las etiquetas `good first issue` o `help wanted`, o abre uno antes de trabajar en algo grande.
+
+Antes de mandar un PR:
+
+1. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).
+2. Corre `npm run check` y `npm run build` en local; el PR necesita el check `verify` en verde.
+3. Si tocas interfaz o mapa, pruébalo en escritorio y móvil con la consola limpia.
+4. Si agregas dominios externos, actualiza la CSP en `frontend/security/cspPolicy.mjs` y `customHttp.yml`.
+
+Un bot de triage comenta en el primer issue o PR con los enlaces útiles y añade etiquetas según el tipo de archivo tocado. Las vulnerabilidades se reportan en privado desde [Security → Advisories](https://github.com/FerLpz55/atlas-civico-veracruz/security/advisories/new), nunca en un issue público.
