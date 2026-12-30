@@ -146,10 +146,10 @@ export function resumir(ejercicio: OrfisEjercicio, obras: OrfisObra[]): OrfisRes
     f.monto += o.MontoTotal || 0;
     f.n++;
     fondo.set(o.Fondo || 'Sin fondo', f);
-    const p = prog.get(o.Programa) ?? { monto: 0, n: 0 };
+    const p = prog.get(o.Programa || 'Sin programa') ?? { monto: 0, n: 0 };
     p.monto += o.MontoTotal || 0;
     p.n++;
-    prog.set(o.Programa, p);
+    prog.set(o.Programa || 'Sin programa', p);
   }
   return {
     ejercicio,

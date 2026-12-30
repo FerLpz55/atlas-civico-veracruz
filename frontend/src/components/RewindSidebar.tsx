@@ -21,11 +21,11 @@ import type { VeracruzPovertyDataset } from '../state/usePovertyData';
 import { MunicipalPanel } from './sidebar/MunicipalPanel';
 import { OrfisLightboxDialog } from './sidebar/OrfisLightboxDialog';
 import { RegionalPanel } from './sidebar/RegionalPanel';
+import { filterMunicipalities } from '../utils/search';
 import {
   MUNICIPAL_TABS,
   REGIONAL_TABS,
   intFmt,
-  normalizeSearchText,
   type MunicipalTab,
   type RegionalTab,
 } from './sidebar/types';
@@ -211,14 +211,7 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
   const validPhotoUrl = photo?.imageUrl && photo.imageUrl !== failedUrl ? photo.imageUrl : null;
 
   const searchResults = useMemo(() => {
-    const q = normalizeSearchText(query);
-    if (!q) return [];
-    return MUNICIPALITIES.filter(
-      (m) =>
-        normalizeSearchText(m.name).includes(q) ||
-        normalizeSearchText(m.officialName).includes(q) ||
-        m.inegiCode.includes(q)
-    )
+    return filterMunicipalities(MUNICIPALITIES, query)
       .map((m) => ({
         kind: 'muni' as const,
         id: m.id,

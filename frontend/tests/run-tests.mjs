@@ -8,7 +8,15 @@ import esbuild from 'esbuild';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-veracruz-tests-'));
 
-const testFiles = ['security.test.ts', 'urlState.test.ts'];
+const testFiles = [
+  'security.test.ts',
+  'urlState.test.ts',
+  'search.test.ts',
+  'orfis-filters.test.ts',
+  'orfis-csv.test.ts',
+  'orfis-resumen.test.ts',
+  'coords.test.ts',
+];
 
 try {
   const outFiles = [];

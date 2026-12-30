@@ -10,8 +10,8 @@ import {
   buildBaseMapStyle,
   buildOrfisObrasGeoJson,
   buildSelectedObraPinGeoJson,
-  formatDMS,
 } from './map/mapStyle';
+import { formatDMS } from '../utils/coords';
 import {
   REGION_BOUNDS,
   type MappedZone,
