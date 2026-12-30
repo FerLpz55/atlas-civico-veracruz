@@ -1,6 +1,15 @@
 import maplibregl from 'maplibre-gl';
 import mlcontour from 'maplibre-contour';
 import { obraLngLat, type OrfisObra } from '../../domain/types';
+import { REGION_BOUNDS } from '../../data/regionRewind2026';
+import type { PreparedCartography } from '../../utils/cartography';
+
+export interface FocusRequest {
+  type: 'region' | 'municipality' | 'zone' | 'point';
+  id?: string;
+  coords?: [number, number];
+  nonce: number;
+}
 
 function getObraColor(programa: string): string {
   const p = programa.toUpperCase();
@@ -218,4 +227,156 @@ export function buildBaseMapStyle(showContours: boolean): maplibregl.StyleSpecif
       },
     ],
   };
+}
+
+export const smoothEaseOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+export const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export function getMapPadding(open: boolean) {
+  if (typeof window === 'undefined') {
+    return { left: 420, top: 72, right: 64, bottom: 72 };
+  }
+  if (window.innerWidth > 860) {
+    return { left: open ? 416 : 36, top: 88, right: 36, bottom: 40 };
+  }
+  return {
+    left: 24,
+    top: open ? 52 : 86,
+    right: 24,
+    bottom: open ? Math.round(window.innerHeight * 0.64) : 92,
+  };
+}
+
+export function buildPovertyColorExpression(
+  byMunicipality: Record<string, { pobreza: number }>
+): maplibregl.ExpressionSpecification {
+  const matchExpr: unknown[] = ['match', ['get', 'id']];
+  for (const [id, st] of Object.entries(byMunicipality)) {
+    const pct = st.pobreza;
+    const color =
+      pct <= 0
+        ? '#e2e8f0'
+        : pct < 45
+          ? '#fef0d9'
+          : pct < 58
+            ? '#fdcc8a'
+            : pct < 70
+              ? '#fc8d59'
+              : pct < 80
+                ? '#e34a33'
+                : '#b30000';
+    matchExpr.push(id, color);
+  }
+  matchExpr.push('#e2e8f0');
+  return matchExpr as maplibregl.ExpressionSpecification;
+}
+
+export function buildPerCapitaColorExpression(
+  byMunicipality: Record<string, { perCapita: number }>
+): maplibregl.ExpressionSpecification {
+  const matchExpr: unknown[] = ['match', ['get', 'id']];
+  for (const [id, st] of Object.entries(byMunicipality)) {
+    const pc = st.perCapita;
+    const color =
+      pc <= 0
+        ? '#e2e8f0'
+        : pc < 2000
+          ? '#dce6f1'
+          : pc < 2800
+            ? '#9bb6d4'
+            : pc < 3600
+              ? '#5c84b1'
+              : pc < 4600
+                ? '#2e5783'
+                : '#1E3A5F';
+    matchExpr.push(id, color);
+  }
+  matchExpr.push('#dce6f1');
+  return matchExpr as maplibregl.ExpressionSpecification;
+}
+
+export function flyToFocusRequest(
+  map: maplibregl.Map,
+  focusRequest: FocusRequest,
+  carto: PreparedCartography,
+  is3D: boolean,
+  panelOpen: boolean
+) {
+  const pad = getMapPadding(panelOpen);
+  const reduced = prefersReducedMotion();
+  const isNarrowSheet =
+    typeof window !== 'undefined' && window.innerWidth <= 860 && panelOpen;
+  const targetPitch = is3D
+    ? focusRequest.type === 'region'
+      ? REGION_BOUNDS.initialPitch
+      : focusRequest.type === 'point'
+        ? isNarrowSheet
+          ? 0
+          : 22
+        : isNarrowSheet
+          ? 24
+          : 44
+    : 0;
+  const targetBearing =
+    is3D && focusRequest.type !== 'region' && targetPitch > 0 ? -8 : 0;
+
+  if (focusRequest.type === 'point' && focusRequest.coords) {
+    map.flyTo({
+      center: focusRequest.coords,
+      zoom: 14.0,
+      padding: pad,
+      pitch: targetPitch,
+      bearing: targetBearing,
+      curve: 1.35,
+      speed: 1.15,
+      easing: smoothEaseOut,
+      duration: reduced ? 0 : 950,
+      essential: true,
+    });
+    return;
+  }
+
+  if (focusRequest.type === 'zone' && focusRequest.id) {
+    const bb = carto.zoneBboxes[focusRequest.id];
+    if (bb) {
+      map.fitBounds(bb, {
+        padding: { left: pad.left + 24, top: pad.top + 12, right: pad.right + 24, bottom: pad.bottom + 12 },
+        maxZoom: 15.2,
+        pitch: targetPitch,
+        bearing: targetBearing,
+        easing: smoothEaseOut,
+        duration: reduced ? 0 : 950,
+        essential: true,
+      });
+      return;
+    }
+  }
+
+  if (focusRequest.type === 'municipality' && focusRequest.id) {
+    const bb = carto.muniBboxes[focusRequest.id];
+    if (bb) {
+      map.fitBounds(bb, {
+        padding: pad,
+        maxZoom: 13.8,
+        pitch: targetPitch,
+        bearing: targetBearing,
+        easing: smoothEaseOut,
+        duration: reduced ? 0 : 950,
+        essential: true,
+      });
+      return;
+    }
+  }
+
+  map.fitBounds(carto.regionBbox, {
+    padding: pad,
+    pitch: targetPitch,
+    bearing: targetBearing,
+    easing: smoothEaseOut,
+    duration: reduced ? 0 : 900,
+    essential: true,
+  });
 }

@@ -80,6 +80,7 @@ atlas-civico-veracruz/
 ├── frontend/       App estática: React 19, Vite 6, TypeScript y MapLibre GL
 ├── data-pipeline/  Scripts Python/Node de extracción, validación y arquitectura
 ├── docs/           Decisiones técnicas
+├── openspec/       Especificaciones y cambios documentados
 └── .github/        CI, bot de triage, Dependabot y plantillas de issues y PRs
 ```
 

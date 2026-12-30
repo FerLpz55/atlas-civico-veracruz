@@ -3,6 +3,7 @@ name: Triage bot
 on:
   issues:
     types: [opened]
+  # Seguridad: no agregar actions/checkout del código del PR bajo pull_request_target.
   pull_request_target:
     types: [opened, edited]
 

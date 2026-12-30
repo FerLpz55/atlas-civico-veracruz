@@ -58,3 +58,85 @@
     -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
   }
 }
+
+.error-boundary-shell,
+.error-boundary-stage {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f6f7f9;
+  color: #1b1f24;
+  font-family: var(--font-gm, 'Public Sans', sans-serif);
+}
+
+.error-boundary-shell {
+  min-height: 100dvh;
+}
+
+.error-boundary-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.error-boundary-card {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.error-boundary-card h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.error-boundary-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #3d454f;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error-boundary-btn {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #1e3a5f;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.error-boundary-btn.is-secondary {
+  background: #e2e8f0;
+  color: #1b1f24;
+}
+
+.error-boundary-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1b1f24;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+}
+
+.error-boundary-banner p {
+  margin: 0;
+  font-size: 0.86rem;
+}

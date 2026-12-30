@@ -5,11 +5,12 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const FRONTEND_SRC_DIR = path.join(ROOT, 'frontend', 'src');
+const FRONTEND_TESTS_DIR = path.join(ROOT, 'frontend', 'tests');
 const FRONTEND_PROXY_DIR = path.join(ROOT, 'frontend', 'dev-proxy');
 const PIPELINE_DIR = path.join(ROOT, 'data-pipeline');
 
 const MAX_LINES_HARD = 1000;
-const MAX_LINES_WARN = 580;
+const MAX_LINES_WARN = 500;
 const LINE_EXEMPTIONS = new Set(['frontend/src/data/municipalGeometries.ts']);
 const CODE_EXTS = new Set(['.ts', '.tsx', '.css', '.py', '.mjs']);
 
@@ -17,6 +18,26 @@ const UNSAFE_SINK_RE =
   /(dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\s*\(|new\s+Function\s*\(|document\.write\s*\()/;
 const CONSOLE_DEBUG_RE = /\bconsole\.(log|debug)\s*\(/;
 const LEGACY_KEY_RE = /(valle-orizaba:|observatorio-orizaba:)/;
+
+function hasRuntimeImportFromComponents(source) {
+  const staticImportRe = /\bimport\s+([\s\S]*?)\s+from\s+['"]([^'"]*)['"]/g;
+  for (const match of source.matchAll(staticImportRe)) {
+    const clause = match[1].trim();
+    const target = match[2];
+    if (!/(?:^|\/)components\//.test(target)) continue;
+    if (/^type\b/.test(clause)) continue;
+    const namedMatch = clause.match(/^\{([\s\S]*)\}$/);
+    if (namedMatch) {
+      const specs = namedMatch[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (specs.length > 0 && specs.every((s) => /^type\b/.test(s))) continue;
+    }
+    return true;
+  }
+  return /\bimport\s*\(\s*['"][^'"]*components\//.test(source);
+}
 
 function walk(dir) {
   const out = [];
@@ -64,6 +85,17 @@ for (const file of [...walk(FRONTEND_SRC_DIR), ...walk(FRONTEND_PROXY_DIR), ...w
       );
     }
 
+    if (
+      (rel.startsWith('frontend/src/state/') ||
+        rel.startsWith('frontend/src/providers/') ||
+        rel.startsWith('frontend/src/api/')) &&
+      hasRuntimeImportFromComponents(content)
+    ) {
+      errors.push(
+        `${rel}: importa runtime desde 'src/components/' (viola dependencias unidireccionales)`
+      );
+    }
+
     if (CONSOLE_DEBUG_RE.test(content)) {
       errors.push(`${rel}: contiene console.log/console.debug (prohibido en producción)`);
     }
@@ -101,6 +133,43 @@ if (fs.existsSync(cspPolicyPath) && fs.existsSync(customHttpPath)) {
         );
       }
     }
+  }
+}
+
+// Gate 6: Orphan TypeScript modules in frontend/src (no consumers in src/, tests/, or dev-proxy/)
+const ENTRYPOINTS = new Set(['frontend/src/main.tsx']);
+const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
+const REL_SPECIFIER_RE =
+  /\b(?:from|import)\s+['"](\.[^'"]+)['"]|\bimport\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+const referencedSrcFiles = new Set();
+
+for (const consumer of [
+  ...walk(FRONTEND_SRC_DIR),
+  ...walk(FRONTEND_TESTS_DIR),
+  ...walk(FRONTEND_PROXY_DIR),
+]) {
+  if (!/\.(?:ts|tsx|mjs)$/.test(consumer)) continue;
+  const srcText = fs.readFileSync(consumer, 'utf8');
+  const baseDir = path.dirname(consumer);
+  for (const m of srcText.matchAll(REL_SPECIFIER_RE)) {
+    const spec = m[1] || m[2];
+    if (!spec) continue;
+    for (const suffix of RESOLVE_SUFFIXES) {
+      const candidate = path.resolve(baseDir, spec + suffix);
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        referencedSrcFiles.add(path.relative(ROOT, candidate).replace(/\\/g, '/'));
+        break;
+      }
+    }
+  }
+}
+
+for (const file of walk(FRONTEND_SRC_DIR)) {
+  if (!/\.(?:ts|tsx)$/.test(file) || file.endsWith('.d.ts')) continue;
+  const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+  if (ENTRYPOINTS.has(rel)) continue;
+  if (!referencedSrcFiles.has(rel)) {
+    errors.push(`${rel}: módulo huérfano sin consumidores en frontend/src/ ni frontend/tests/`);
   }
 }
 

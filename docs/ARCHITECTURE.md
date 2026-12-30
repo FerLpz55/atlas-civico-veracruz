@@ -36,7 +36,7 @@ Decisión de producto: el visor atiende **exclusivamente el estado de Veracruz**
 
 - `frontend/src/providers/registry.ts` solo registra el estado `30` (`DEFAULT_STATE_CODE = '30'`).
 - Hay rutas `/data/states/30/...` fijas en `frontend/src/api/orfis.ts`, `frontend/src/state/useOrfisData.ts`, `frontend/src/state/usePovertyData.ts`, `frontend/src/state/useStateCatalog.ts`, `frontend/src/utils/cartography.ts` y `frontend/src/components/VeracruzAnalytics.tsx`.
-- `frontend/src/data/veracruzMunis.json` y `frontend/src/data/municipalGeometries.ts` se importan de forma estática.
+- `frontend/src/data/veracruzMunis.json` y `frontend/src/data/municipalGeometries.ts` se importan de forma estática; `topology.json` se carga bajo demanda desde `/data/states/30/topology.json`.
 - `frontend/src/components/sidebar/OrfisSection.tsx` invoca `getAuditProvider('30')` de forma explícita.
 - `data-pipeline/validate_state.py` valida únicamente el esquema de los archivos de Veracruz (`--state 30`).
 

@@ -1,7 +1,6 @@
 import * as turf from '@turf/turf';
 import { feature as topoFeature, mesh as topoMesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import municipalTopoJson from '../data/municipalTopology.json';
 import {
   MAPPED_ZONES_2026,
   MUNICIPALITIES,
@@ -9,7 +8,7 @@ import {
   THEME_META,
 } from '../data/regionRewind2026';
 
-const topologyData = municipalTopoJson as unknown as Topology<{
+type MunicipalTopology = Topology<{
   municipalities: GeometryCollection<{ id: string }>;
 }>;
 
@@ -28,8 +27,12 @@ export interface PreparedCartography {
 }
 
 const cartographyCache = new Map<string, PreparedCartography>();
+const cartographyPromiseCache = new Map<string, Promise<PreparedCartography>>();
 
-export function getPreparedCartography(stateCode = '30'): PreparedCartography {
+export function buildPreparedCartography(
+  topologyData: MunicipalTopology,
+  stateCode = '30'
+): PreparedCartography {
   const hit = cartographyCache.get(stateCode);
   if (hit) return hit;
 
@@ -102,7 +105,7 @@ export function getPreparedCartography(stateCode = '30'): PreparedCartography {
     (a, b) => a === b
   );
 
-  // 3. Soft regional vignette mask using padded 43-municipality bounding box (never hides Córdoba/Zongolica/etc.)
+  // 3. Soft regional vignette mask using padded 212-municipality bounding box
   const regionBbox = turf.bbox(municipalPolygons) as [number, number, number, number];
   const worldOuter: Array<[number, number]> = [
     [-102.0, 15.0],
@@ -177,4 +180,29 @@ export function getPreparedCartography(stateCode = '30'): PreparedCartography {
 
   cartographyCache.set(stateCode, result);
   return result;
+}
+
+/** Carga bajo demanda el TopoJSON estatal y cachea la cartografía preparada. */
+export function loadPreparedCartography(stateCode = '30'): Promise<PreparedCartography> {
+  const ready = cartographyCache.get(stateCode);
+  if (ready) return Promise.resolve(ready);
+
+  const pending = cartographyPromiseCache.get(stateCode);
+  if (pending) return pending;
+
+  const promise = fetch(`/data/states/${stateCode}/topology.json`)
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error(`Error ${res.status} al cargar cartografía (${stateCode})`);
+      }
+      return res.json() as Promise<MunicipalTopology>;
+    })
+    .then((topo) => buildPreparedCartography(topo, stateCode))
+    .catch((err) => {
+      cartographyPromiseCache.delete(stateCode);
+      throw err;
+    });
+
+  cartographyPromiseCache.set(stateCode, promise);
+  return promise;
 }

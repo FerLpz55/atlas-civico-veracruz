@@ -48,7 +48,7 @@ export function useUrlSync({
   const lastWrittenUrlRef = useRef<string | null>(null);
   const normalizedRef = useRef(false);
 
-  // Normalize invalid SPA pathnames (e.g. /admin, /no-existe) or invalid params on mount
+  // Normalize invalid SPA pathnames (e.g. /admin, /no-existe) or invalid params on mount only
   useEffect(() => {
     if (normalizedRef.current) return;
     normalizedRef.current = true;
@@ -65,7 +65,6 @@ export function useUrlSync({
     } catch {
       // ignore history errors
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Resolve pending ?obra=<id> from municipal summary (supports historical years) or statewide 2026 index

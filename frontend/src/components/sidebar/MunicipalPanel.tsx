@@ -15,7 +15,7 @@ import {
   type MunicipalityRecord,
 } from '../../data/regionRewind2026';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
-import type { VeracruzDataset } from '../VeracruzAnalytics';
+import type { VeracruzDataset } from '../../state/useVeracruzStats';
 import type { VeracruzPovertyDataset } from '../../state/usePovertyData';
 import { OrfisSection } from './OrfisSection';
 import {

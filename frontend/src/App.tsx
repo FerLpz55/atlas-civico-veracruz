@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HelpTutorialDialog } from './components/HelpTutorialDialog';
 import { LegalDialog } from './components/LegalDialog';
 import {
@@ -26,7 +27,7 @@ import {
 import { useOrfisData } from './state/useOrfisData';
 import { usePlacePhotos } from './state/usePlacePhotos';
 import { useWeatherData } from './state/useWeatherData';
-import { useVeracruzStats } from './components/VeracruzAnalytics';
+import { useVeracruzStats } from './state/useVeracruzStats';
 import { usePovertyData } from './state/usePovertyData';
 import { useUrlSync } from './state/useUrlSync';
 import {
@@ -275,32 +276,34 @@ export function App() {
 
   return (
     <main className="gm-app">
-      <RegionMap3D
-        is3D={is3D}
-        showContours={showContours}
-        showRainRadar={showRainRadar}
-        rainTileUrl={rainTileUrl}
-        panelOpen={panelOpen}
-        layerMode={layerMode}
-        selectedMunicipality={selectedMunicipality}
-        selectedZone={selectedZone}
-        orfisResumen={orfisState.resumen}
-        allOrfisObras={orfisState.allObras}
-        selectedOrfisObra={selectedOrfisObra}
-        veracruzStats={veracruzStats}
-        povertyStats={povertyStats}
-        focusRequest={focusRequest}
-        hoveredMunicipalityId={hoveredMunicipalityId}
-        onToggle3D={() => setIs3D((v) => !v)}
-        onToggleContours={() => setShowContours((v) => !v)}
-        onToggleRainRadar={() => setShowRainRadar((v) => !v)}
-        onOpenHelp={() => setHelpOpen(true)}
-        onChangeLayerMode={setLayerMode}
-        onResetRegion={handleResetRegion}
-        onSelectMunicipality={handleSelectMunicipality}
-        onSelectZone={handleSelectZone}
-        onSelectOrfisObra={handleSelectOrfisObra}
-      />
+      <ErrorBoundary variant="map">
+        <RegionMap3D
+          is3D={is3D}
+          showContours={showContours}
+          showRainRadar={showRainRadar}
+          rainTileUrl={rainTileUrl}
+          panelOpen={panelOpen}
+          layerMode={layerMode}
+          selectedMunicipality={selectedMunicipality}
+          selectedZone={selectedZone}
+          orfisResumen={orfisState.resumen}
+          allOrfisObras={orfisState.allObras}
+          selectedOrfisObra={selectedOrfisObra}
+          veracruzStats={veracruzStats}
+          povertyStats={povertyStats}
+          focusRequest={focusRequest}
+          hoveredMunicipalityId={hoveredMunicipalityId}
+          onToggle3D={() => setIs3D((v) => !v)}
+          onToggleContours={() => setShowContours((v) => !v)}
+          onToggleRainRadar={() => setShowRainRadar((v) => !v)}
+          onOpenHelp={() => setHelpOpen(true)}
+          onChangeLayerMode={setLayerMode}
+          onResetRegion={handleResetRegion}
+          onSelectMunicipality={handleSelectMunicipality}
+          onSelectZone={handleSelectZone}
+          onSelectOrfisObra={handleSelectOrfisObra}
+        />
+      </ErrorBoundary>
 
       <RewindSidebar
         panelOpen={panelOpen}
