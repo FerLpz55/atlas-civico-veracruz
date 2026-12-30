@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../Icon';
 import { getAuditProvider } from '../../providers/registry';
-import { sanitizeCsvCell } from '../../utils/security';
+import { buildOrfisCsvWithBom, filterOrfisObras } from '../../utils/orfis-csv';
 import {
   obraLngLat,
   type OrfisEjercicio,
@@ -15,7 +15,7 @@ import {
   type MunicipalityRecord,
 } from '../../data/regionRewind2026';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
-import { decFmt, intFmt, normalizeSearchText } from './types';
+import { decFmt, intFmt } from './types';
 
 interface OrfisSectionProps {
   municipality: MunicipalityRecord;
@@ -89,16 +89,7 @@ export function OrfisSection({
 
   const allFilteredObras = useMemo(() => {
     if (!orfisResumen) return [];
-    const q = normalizeSearchText(orfisFilter);
-    return q
-      ? orfisResumen.obras.filter(
-          (o) =>
-            normalizeSearchText(o.Descripcion).includes(q) ||
-            normalizeSearchText(o.Programa).includes(q) ||
-            normalizeSearchText(o.Fondo).includes(q) ||
-            normalizeSearchText(o.Localidad).includes(q)
-        )
-      : orfisResumen.obras;
+    return filterOrfisObras(orfisResumen.obras, orfisFilter);
   }, [orfisResumen, orfisFilter]);
 
   const visibleObras = useMemo(
@@ -107,24 +98,10 @@ export function OrfisSection({
   );
 
   const exportCsv = () => {
-    const rows = [
-      ['Numero', 'Fondo', 'Programa', 'Localidad', 'Tipo', 'MontoTotal', 'Lat', 'Lng', 'Descripcion', 'FichaORFIS'],
-      ...allFilteredObras.map((o) => [
-        o.Numero,
-        o.Fondo,
-        o.Programa,
-        o.Localidad,
-        o.EsObra ? 'Obra fisica' : 'Accion/Servicio',
-        o.MontoTotal,
-        o.Lat || '',
-        o.Lng || '',
-        o.Descripcion,
-        getAuditProvider('30').getWorkUrl(o.Id),
-      ]),
-    ]
-      .map((r) => r.map(sanitizeCsvCell).join(','))
-      .join('\n');
-    const blob = new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' });
+    const csv = buildOrfisCsvWithBom(allFilteredObras, (id) =>
+      getAuditProvider('30').getWorkUrl(id)
+    );
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

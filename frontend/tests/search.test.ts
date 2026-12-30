@@ -4,8 +4,18 @@ import {
   normalizeSearchText,
   matchesMunicipalityQuery,
   filterMunicipalities,
+  type SearchableMunicipality,
 } from '../src/utils/search';
 import { MUNICIPALITIES } from '../src/data/regionRewind2026';
+
+function muni(overrides: Partial<SearchableMunicipality> = {}): SearchableMunicipality {
+  return {
+    inegiCode: '30000',
+    name: 'Xalapa',
+    officialName: 'Xalapa',
+    ...overrides,
+  };
+}
 
 test('normalizeSearchText elimina tildes y pasa a minusculas', () => {
   assert.equal(normalizeSearchText('Pánuco'), 'panuco');
@@ -15,31 +25,34 @@ test('normalizeSearchText elimina tildes y pasa a minusculas', () => {
 });
 
 test('matchesMunicipalityQuery encuentra por nombre normalizado', () => {
-  const puebla = { id: 'x', inegiCode: '30000', name: 'Pánuco', officialName: 'Pánuco' } as any;
-  assert.equal(matchesMunicipalityQuery(puebla, 'panuco'), true);
-  assert.equal(matchesMunicipalityQuery(puebla, 'PANUCO'), true);
+  const sample = muni({ name: 'Pánuco', officialName: 'Pánuco' });
+  assert.equal(matchesMunicipalityQuery(sample, 'panuco'), true);
+  assert.equal(matchesMunicipalityQuery(sample, 'PANUCO'), true);
 });
 
 test('matchesMunicipalityQuery encuentra por clave INEGI', () => {
-  const panuco = { id: 'panuco', inegiCode: '30123', name: 'Pánuco', officialName: 'Pánuco' } as any;
+  const panuco = muni({ inegiCode: '30123', name: 'Pánuco', officialName: 'Pánuco' });
   assert.equal(matchesMunicipalityQuery(panuco, '30123'), true);
   assert.equal(matchesMunicipalityQuery(panuco, '301'), false);
 });
 
-test('matchesMunicipalityQuery devuelve false para consulta vacia', () => {
-  const muni = { id: 'x', inegiCode: '30000', name: 'Xalapa', officialName: 'Xalapa' } as any;
-  assert.equal(matchesMunicipalityQuery(muni, ''), false);
+test('matchesMunicipalityQuery devuelve false para consulta vacia o solo espacios', () => {
+  const sample = muni();
+  assert.equal(matchesMunicipalityQuery(sample, ''), false);
+  assert.equal(matchesMunicipalityQuery(sample, '   '), false);
 });
 
 test('filterMunicipalities no muta el array de entrada', () => {
-  const original = [{ id: 'a', inegiCode: '30001', name: 'A', officialName: 'A' }] as any;
+  const original = [muni({ inegiCode: '30001', name: 'A', officialName: 'A' })];
   const before = JSON.stringify(original);
   filterMunicipalities(original, 'a');
   assert.equal(JSON.stringify(original), before);
 });
 
-test('filterMunicipalities consulta vacia devuelve []', () => {
-  assert.deepEqual(filterMunicipalities([{ id: 'a', inegiCode: '30001', name: 'A', officialName: 'A' }] as any), []);
+test('filterMunicipalities consulta vacia o solo espacios devuelve []', () => {
+  const original = [muni({ inegiCode: '30001', name: 'A', officialName: 'A' })];
+  assert.deepEqual(filterMunicipalities(original), []);
+  assert.deepEqual(filterMunicipalities(original, '   '), []);
 });
 
 test('filterMunicipalities encuentra Panuco y Cordoba del catalogo real', () => {

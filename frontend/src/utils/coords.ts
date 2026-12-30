@@ -1,4 +1,4 @@
-/** Formato grados-minutos-segundos con hemisferio. Redondea segundos; si dan 60, los normaliza a 59 subiendo el minuto. */
+/** Formato grados-minutos-segundos con hemisferio. Redondea segundos totales con acarreo a minutos/grados. */
 export function formatDMS(deg: number, posHem: string, negHem: string): string {
   const hem = deg >= 0 ? posHem : negHem;
   const total = Math.round(Math.abs(deg) * 3600);

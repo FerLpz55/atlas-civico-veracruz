@@ -53,9 +53,10 @@ test('matchesOrfisQuery devuelve false cuando no coincide en ningun campo', () =
   assert.equal(matchesOrfisQuery(o, 'xyz999'), false);
 });
 
-test('matchesOrfisQuery consulta vacia devuelve true', () => {
+test('matchesOrfisQuery consulta vacia o solo espacios devuelve true', () => {
   const o = obra();
   assert.equal(matchesOrfisQuery(o, ''), true);
+  assert.equal(matchesOrfisQuery(o, '   '), true);
 });
 
 test('filterOrfisObras no muta el array de entrada', () => {
@@ -65,10 +66,10 @@ test('filterOrfisObras no muta el array de entrada', () => {
   assert.equal(JSON.stringify(obras), before);
 });
 
-test('filterOrfisObras consulta vacia devuelve todas las obras', () => {
+test('filterOrfisObras consulta vacia o solo espacios devuelve todas las obras', () => {
   const obras = [obra(), obra({ Id: 2 })];
-  const result = filterOrfisObras(obras, '');
-  assert.equal(result.length, 2);
+  assert.equal(filterOrfisObras(obras, '').length, 2);
+  assert.equal(filterOrfisObras(obras, '   ').length, 2);
 });
 
 test('filterOrfisObras limita coincidencias', () => {

@@ -67,17 +67,6 @@ export function getDemSource() {
   return sharedDemSource;
 }
 
-export function formatDMS(deg: number, posHem: string, negHem: string): string {
-  const hem = deg >= 0 ? posHem : negHem;
-  const abs = Math.abs(deg);
-  const d = Math.floor(abs);
-  const mFloat = (abs - d) * 60;
-  const m = Math.floor(mFloat);
-  const s = Math.round((mFloat - m) * 60);
-  const sClean = s === 60 ? 59 : s;
-  return `${d}°${String(m).padStart(2, '0')}'${String(sClean).padStart(2, '0')}" ${hem}`;
-}
-
 export function buildPopupDom(title: string, subtitle: string, stat: string): HTMLElement {
   const wrap = document.createElement('div');
   const tEl = document.createElement('div');
