@@ -1,32 +1,30 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import maplibregl, { type Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { OrfisObra, OrfisResumen } from '../domain/types';
-import type { VeracruzDataset } from './VeracruzAnalytics';
+import type { VeracruzDataset } from '../state/useVeracruzStats';
 import type { VeracruzPovertyDataset } from '../state/usePovertyData';
 import { MapOverlays, type MapLayerMode } from './map/MapOverlays';
 import { registerMapLayers } from './map/mapLayers';
 import {
   buildBaseMapStyle,
   buildOrfisObrasGeoJson,
+  buildPerCapitaColorExpression,
+  buildPovertyColorExpression,
   buildSelectedObraPinGeoJson,
+  flyToFocusRequest,
+  getMapPadding,
+  type FocusRequest,
 } from './map/mapStyle';
 import { formatDMS } from '../utils/coords';
 import {
   REGION_BOUNDS,
   type MappedZone,
   type MunicipalityRecord,
-} from '../data/regionRewind2026';
-import { getPreparedCartography } from '../utils/cartography';
+} from '../data/veracruzCatalog';
+import { loadPreparedCartography, type PreparedCartography } from '../utils/cartography';
 
-export type { MapLayerMode };
-
-export interface FocusRequest {
-  type: 'region' | 'municipality' | 'zone' | 'point';
-  id?: string;
-  coords?: [number, number];
-  nonce: number;
-}
+export type { FocusRequest, MapLayerMode };
 
 interface RegionMap3DProps {
   is3D: boolean;
@@ -56,25 +54,6 @@ interface RegionMap3DProps {
 }
 
 const intFmt = new Intl.NumberFormat('es-MX');
-const smoothEaseOut = (t: number) => 1 - Math.pow(1 - t, 3);
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-function getMapPadding(open: boolean) {
-  if (typeof window === 'undefined') {
-    return { left: 420, top: 72, right: 64, bottom: 72 };
-  }
-  if (window.innerWidth > 860) {
-    return { left: open ? 416 : 36, top: 88, right: 36, bottom: 40 };
-  }
-  return {
-    left: 24,
-    top: open ? 52 : 86,
-    right: 24,
-    bottom: open ? Math.round(window.innerHeight * 0.64) : 92,
-  };
-}
 
 export function RegionMap3D({
   is3D,
@@ -113,7 +92,9 @@ export function RegionMap3D({
   const orfisObrasRef = useRef<OrfisObra[]>([]);
 
   const [mapLoaded, setMapLoaded] = useState(false);
-  const carto = useMemo(() => getPreparedCartography(), []);
+  const [carto, setCarto] = useState<PreparedCartography | null>(null);
+  const [cartoError, setCartoError] = useState<string | null>(null);
+  const [cartoRetryKey, setCartoRetryKey] = useState(0);
 
   const onSelectMuniRef = useRef(onSelectMunicipality);
   onSelectMuniRef.current = onSelectMunicipality;
@@ -123,8 +104,11 @@ export function RegionMap3D({
   onSelectObraRef.current = onSelectOrfisObra;
   const initialFocusRef = useRef<FocusRequest | null>(focusRequest);
 
+  // Inicializa la instancia WebGL una vez por montaje (o reintento explícito de cartografía)
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    let disposed = false;
+    const cartoPromise = loadPreparedCartography('30');
 
     const map = new maplibregl.Map({
       container: containerRef.current,
@@ -206,30 +190,40 @@ export function RegionMap3D({
         // ignore
       }
 
-      registerMapLayers({
-        map,
-        carto,
-        popup,
-        initialLayerMode: layerMode,
-        hoveredMuniIdRef,
-        hoveredZoneIdRef,
-        orfisObrasRef,
-        onSelectMuniRef,
-        onSelectZoneRef,
-        onSelectObraRef,
-      });
+      cartoPromise
+        .then((loadedCarto) => {
+          if (disposed) return;
+          setCartoError(null);
+          registerMapLayers({
+            map,
+            carto: loadedCarto,
+            popup,
+            initialLayerMode: layerMode,
+            hoveredMuniIdRef,
+            hoveredZoneIdRef,
+            orfisObrasRef,
+            onSelectMuniRef,
+            onSelectZoneRef,
+            onSelectObraRef,
+          });
 
-      if (!initialFocusRef.current) {
-        map.fitBounds(carto.regionBbox, {
-          padding: getMapPadding(panelOpen),
-          pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
-          bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
-          duration: 0,
+          if (!initialFocusRef.current) {
+            map.fitBounds(loadedCarto.regionBbox, {
+              padding: getMapPadding(panelOpen),
+              pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
+              bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
+              duration: 0,
+            });
+          }
+
+          setCarto(loadedCarto);
+          readyRef.current = true;
+          setMapLoaded(true);
+        })
+        .catch(() => {
+          if (disposed) return;
+          setCartoError('No se pudieron cargar los límites municipales de Veracruz.');
         });
-      }
-
-      readyRef.current = true;
-      setMapLoaded(true);
     });
 
     const ro =
@@ -241,14 +235,15 @@ export function RegionMap3D({
     mapRef.current = map;
 
     return () => {
+      disposed = true;
       ro?.disconnect();
       readyRef.current = false;
+      setMapLoaded(false);
       popup.remove();
       map.remove();
       mapRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [cartoRetryKey]);
 
   // Sync live ORFIS SIMVERP GPS points onto the map
   useEffect(() => {
@@ -281,55 +276,19 @@ export function RegionMap3D({
 
     if (layerMode === 'poverty') {
       if (!povertyStats) return;
-      const matchExpr: unknown[] = ['match', ['get', 'id']];
-      for (const [id, st] of Object.entries(povertyStats.byMunicipality)) {
-        const pct = st.pobreza;
-        const color =
-          pct <= 0
-            ? '#e2e8f0'
-            : pct < 45
-              ? '#fef0d9'
-              : pct < 58
-                ? '#fdcc8a'
-                : pct < 70
-                  ? '#fc8d59'
-                  : pct < 80
-                    ? '#e34a33'
-                    : '#b30000';
-        matchExpr.push(id, color);
-      }
-      matchExpr.push('#e2e8f0');
       map.setPaintProperty(
         'muni-choropleth-fill',
         'fill-color',
-        matchExpr as maplibregl.ExpressionSpecification
+        buildPovertyColorExpression(povertyStats.byMunicipality)
       );
       return;
     }
 
     if (!veracruzStats) return;
-    const matchExpr: unknown[] = ['match', ['get', 'id']];
-    for (const [id, st] of Object.entries(veracruzStats.byMunicipality)) {
-      const pc = st.perCapita;
-      const color =
-        pc <= 0
-          ? '#e2e8f0'
-          : pc < 2000
-            ? '#dce6f1'
-            : pc < 2800
-              ? '#9bb6d4'
-              : pc < 3600
-                ? '#5c84b1'
-                : pc < 4600
-                  ? '#2e5783'
-                  : '#1E3A5F';
-      matchExpr.push(id, color);
-    }
-    matchExpr.push('#dce6f1');
     map.setPaintProperty(
       'muni-choropleth-fill',
       'fill-color',
-      matchExpr as maplibregl.ExpressionSpecification
+      buildPerCapitaColorExpression(veracruzStats.byMunicipality)
     );
   }, [mapLoaded, layerMode, veracruzStats, povertyStats]);
 
@@ -455,82 +414,8 @@ export function RegionMap3D({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || !focusRequest) return;
-
-    const pad = getMapPadding(panelOpen);
-    const reduced = prefersReducedMotion();
-    const isNarrowSheet =
-      typeof window !== 'undefined' && window.innerWidth <= 860 && panelOpen;
-    const targetPitch = is3D
-      ? focusRequest.type === 'region'
-        ? REGION_BOUNDS.initialPitch
-        : focusRequest.type === 'point'
-          ? isNarrowSheet
-            ? 0
-            : 22
-          : isNarrowSheet
-            ? 24
-            : 44
-      : 0;
-    const targetBearing =
-      is3D && focusRequest.type !== 'region' && targetPitch > 0 ? -8 : 0;
-
-    if (focusRequest.type === 'point' && focusRequest.coords) {
-      map.flyTo({
-        center: focusRequest.coords,
-        zoom: 14.0,
-        padding: pad,
-        pitch: targetPitch,
-        bearing: targetBearing,
-        curve: 1.35,
-        speed: 1.15,
-        easing: smoothEaseOut,
-        duration: reduced ? 0 : 950,
-        essential: true,
-      });
-      return;
-    }
-
-    if (focusRequest.type === 'zone' && focusRequest.id) {
-      const bb = carto.zoneBboxes[focusRequest.id];
-      if (bb) {
-        map.fitBounds(bb, {
-          padding: { left: pad.left + 24, top: pad.top + 12, right: pad.right + 24, bottom: pad.bottom + 12 },
-          maxZoom: 15.2,
-          pitch: targetPitch,
-          bearing: targetBearing,
-          easing: smoothEaseOut,
-          duration: reduced ? 0 : 950,
-          essential: true,
-        });
-        return;
-      }
-    }
-
-    if (focusRequest.type === 'municipality' && focusRequest.id) {
-      const bb = carto.muniBboxes[focusRequest.id];
-      if (bb) {
-        map.fitBounds(bb, {
-          padding: pad,
-          maxZoom: 13.8,
-          pitch: targetPitch,
-          bearing: targetBearing,
-          easing: smoothEaseOut,
-          duration: reduced ? 0 : 950,
-          essential: true,
-        });
-        return;
-      }
-    }
-
-    map.fitBounds(carto.regionBbox, {
-      padding: pad,
-      pitch: targetPitch,
-      bearing: targetBearing,
-      easing: smoothEaseOut,
-      duration: reduced ? 0 : 900,
-      essential: true,
-    });
+    if (!map || !mapLoaded || !focusRequest || !carto) return;
+    flyToFocusRequest(map, focusRequest, carto, is3D, panelOpen);
   }, [mapLoaded, focusRequest, is3D, panelOpen, carto]);
 
   return (
@@ -540,13 +425,27 @@ export function RegionMap3D({
         className="earth-canvas"
         aria-label="Mapa satelital Atlas Cívico Veracruz"
       />
+      {cartoError && (
+        <div className="error-boundary-banner" role="alert">
+          <p>{cartoError}</p>
+          <button
+            type="button"
+            className="error-boundary-btn"
+            onClick={() => {
+              setCartoError(null);
+              setCartoRetryKey((k) => k + 1);
+            }}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
       <MapOverlays
         panelOpen={panelOpen}
         is3D={is3D}
         showContours={showContours}
         showRainRadar={showRainRadar}
         layerMode={layerMode}
-        selectedMunicipalityId={selectedMunicipality?.id ?? null}
         mapRef={mapRef}
         coordsSpanRef={coordsSpanRef}
         elevSpanRef={elevSpanRef}

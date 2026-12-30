@@ -28,7 +28,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 ```
 
 - `data-pipeline/check_architecture.mjs` impide que `components/`, `state/` o `App.tsx` importen clientes crudos de `api/`.
-- El mismo script prohíbe `lucide-react` y vigila el límite de tamaño por archivo (`< 1,000` líneas, con la excepción histórica `frontend/src/data/municipalGeometries.ts`).
+- El mismo script prohíbe `lucide-react`, módulos huérfanos e imports directos a `providers/orfisProvider`, y vigila el límite de tamaño por archivo (`< 500` líneas recomendado, `< 1,000` estricto, sin excepciones).
 
 ## 3. Alcance actual: solo el estado de Veracruz (clave 30, 212 municipios)
 
@@ -36,7 +36,7 @@ Decisión de producto: el visor atiende **exclusivamente el estado de Veracruz**
 
 - `frontend/src/providers/registry.ts` solo registra el estado `30` (`DEFAULT_STATE_CODE = '30'`).
 - Hay rutas `/data/states/30/...` fijas en `frontend/src/api/orfis.ts`, `frontend/src/state/useOrfisData.ts`, `frontend/src/state/usePovertyData.ts`, `frontend/src/state/useStateCatalog.ts`, `frontend/src/utils/cartography.ts` y `frontend/src/components/VeracruzAnalytics.tsx`.
-- `frontend/src/data/veracruzMunis.json` y `frontend/src/data/municipalGeometries.ts` se importan de forma estática.
+- `munis.json`, `topology.json`, `zones-2026.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json` y `photos-2026.json` se cargan bajo demanda desde `/data/states/30/` sin duplicarlos en `frontend/src/data/`.
 - `frontend/src/components/sidebar/OrfisSection.tsx` invoca `getAuditProvider('30')` de forma explícita.
 - `data-pipeline/validate_state.py` valida únicamente el esquema de los archivos de Veracruz (`--state 30`).
 

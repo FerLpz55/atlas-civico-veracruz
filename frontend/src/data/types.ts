@@ -1,5 +1,3 @@
-import type { MultiPolygon, Polygon } from 'geojson';
-
 export type ZoneTheme = 'hidraulica' | 'vialidad' | 'patrimonio' | 'industria' | 'turismo';
 
 export interface SourceCitation {
@@ -21,7 +19,6 @@ export interface MappedZone {
   keyFigure: string;
   summary: string;
   sourceIds: string[];
-  geometry: Polygon | MultiPolygon;
 }
 
 export interface EmergencyContact {

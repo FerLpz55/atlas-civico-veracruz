@@ -159,9 +159,12 @@ export interface StateAuditProvider {
   readonly supportsHistory: boolean;
   getFiscalYears(): FiscalYearOption[];
   getExternalEntityId(municipalitySlug: string): number | string | null;
+  getMunicipalitySlugByExternalId(externalId: number | string): string | null;
   getMunicipalityWorks(externalId: number | string, yearId: number | string): Promise<WorkSummary>;
+  getMunicipalitySummary(externalId: number | string, yearId: number | string): Promise<OrfisResumen>;
   getProgramTechos?(externalId: number | string, yearId: number | string): Promise<ProgramTecho[]>;
   getWorkPhotos?(workId: number | string): Promise<WorkPhoto[]>;
+  getStatewideSnapshotUrl(): string;
   getWorkUrl(workId: number | string): string;
   getPortalUrl(): string;
 }

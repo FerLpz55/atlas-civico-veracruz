@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { ORFIS_ENTE_IDS } from '../providers/orfisProvider';
+import { getAuditProvider } from '../providers/registry';
 import { obraLngLat, type OrfisEjercicio, type OrfisObra, type OrfisResumen } from '../domain/types';
-import { MUNICIPALITIES, type MunicipalityRecord } from '../data/regionRewind2026';
-import type { MunicipalTab } from '../components/RewindSidebar';
+import { MUNICIPALITIES, type MunicipalityRecord } from '../data/veracruzCatalog';
+import type { MunicipalTab } from '../components/AtlasSidebar';
 import type { FocusRequest } from '../components/RegionMap3D';
 import { buildCanonicalUrl, parseInitialUrlState } from '../utils/urlState';
 
@@ -48,7 +48,7 @@ export function useUrlSync({
   const lastWrittenUrlRef = useRef<string | null>(null);
   const normalizedRef = useRef(false);
 
-  // Normalize invalid SPA pathnames (e.g. /admin, /no-existe) or invalid params on mount
+  // Normalize invalid SPA pathnames (e.g. /admin, /no-existe) or invalid params on mount only
   useEffect(() => {
     if (normalizedRef.current) return;
     normalizedRef.current = true;
@@ -65,7 +65,6 @@ export function useUrlSync({
     } catch {
       // ignore history errors
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Resolve pending ?obra=<id> from municipal summary (supports historical years) or statewide 2026 index
@@ -112,11 +111,9 @@ export function useUrlSync({
     pendingObraIdRef.current = null;
 
     if (!selectedMunicipality) {
-      const slugEntry = Object.entries(ORFIS_ENTE_IDS).find(
-        ([, enteId]) => enteId === match.MunicipioId
-      );
-      if (slugEntry) {
-        const muni = MUNICIPALITIES.find((m) => m.id === slugEntry[0]) ?? null;
+      const slug = getAuditProvider('30').getMunicipalitySlugByExternalId(match.MunicipioId);
+      if (slug) {
+        const muni = MUNICIPALITIES.find((m) => m.id === slug) ?? null;
         if (muni) setSelectedMunicipality(muni);
       }
     }

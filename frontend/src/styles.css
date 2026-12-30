@@ -1,6 +1,11 @@
-@import './styles/01-base-layout.css';
-@import './styles/02-map-telemetry.css';
-@import './styles/03-dialogs-hud.css';
-@import './styles/04-mobile-sheet.css';
-@import './styles/05-theme-charts.css';
+@import './styles/01a-base-shell.css';
+@import './styles/01b-sidebar-lists.css';
+@import './styles/02a-map-overlays.css';
+@import './styles/02b-telemetry-orfis.css';
+@import './styles/03a-dialogs-lightbox.css';
+@import './styles/03b-controls-qa.css';
+@import './styles/04a-mobile-sheet.css';
+@import './styles/04b-mobile-palette.css';
+@import './styles/05a-theme-layout.css';
+@import './styles/05b-charts-a11y.css';
 @import './styles/06-qa-hardening.css';

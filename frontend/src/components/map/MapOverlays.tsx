@@ -17,7 +17,6 @@ interface MapOverlaysProps {
   showContours: boolean;
   showRainRadar: boolean;
   layerMode: MapLayerMode;
-  selectedMunicipalityId: string | null;
   mapRef: MutableRefObject<MapLibreMap | null>;
   coordsSpanRef: RefObject<HTMLSpanElement | null>;
   elevSpanRef: RefObject<HTMLSpanElement | null>;
@@ -36,7 +35,6 @@ export function MapOverlays({
   showContours,
   showRainRadar,
   layerMode,
-  selectedMunicipalityId,
   mapRef,
   coordsSpanRef,
   elevSpanRef,
@@ -103,17 +101,6 @@ export function MapOverlays({
           </button>
         </div>
       </div>
-
-      {selectedMunicipalityId === 'nogales' && (
-        <div className="map-emblem-wrap" aria-hidden="true">
-          <img
-            src="/escudo-nogales.svg"
-            alt="Escudo de Nogales, Veracruz"
-            className="map-emblem-img"
-            draggable={false}
-          />
-        </div>
-      )}
 
       {layerMode !== 'boundaries' && (
         <div className={`gm-legend ${panelOpen ? 'is-shifted' : ''}`}>

@@ -1,12 +1,16 @@
 import {
   ORFIS_EJERCICIOS_HISTORICOS,
-  ORFIS_ENTE_IDS,
   ORFIS_OBRA_URL,
   ORFIS_PORTAL,
   orfis,
   resumir,
   type OrfisObra,
+  type OrfisResumen,
 } from '../api/orfis';
+import {
+  getMunicipalitySlugByOrfisId,
+  getOrfisEntityId,
+} from '../data/veracruzCatalog';
 import type {
   FiscalYearOption,
   ProgramTecho,
@@ -50,19 +54,30 @@ export const orfisProvider: StateAuditProvider = {
   },
 
   getExternalEntityId(municipalitySlug: string): number | null {
-    return ORFIS_ENTE_IDS[municipalitySlug] ?? null;
+    return getOrfisEntityId(municipalitySlug);
+  },
+
+  getMunicipalitySlugByExternalId(externalId: number | string): string | null {
+    return getMunicipalitySlugByOrfisId(Number(externalId));
+  },
+
+  async getMunicipalitySummary(
+    externalId: number | string,
+    yearId: number | string
+  ): Promise<OrfisResumen> {
+    const ejId = Number(yearId);
+    const ejObj =
+      ORFIS_EJERCICIOS_HISTORICOS.find((e) => e.Id === ejId) ??
+      ORFIS_EJERCICIOS_HISTORICOS[0];
+    const obras = await orfis.obras(Number(externalId), ejId);
+    return resumir(ejObj, obras);
   },
 
   async getMunicipalityWorks(
     externalId: number | string,
     yearId: number | string
   ): Promise<WorkSummary> {
-    const ejId = Number(yearId);
-    const ejObj =
-      ORFIS_EJERCICIOS_HISTORICOS.find((e) => e.Id === ejId) ??
-      ORFIS_EJERCICIOS_HISTORICOS[0];
-    const obras = await orfis.obras(Number(externalId), ejId);
-    const summary = resumir(ejObj, obras);
+    const summary = await this.getMunicipalitySummary(externalId, yearId);
     return {
       ejercicio: summary.ejercicio.Ds,
       ejercicioId: summary.ejercicio.Id,
@@ -97,6 +112,10 @@ export const orfisProvider: StateAuditProvider = {
     return detail.photos ?? [];
   },
 
+  getStatewideSnapshotUrl(): string {
+    return '/data/states/30/obras-2026.json';
+  },
+
   getWorkUrl(workId: number | string): string {
     return ORFIS_OBRA_URL(Number(workId));
   },
@@ -104,13 +123,4 @@ export const orfisProvider: StateAuditProvider = {
   getPortalUrl(): string {
     return ORFIS_PORTAL;
   },
-};
-
-export {
-  ORFIS_EJERCICIOS_HISTORICOS,
-  ORFIS_ENTE_IDS,
-  ORFIS_OBRA_URL,
-  ORFIS_PORTAL,
-  orfis,
-  resumir,
 };

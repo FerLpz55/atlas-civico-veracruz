@@ -1,8 +1,5 @@
-import { REGIONAL_UNION_RING, TELEFERICO_LINE } from './municipalGeometries';
-import veracruzMunis from './veracruzMunis.json';
 import type { MunicipalityRecord } from './types';
 
-export { REGIONAL_UNION_RING, TELEFERICO_LINE };
 export * from './types';
 export { SOURCES_CATALOG } from './sources';
 export { EMERGENCY_CONTACTS } from './emergency';
@@ -33,7 +30,7 @@ export const CORRIDOR_SUMMARY = {
     'Mapa interactivo de consulta pública para los 212 municipios de Veracruz. Reúne límites oficiales del INEGI, obras y presupuestos del ORFIS (2015–2026), inversión por habitante y radar de lluvia en vivo.',
 };
 
-export const MUNICIPALITIES: MunicipalityRecord[] = [
+export const CORE_MUNICIPALITIES: MunicipalityRecord[] = [
   {
     id: 'ciudad-mendoza',
     inegiCode: '30030',
@@ -350,10 +347,7 @@ export const MUNICIPALITIES: MunicipalityRecord[] = [
   },
 ];
 
-// Append the remaining 206 official Veracruz municipalities with verified INEGI 2020 population
-// and official ORFIS SIMVERP coordinates — strictly factual, zero invented narrative.
-const CORE_IDS = new Set(MUNICIPALITIES.map((m) => m.id));
-interface VeracruzMuniRow {
+export interface VeracruzMuniRow {
   id: string;
   inegiCode: string;
   orfisId: number;
@@ -367,34 +361,83 @@ interface VeracruzMuniRow {
   housing2020: number;
 }
 
-for (const row of veracruzMunis as VeracruzMuniRow[]) {
-  if (CORE_IDS.has(row.id)) continue;
-  MUNICIPALITIES.push({
-    id: row.id,
-    inegiCode: row.inegiCode,
-    name: row.name,
-    officialName: row.officialName,
-    wikiTitle: row.name.replace(/\s+/g, '_'),
-    tier: 'extended',
-    subregion: row.region,
-    lng: row.lng,
-    lat: row.lat,
-    population2020: row.population2020,
-    urbanHeadquartersPop: 0,
-    areaKm2: 0,
-    densityHabKm2: 0,
-    altitudeM: 0,
-    budget2026Mxn: 0,
-    budget2026Note: 'Consulta los registros oficiales de obra y presupuesto en ORFIS (SIMVERP)',
-    povertyPct: 0,
-    extremePovertyPct: 0,
-    moderatePovertyPct: 0,
-    avgSchoolingYears: 'Consulta INEGI',
-    economicProfile: `Región ${row.region} · Veracruz`,
-    executiveOverview: `Municipio de la región ${row.region} en Veracruz con ${row.population2020.toLocaleString('es-MX')} habitantes (Censo INEGI 2020). Consulta sus obras, fondos e histórico 2015–2026 en vivo desde el ORFIS (SIMVERP).`,
-    reportSections: [],
-    documentedChallenges:
-      'Consulta los indicadores oficiales de carencias y rezago social para este municipio en CONEVAL y ORFIS.',
-    sourceIds: ['orfis_simver', 'inegi_censo', 'coneval_orfis'],
-  });
+const CORE_IDS = new Set(CORE_MUNICIPALITIES.map((m) => m.id));
+
+export function buildMunicipalitiesCatalog(rows: VeracruzMuniRow[]): MunicipalityRecord[] {
+  const list: MunicipalityRecord[] = [...CORE_MUNICIPALITIES];
+  for (const row of rows) {
+    if (CORE_IDS.has(row.id)) continue;
+    list.push({
+      id: row.id,
+      inegiCode: row.inegiCode,
+      name: row.name,
+      officialName: row.officialName,
+      wikiTitle: row.name.replace(/\s+/g, '_'),
+      tier: 'extended',
+      subregion: row.region,
+      lng: row.lng,
+      lat: row.lat,
+      population2020: row.population2020,
+      urbanHeadquartersPop: 0,
+      areaKm2: 0,
+      densityHabKm2: 0,
+      altitudeM: 0,
+      budget2026Mxn: 0,
+      budget2026Note: 'Consulta los registros oficiales de obra y presupuesto en ORFIS (SIMVERP)',
+      povertyPct: 0,
+      extremePovertyPct: 0,
+      moderatePovertyPct: 0,
+      avgSchoolingYears: 'Consulta INEGI',
+      economicProfile: `Región ${row.region} · Veracruz`,
+      executiveOverview: `Municipio de la región ${row.region} en Veracruz con ${row.population2020.toLocaleString('es-MX')} habitantes (Censo INEGI 2020). Consulta sus obras, fondos e histórico 2015–2026 en vivo desde el ORFIS (SIMVERP).`,
+      reportSections: [],
+      documentedChallenges:
+        'Consulta los indicadores oficiales de carencias y rezago social para este municipio en CONEVAL y ORFIS.',
+      sourceIds: ['orfis_simver', 'inegi_censo', 'coneval_orfis'],
+    });
+  }
+  return list;
+}
+
+/** Catálogo activo de municipios (se completa con los 212 al resolver loadVeracruzCatalog). */
+export const MUNICIPALITIES: MunicipalityRecord[] = [...CORE_MUNICIPALITIES];
+
+const orfisIdBySlug = new Map<string, number>();
+const slugByOrfisId = new Map<number, string>();
+let catalogPromise: Promise<MunicipalityRecord[]> | null = null;
+
+export function getOrfisEntityId(slug: string): number | null {
+  return orfisIdBySlug.get(slug) ?? null;
+}
+
+export function getMunicipalitySlugByOrfisId(orfisId: number): string | null {
+  return slugByOrfisId.get(orfisId) ?? null;
+}
+
+/** Descarga /data/states/{code}/munis.json una sola vez y puebla catálogo + índice ORFIS. */
+export function loadVeracruzCatalog(stateCode = '30'): Promise<MunicipalityRecord[]> {
+  if (catalogPromise) return catalogPromise;
+  catalogPromise = fetch(`/data/states/${stateCode}/munis.json`)
+    .then((res) => {
+      if (!res.ok) throw new Error(`Error ${res.status} al cargar munis.json (${stateCode})`);
+      return res.json() as Promise<VeracruzMuniRow[]>;
+    })
+    .then((rows) => {
+      orfisIdBySlug.clear();
+      slugByOrfisId.clear();
+      for (const row of rows) {
+        if (row.orfisId > 0) {
+          orfisIdBySlug.set(row.id, row.orfisId);
+          slugByOrfisId.set(row.orfisId, row.id);
+        }
+      }
+      const full = buildMunicipalitiesCatalog(rows);
+      MUNICIPALITIES.splice(0, MUNICIPALITIES.length, ...full);
+      return MUNICIPALITIES;
+    })
+    .catch((err) => {
+      catalogPromise = null;
+      throw err;
+    });
+  return catalogPromise;
 }

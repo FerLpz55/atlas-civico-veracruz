@@ -1,5 +1,5 @@
 import { Icon } from '../Icon';
-import { SOURCES_CATALOG } from '../../data/regionRewind2026';
+import { SOURCES_CATALOG } from '../../data/veracruzCatalog';
 
 export type RegionalTab = 'resumen' | 'cifras' | 'municipios' | 'vialidad' | 'fuentes';
 export type MunicipalTab = 'resumen' | 'informe' | 'datos' | 'fuentes';

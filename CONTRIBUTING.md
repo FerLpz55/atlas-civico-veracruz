@@ -24,7 +24,7 @@ El proyecto sigue un **monolito modular estricto** documentado en [AGENTS.md](AG
 1. **Dependencias unidireccionales:**
    - `frontend/src/components/**` y `frontend/src/state/**` **nunca** deben importar `frontend/src/api/*` directamente.
    - Usa `frontend/src/domain/types.ts` para tipos y `frontend/src/providers/registry.ts` para adaptadores.
-2. **Tamaño de archivo:** Todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`, `.mjs`) debe mantenerse por debajo de **500–600 líneas** (límite estricto `< 1,000` líneas, salvo `frontend/src/data/municipalGeometries.ts`).
+2. **Tamaño de archivo:** Todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`, `.mjs`) debe mantenerse por debajo de **500 líneas** (límite estricto `< 1,000` líneas, sin excepciones).
 3. **Iconografía y tipografía:**
    - Usa exclusivamente `@fluentui/react-icons` a través de `frontend/src/components/Icon.tsx`. **Prohibido** instalar o importar `lucide-react`.
    - Mantén `Public Sans` con `tabular-nums` en cifras y tablas.

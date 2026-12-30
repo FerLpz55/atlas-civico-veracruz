@@ -4,7 +4,7 @@ Veracruz ORFIS 2026 Data Science Pipeline (stdlib-only, zero dependencies).
 
 Pulls live official public-works records for all 212 Veracruz municipalities from
 ORFIS SIMVERP (https://sistemas.orfis.gob.mx/SIMVERP/api/), joins them with
-INEGI 2020 population (src/data/veracruzMunis.json), and computes reproducible
+INEGI 2020 population (frontend/public/data/states/30/munis.json), and computes reproducible
 civic analytics:
   - Per-capita investment ($/hab.), Z-score, and statewide percentile
   - Physical works vs. operational actions ratio
