@@ -40,7 +40,7 @@ Decisión de producto: el visor atiende **exclusivamente el estado de Veracruz**
 - `frontend/src/components/sidebar/OrfisSection.tsx` invoca `getAuditProvider('30')` de forma explícita.
 - `data-pipeline/validate_state.py` valida únicamente el esquema de los archivos de Veracruz (`--state 30`).
 
-Integrar otra entidad federativa es un **refactor de arquitectura**, no solo agregar datos: implica parametrizar esas dependencias fijas, registrar un proveedor que cumpla `StateAuditProvider`, generalizar el validador y contar con fuentes oficiales verificables. Cualquier propuesta debe abrirse con la plantilla *Propuesta de soporte multiestatal (refactor)*.
+Integrar otra entidad federativa es un **refactor de arquitectura**, no solo agregar datos: implica parametrizar esas dependencias fijas, registrar un proveedor que cumpla `StateAuditProvider`, generalizar el validador y contar con fuentes oficiales verificables. Cualquier propuesta debe abrirse con la plantilla *Propuesta de soporte multiestatal (refactor)*; el plan de trabajo y el checklist están en el issue [#10](https://github.com/FerLpz55/atlas-civico-veracruz/issues/10).
 
 ## 4. Cuándo agregar un `backend/` en el futuro
 
