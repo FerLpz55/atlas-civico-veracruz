@@ -1,10 +1,5 @@
 import type { VeracruzDataset } from '../state/useVeracruzStats';
-
-const intFmt = new Intl.NumberFormat('es-MX');
-const decFmt = new Intl.NumberFormat('es-MX', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+import { intFmt, oneDecFmt } from './sidebar/types';
 
 export function VeracruzAnalytics({
   stats,
@@ -13,7 +8,7 @@ export function VeracruzAnalytics({
   stats: VeracruzDataset;
   onSelectMuniId: (id: string) => void;
 }) {
-  const { summary, lorenz, histogram, regions, byMunicipality } = stats;
+  const { summary, lorenz, histogram, povertyEquity, regions, byMunicipality } = stats;
   const maxHist = Math.max(1, ...histogram.map((b) => b.count));
 
   const topByMonto = Object.values(byMunicipality)
@@ -27,7 +22,6 @@ export function VeracruzAnalytics({
     .slice(0, 8);
   const maxPc = Math.max(1, topByPerCapita[0]?.perCapita ?? 1);
 
-  // Lorenz SVG geometry
   const lW = 320;
   const lH = 148;
   const lPad = 24;
@@ -58,35 +52,44 @@ export function VeracruzAnalytics({
           <div className="gm-fact-row">
             <span>Inversión total registrada</span>
             <strong className="tabular-nums">
-              ${decFmt.format(summary.totalMonto / 1e9)} mil M MXN
+              ${oneDecFmt.format(summary.totalMonto / 1e9)} mil M MXN
             </strong>
           </div>
           <div className="gm-fact-row">
-            <span>Promedio / Mediana por hab.</span>
+            <span>Promedio estatal / Mediana por hab.</span>
             <strong className="tabular-nums">
               ${intFmt.format(Math.round(summary.avgPerCapitaState))} / $
               {intFmt.format(Math.round(summary.medianPerCapita))}
             </strong>
           </div>
           <div className="gm-fact-row">
-            <span>Participación de los 10 mayores</span>
-            <strong className="tabular-nums">{summary.top10SharePct}% del total</strong>
+            <span>Los 10 de mayor presupuesto</span>
+            <strong className="tabular-nums">
+              {summary.top10SharePct}% del gasto
+              {summary.top10PopSharePct !== undefined ? ` (${summary.top10PopSharePct}% de hab.)` : ''}
+            </strong>
           </div>
           <div className="gm-fact-row">
-            <span>Participación de los 20 mayores</span>
-            <strong className="tabular-nums">{summary.top20SharePct}% del total</strong>
+            <span>Los 20 de mayor presupuesto</span>
+            <strong className="tabular-nums">
+              {summary.top20SharePct}% del gasto
+              {summary.top20PopSharePct !== undefined ? ` (${summary.top20PopSharePct}% de hab.)` : ''}
+            </strong>
           </div>
         </div>
+        <p className="gm-note">
+          Cifras por habitante calculadas con población oficial del Censo INEGI 2020.
+        </p>
       </div>
 
-      {/* Concentración del gasto público */}
+      {/* Reparto del gasto frente a la población */}
       <div className="gm-section">
-        <h2 className="gm-section-title">Concentración del gasto público</h2>
+        <h2 className="gm-section-title">Reparto del gasto frente a la población</h2>
         <svg
           viewBox={`0 0 ${lW} ${lH}`}
           className="ver-chart-svg"
           role="img"
-          aria-label={`Gráfica de concentración del gasto en los 212 municipios de Veracruz. Los 10 municipios con mayor presupuesto reúnen el ${summary.top10SharePct}% del total.`}
+          aria-label={`Gráfica de reparto del presupuesto frente a la población en los ${summary.municipalities} municipios de Veracruz. Los 10 municipios con mayor monto reúnen el ${summary.top10SharePct}% del gasto y el ${summary.top10PopSharePct ?? 30.3}% de los habitantes.`}
         >
           <line
             x1={lPad}
@@ -100,17 +103,16 @@ export function VeracruzAnalytics({
           <path d={lPath} fill="none" stroke="#1E3A5F" strokeWidth="2" />
           <text x={lPad} y={lH - 8} className="ver-svg-label">0%</text>
           <text x={lW / 2} y={lH - 8} textAnchor="middle" className="ver-svg-label">
-            Municipios (de menor a mayor monto)
+            Población acumulada (menor a mayor $/hab.)
           </text>
           <text x={lW - lPad} y={lH - 8} textAnchor="end" className="ver-svg-label">100%</text>
           <text x={lPad + 4} y={lPad + 10} className="ver-svg-label">
-            Línea de reparto igualitario (- - -)
+            Reparto igualitario por habitante (- - -)
           </text>
         </svg>
         <p className="gm-note">
-          Mientras más se separa la línea curva de la diagonal, más se concentra el presupuesto en
-          pocos municipios. Los 10 con mayor monto reúnen el{' '}
-          <strong>{summary.top10SharePct}%</strong> del gasto estatal.
+          Mientras más cerca está la curva de la diagonal, más parecido es el gasto por habitante
+          entre municipios grandes y pequeños.
         </p>
       </div>
 
@@ -139,6 +141,75 @@ export function VeracruzAnalytics({
         </p>
       </div>
 
+      {/* Cruce ORFIS 2026 vs CONEVAL 2020 */}
+      {povertyEquity && povertyEquity.quartiles.length > 0 && (
+        <div className="gm-section">
+          <h2 className="gm-section-title">¿Llega más apoyo a los municipios con más pobreza?</h2>
+          <table className="gm-table">
+            <thead>
+              <tr>
+                <th scope="col">Nivel de pobreza</th>
+                <th scope="col" className="num">Total /hab.</th>
+                <th scope="col" className="num">Fondo social /hab.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {povertyEquity.quartiles.map((q) => (
+                <tr key={q.label}>
+                  <td>
+                    {q.label}{' '}
+                    <span className="gm-note">
+                      ({oneDecFmt.format(q.minPovertyPct)}–{oneDecFmt.format(q.maxPovertyPct)}%)
+                    </span>
+                  </td>
+                  <td className="num tabular-nums">${intFmt.format(Math.round(q.totalPerCapita))}</td>
+                  <td className="num tabular-nums">${intFmt.format(Math.round(q.faismunPerCapita))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="gm-note">
+            Los municipios con mayor pobreza reciben en promedio{' '}
+            <strong className="tabular-nums">{oneDecFmt.format(povertyEquity.faismunQ4ToQ1Ratio)}×</strong>{' '}
+            más fondo social (FAISMUN) por habitante que el grupo menos pobre (cruce ORFIS 2026 y
+            CONEVAL 2020).
+          </p>
+
+          {povertyEquity.priorityGaps.length > 0 && (
+            <>
+              <h3 className="gm-section-title" style={{ marginTop: '14px' }}>
+                Alta pobreza y menor inversión por habitante
+              </h3>
+              <div className="ver-bars">
+                {povertyEquity.priorityGaps.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    className="ver-bar-row"
+                    onClick={() => onSelectMuniId(g.id)}
+                  >
+                    <span className="ver-bar-meta">
+                      <span className="ver-bar-name">
+                        {g.name} ({oneDecFmt.format(g.pobreza)}% pobreza)
+                      </span>
+                      <span className="tabular-nums">${intFmt.format(Math.round(g.perCapita))}/hab.</span>
+                    </span>
+                    <span className="ver-bar-track">
+                      <span
+                        className="ver-bar-fill is-alert"
+                        style={{
+                          width: `${Math.max(8, Math.min(100, (g.perCapita / summary.medianPerCapita) * 100))}%`,
+                        }}
+                      />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Top 8 by total investment */}
       <div className="gm-section">
         <h2 className="gm-section-title">Mayor inversión total (Top 8)</h2>
@@ -152,7 +223,7 @@ export function VeracruzAnalytics({
             >
               <span className="ver-bar-meta">
                 <span className="ver-bar-name">{m.name}</span>
-                <span className="tabular-nums">${decFmt.format(m.monto / 1e6)} M</span>
+                <span className="tabular-nums">${oneDecFmt.format(m.monto / 1e6)} M</span>
               </span>
               <span className="ver-bar-track">
                 <span
@@ -209,7 +280,7 @@ export function VeracruzAnalytics({
                 <td>{r.region}</td>
                 <td className="num tabular-nums">{r.munis}</td>
                 <td className="num tabular-nums">${intFmt.format(Math.round(r.perCapita))}</td>
-                <td className="num tabular-nums">${decFmt.format(r.monto / 1e6)}M</td>
+                <td className="num tabular-nums">${oneDecFmt.format(r.monto / 1e6)}M</td>
               </tr>
             ))}
           </tbody>

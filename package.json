@@ -25,11 +25,13 @@
     "preview": "npm --workspace frontend run preview",
     "typecheck": "npm --workspace frontend run typecheck",
     "test": "node frontend/tests/run-tests.mjs",
+    "test:analytics": "python data-pipeline/test_analytics.py",
     "check:arch": "node data-pipeline/check_architecture.mjs",
     "validate:data": "python data-pipeline/validate_state.py --state 30",
-    "check": "npm run typecheck && npm run check:arch && npm run test && npm run validate:data",
+    "check": "npm run typecheck && npm run check:arch && npm run test && npm run test:analytics && npm run validate:data",
     "pipeline:topo": "node data-pipeline/build_veracruz_topo.mjs",
     "pipeline:stats": "python data-pipeline/build_veracruz_stats.py",
+    "pipeline:stats:recompute": "python data-pipeline/build_veracruz_stats.py --recompute",
     "sync:photos": "node data-pipeline/fetch_orfis_photos.mjs"
   },
   "devDependencies": {

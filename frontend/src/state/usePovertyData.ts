@@ -28,11 +28,17 @@ export function usePovertyData() {
     let cancelled = false;
     if (!cachedPromise) {
       cachedPromise = fetch('/data/states/30/pobreza-2020.json')
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json() as Promise<VeracruzPovertyDataset>;
+        })
+        .catch(() => {
+          cachedPromise = null;
+          return null;
+        });
     }
     cachedPromise.then((res) => {
-      if (!cancelled && res) setData(res as VeracruzPovertyDataset);
+      if (!cancelled && res) setData(res);
     });
     return () => {
       cancelled = true;

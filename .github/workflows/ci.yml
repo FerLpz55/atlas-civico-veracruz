@@ -37,6 +37,9 @@ jobs:
       - name: Run unit & security tests
         run: npm run test
 
+      - name: Run Python analytics tests
+        run: npm run test:analytics
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
