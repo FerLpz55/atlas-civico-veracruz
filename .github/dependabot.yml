@@ -4,7 +4,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     groups:
       npm-minor-patch:
         patterns:
@@ -12,7 +12,21 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Solo parches dentro de la version mayor actual; los saltos mayores se revisan a mano.
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+      # esbuild esta en 0.x: un salto de minor tambien puede romper.
+      - dependency-name: esbuild
+        update-types:
+          - version-update:semver-minor
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
