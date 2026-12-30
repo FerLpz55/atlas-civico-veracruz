@@ -3,46 +3,26 @@
 [![CI](https://github.com/FerLpz55/atlas-civico-veracruz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FerLpz55/atlas-civico-veracruz/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-Visor cartográfico 2D/3D y plataforma abierta de consulta ciudadana para el **estado de Veracruz**, con énfasis en el ejercicio fiscal **2026** (ORFIS SIMVERP) e historial **2015–2026**, indicadores sociodemográficos del **INEGI (Censo 2020)**, medición municipal de pobreza del **CONEVAL (2020)** y clima/radar en vivo.
+Visor cartográfico 2D/3D para consultar obra pública, inversión, pobreza y clima en los 212 municipios de Veracruz. Los datos de obra vienen de ORFIS SIMVERP (ejercicio 2026 e historial 2015–2026), los sociodemográficos del Censo 2020 del INEGI y la medición de pobreza de CONEVAL 2020.
 
-- **Sitio en producción:** [https://rewind-2026.amplify.app/](https://rewind-2026.amplify.app/)
-- **Guía para colaboradores:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Arquitectura:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Código de conducta:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- **Seguridad:** [SECURITY.md](SECURITY.md)
+Sitio en producción: <https://rewind-2026.amplify.app/>
 
-## Alcance
+## Solo Veracruz
 
-> **Cobertura:** únicamente el **estado de Veracruz** (clave INEGI `30`) con **todos sus municipios (212)**. No incluye otras entidades federativas.
+Este visor cubre únicamente el estado de Veracruz (clave INEGI `30`) con todos sus municipios (212). No hay soporte para otras entidades.
 
-Aunque el contrato `StateAuditProvider` y la carpeta `frontend/public/data/states/30/` dejan espacio para crecer, la implementación actual **no es multiestatal**: hay rutas `data/states/30/`, geometrías y el código de estado `'30'` fijos en varios módulos. Integrar otro estado es un refactor de arquitectura, no solo agregar datos; consulta [docs/ARCHITECTURE.md §3](docs/ARCHITECTURE.md#3-alcance-actual-solo-el-estado-de-veracruz-clave-30-212-municipios).
+El contrato `StateAuditProvider` y la carpeta `frontend/public/data/states/30/` dejan la puerta abierta a más estados, pero hoy las rutas `data/states/30/`, las geometrías y el código `'30'` están fijos en varios módulos. Agregar otro estado implica refactorizar eso, no solo subir datos. El detalle está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#3-alcance-actual-solo-el-estado-de-veracruz-clave-30-212-municipios).
 
-## Capacidades principales
+## Qué tiene el visor
 
-- **Cartografía 2D/3D satelital:** MapLibre GL con relieve DEM (`maplibre-contour`), imágenes Esri World Imagery y límites oficiales de los 212 municipios en TopoJSON cuantizado.
-- **Cuatro capas temáticas uniformes:**
-  1. *Obras y puntos 2026* (`4,605` obras georreferenciadas y validadas dentro del polígono municipal).
-  2. *Inversión $/hab.* (ejercicio 2026 FAISMUN / FORTAMUNDF / otros fondos).
-  3. *Pobreza* (CONEVAL 2020 con 6 carencias sociales).
-  4. *Lluvia en vivo* (radar RainViewer y pronóstico Open-Meteo por municipio).
-- **Fiscalización ciudadana ORFIS (2015–2026):** consulta por municipio, filtro de obras/acciones sin acentos, descarga CSV, ficha oficial en SIMVERP y galería fotográfica de avance físico (`646` obras indexadas).
-- **Enlaces profundos:** estado de la vista compartible por URL (municipio, año y obra).
+- Mapa 2D/3D con MapLibre GL, relieve (`maplibre-contour`), imágenes satelitales de Esri y límites municipales del INEGI en TopoJSON.
+- Cuatro capas: obras y puntos 2026 (4,605 obras georreferenciadas), inversión por habitante, pobreza (CONEVAL 2020) y lluvia en vivo (radar RainViewer y pronóstico Open-Meteo).
+- Consulta de fiscalización ORFIS por municipio (2015–2026), con búsqueda sin acentos, descarga CSV, enlace a la ficha de SIMVERP y galería de avance físico (646 obras con fotos).
+- Enlaces directos a municipio, año y obra desde la URL.
 
-## Stack tecnológico
+## Cómo levantarlo
 
-| Capa | Tecnología |
-| :--- | :--- |
-| Interfaz | React 19 + TypeScript 5.8 (modo estricto) |
-| Build y desarrollo | Vite 6 (`npm workspaces`) |
-| Mapas | MapLibre GL 5, `maplibre-contour`, Turf |
-| Iconografía | `@fluentui/react-icons` |
-| Datos offline | Python >= 3.10 (solo biblioteca estándar) y Node.js >= 20 |
-| Hosting | AWS Amplify Gen 3 (sitio estático en `dist/`) |
-| CI | GitHub Actions (tipos, arquitectura, pruebas, auditoría y build) |
-
-## Inicio rápido
-
-Requisitos: **Node.js >= 20** (`.nvmrc`) y **Python >= 3.10** (solo para el pipeline de datos).
+Necesitas Node.js 20 o superior (está en `.nvmrc`) y Python 3.10 o superior solo si vas a tocar el pipeline de datos.
 
 ```bash
 git clone https://github.com/FerLpz55/atlas-civico-veracruz.git
@@ -51,92 +31,70 @@ npm ci
 npm run dev
 ```
 
-Abre `http://localhost:5173`. El proxy local de desarrollo reenvía consultas en vivo a ORFIS (`/api/orfis-obra`) y requiere conexión a internet; las capas basadas en los JSON estáticos del repositorio funcionan sin ella.
+La app queda en `http://localhost:5173`. En desarrollo, el proxy local (`/api/orfis-obra`) consulta ORFIS en vivo, así que esa parte necesita internet. Los datos que vienen en los JSON del repositorio se cargan sin conexión.
 
-### Comandos disponibles (desde la raíz)
+## Comandos
 
-| Comando | Propósito |
+Todos se corren desde la raíz:
+
+| Comando | Qué hace |
 | :--- | :--- |
-| `npm run dev` | Inicia el frontend en modo desarrollo. |
-| `npm run build` | Compila TypeScript y genera el bundle de producción en `dist/`. |
-| `npm run preview` | Sirve `dist/` localmente para pruebas de producción. |
-| `npm run check` | Ejecuta `typecheck` + `check:arch` + `test` + `validate:data`. |
-| `npm run typecheck` | Verifica tipos con `tsc --noEmit`. |
+| `npm run dev` | Levanta el frontend en desarrollo. |
+| `npm run build` | Compila TypeScript y arma el sitio de producción en `dist/`. |
+| `npm run preview` | Sirve `dist/` para probar el build. |
+| `npm run check` | Corre `typecheck`, `check:arch`, `test` y `validate:data`. |
+| `npm run typecheck` | Revisa tipos con `tsc --noEmit`. |
 | `npm test` | Pruebas unitarias de seguridad y deep-links. |
-| `npm run check:arch` | Valida fronteras modulares, iconos y límites de tamaño de archivo. |
-| `npm run validate:data` | Audita los datasets de Veracruz (212 municipios) y exige 0 errores. |
-| `npm run pipeline:topo` | Regenera TopoJSON y `munis.json` desde el Marco Geoestadístico. |
+| `npm run check:arch` | Revisa fronteras entre módulos, iconos y tamaño de archivos. |
+| `npm run validate:data` | Valida los datos de Veracruz; debe dar 0 errores. |
+| `npm run pipeline:topo` | Regenera el TopoJSON y `munis.json` desde el Marco Geoestadístico. |
 | `npm run pipeline:stats` | Recalcula `stats-2026.json` desde ORFIS SIMVERP. |
 | `npm run sync:photos` | Reindexa `photos-2026.json` desde SIMVERP. |
 
-## Datos y fuentes oficiales
+## Datos
 
-| Fuente | Cobertura | Uso en la plataforma |
+| Fuente | Cobertura | Para qué se usa |
 | :--- | :--- | :--- |
-| **ORFIS SIMVERP** (`sistemas.orfis.gob.mx`) | 2015–2026 (activo **2026**, `e=14`) | Obras públicas, techos PGI, montos y evidencia fotográfica. |
-| **INEGI** (Marco Geoestadístico / Censo 2020) | 212 municipios | Población, vivienda y polígonos municipales oficiales. |
-| **CONEVAL** (Pobreza Municipal 2020) | 212 municipios | Pobreza moderada/extrema y 6 carencias sociales. |
-| **Open-Meteo y RainViewer** | Tiempo real | Condiciones meteorológicas y radar de lluvia en vivo. |
+| ORFIS SIMVERP (`sistemas.orfis.gob.mx`) | 2015–2026 (2026 activo, `e=14`) | Obras, techos PGI, montos y fotos. |
+| INEGI (Marco Geoestadístico / Censo 2020) | 212 municipios | Población, vivienda y polígonos. |
+| CONEVAL (Pobreza Municipal 2020) | 212 municipios | Pobreza moderada, extrema y 6 carencias. |
+| Open-Meteo y RainViewer | Tiempo real | Pronóstico y radar de lluvia. |
 
-### Organización de los datos
-
-Los datasets se sirven como archivos estáticos bajo demanda (sin inflar el bundle JS):
+Los archivos están en `frontend/public/data/states/30/` y se cargan bajo demanda:
 
 ```text
-frontend/public/data/states/
-├── index.json              # Catálogo de estados (hoy solo Veracruz, clave 30)
-└── 30/
-    ├── munis.json          # 212 municipios
-    ├── topology.json       # Límites municipales en TopoJSON cuantizado
-    ├── stats-2026.json     # Población, inversión y estadísticas 2026
-    ├── pobreza-2020.json   # Pobreza y carencias CONEVAL 2020
-    ├── obras-2026.json     # 4,605 obras georreferenciadas (2026)
-    └── photos-2026.json    # Índice de evidencia fotográfica (646 obras)
+munis.json          212 municipios
+topology.json       límites municipales en TopoJSON
+stats-2026.json     población, inversión y estadísticas 2026
+pobreza-2020.json   pobreza y carencias (CONEVAL)
+obras-2026.json     4,605 obras georreferenciadas
+photos-2026.json    índice de fotos (646 obras)
 ```
 
-- **Regla de veracidad:** prohibido inventar polígonos, presupuestos estimados o eventos sin respaldo oficial. Toda modificación a los datos debe pasar `npm run validate:data` con **0 errores**.
-- **Snapshot 2026 validado:** 212 municipios, 4,605 obras GPS, 646 obras con fotos, monto total **$19,954,259,378.71 MXN**.
+El corte actual tiene 212 municipios, 4,605 obras con GPS, 646 con fotos y un monto de $19,954,259,378.71 MXN. No se inventan polígonos, montos ni eventos para rellenar huecos: todo dato nuevo debe venir de una fuente oficial y pasar `npm run validate:data`.
 
-## Arquitectura (sin `backend/`)
-
-```text
-frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/src/providers/*  ──▶  frontend/src/api/*
-             │                           │                            │
-             └───────────────────────────┴────────────────────────────┴──▶  frontend/src/domain/types.ts
-```
-
-El proyecto es un **monolito modular estático**: todos los datos son públicos de solo lectura, se procesan offline en `data-pipeline/` y se sirven como JSON estáticos desde AWS Amplify CDN. No hay base de datos ni sesiones de usuario, lo que reduce costo y superficie de ataque. El detalle de las decisiones y cuándo tendría sentido agregar un `backend/` está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y las convenciones de código en [AGENTS.md](AGENTS.md).
+## Cómo está armado
 
 ```text
 atlas-civico-veracruz/
-├── frontend/             # App web estática (React + Vite + MapLibre GL + proxy local de desarrollo)
-├── data-pipeline/        # ETL offline Python/Node, validación de datos y guardián arquitectónico
-├── docs/                 # Decisiones técnicas (ARCHITECTURE.md)
-└── .github/              # CI, Dependabot, plantillas de Issues y Pull Requests
+├── frontend/       App estática: React 19, Vite 6, TypeScript y MapLibre GL
+├── data-pipeline/  Scripts Python/Node de extracción, validación y arquitectura
+├── docs/           Decisiones técnicas
+└── .github/        CI, Dependabot y plantillas de issues y PRs
 ```
 
-## Calidad y seguridad
+No hay `backend/` ni base de datos. Los datos se procesan offline y se publican como JSON estáticos en AWS Amplify Gen 3, así que el sitio no tiene sesiones ni estado propio. Las dependencias del frontend van en una sola dirección: componentes y estado consumen `providers`, que usan `api`, y todo comparte tipos en `domain/types.ts`. Las reglas completas están en [AGENTS.md](AGENTS.md) y el porqué de la arquitectura en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-- **CI en cada push y PR:** `typecheck`, `check:arch`, pruebas unitarias, `npm audit --omit=dev`, validación de datos y build de producción.
-- **Seguridad del cliente:** `Content-Security-Policy` estricta, cabeceras de seguridad en `preview`/`customHttp.yml`, neutralización de inyección de fórmulas en CSV y validación de URLs externas.
-- **Reporte responsable:** no publiques vulnerabilidades en issues públicos; sigue [SECURITY.md](SECURITY.md).
+## Calidad y despliegue
 
-## Despliegue en AWS Amplify Gen 3
+En cada push y PR, GitHub Actions corre `typecheck`, `check:arch`, las pruebas, `npm audit --omit=dev`, la validación de datos y el build. El build se hace con `frontend/vite.config.ts` directo a `dist/`; la configuración de Amplify está en `amplify.yml`, `amplify.jsonc` y `customHttp.yml` (cabeceras y CSP). La política de seguridad se genera desde `frontend/security/cspPolicy.mjs`.
 
-El repositorio incluye `amplify.yml`, `amplify.jsonc`, `customHttp.yml` (cabeceras de seguridad y `Content-Security-Policy`), `.npmrc` y `.nvmrc`. `frontend/vite.config.ts` compila directo hacia `dist/` en la raíz para mantener compatibilidad con AWS Amplify Hosting.
+Si encuentras una vulnerabilidad, no la publiques en un issue: sigue [SECURITY.md](SECURITY.md).
 
 ## Licencia y datos
 
-- **Código:** [MIT](LICENSE).
-- **Datos e imágenes de terceros:** los datasets de ORFIS (SIMVERP), INEGI (Marco Geoestadístico y Censo 2020), CONEVAL (Pobreza Municipal 2020), las imágenes satelitales de Esri/Maxar, el radar de RainViewer, el pronóstico de Open-Meteo y las fotografías de Wikimedia conservan los términos y la atribución de sus fuentes originales. La licencia MIT cubre el código de la aplicación y no sustituye esas condiciones.
-- El mapa muestra la atribución visible de imágenes y radar; al reutilizar los datasets, cita la fuente oficial correspondiente.
+El código está bajo licencia [MIT](LICENSE). Los datos de ORFIS, INEGI, CONEVAL, las imágenes de Esri/Maxar, el radar de RainViewer, el pronóstico de Open-Meteo y las fotos de Wikimedia siguen siendo de sus fuentes y conservan sus términos y atribución; la MIT aplica al código, no a esos contenidos. El mapa ya muestra la atribución visible; si reutilizas los datos, cita la fuente oficial.
 
-## Cómo colaborar
+## Contribuir
 
-El visor cubre únicamente el estado de Veracruz (clave 30) con todos sus municipios (212). Puedes contribuir con correcciones de datos, mejoras de accesibilidad, documentación o código:
-
-1. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).
-2. Abre un issue con la plantilla correspondiente (error, verificación de datos o propuesta de soporte multiestatal).
-3. Envía un Pull Request verificando que `npm run check` y `npm run build` terminen con 0 errores.
-
-¿Dudas o ideas? Abre un [issue](https://github.com/FerLpz55/atlas-civico-veracruz/issues) o un [Pull Request](https://github.com/FerLpz55/atlas-civico-veracruz/pulls).
+Se aceptan correcciones de datos, mejoras de accesibilidad, documentación y código. Antes de mandar un PR, lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md). Los issues se abren con las plantillas del repositorio (error, verificación de datos o propuesta de soporte multiestatal), y el PR debe pasar `npm run check` y `npm run build`.
