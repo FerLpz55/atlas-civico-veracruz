@@ -100,7 +100,7 @@ export function RewindSidebar(props: GoogleMapsPanelProps) {
   const panelRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const { beginSheetDrag, moveSheetDrag, endSheetDrag } = useSheetDrag({
+  const { dragStateRef, beginSheetDrag, moveSheetDrag, endSheetDrag } = useSheetDrag({
     panelRef,
     sheetExpanded,
     onTogglePanel,

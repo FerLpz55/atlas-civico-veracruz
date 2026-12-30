@@ -95,5 +95,5 @@ export function useSheetDrag({
     [onTogglePanel, onToggleSheetExpand, panelRef, sheetExpanded]
   );
 
-  return { beginSheetDrag, moveSheetDrag, endSheetDrag };
+  return { dragStateRef, beginSheetDrag, moveSheetDrag, endSheetDrag };
 }
