@@ -14,9 +14,41 @@ export interface VeracruzMuniStat {
   fortamundf: number;
   otros: number;
   perCapita: number;
+  faismunPerCapita?: number;
   obraRatio: number;
   zScore: number;
+  robustZScore?: number;
   percentile: number;
+}
+
+export interface PovertyQuartileStat {
+  label: string;
+  minPovertyPct: number;
+  maxPovertyPct: number;
+  munis: number;
+  pop: number;
+  totalPerCapita: number;
+  faismunPerCapita: number;
+}
+
+export interface PriorityGapMuni {
+  id: string;
+  name: string;
+  pop: number;
+  pobreza: number;
+  extrema: number;
+  perCapita: number;
+  faismunPerCapita: number;
+}
+
+export interface PovertyEquitySummary {
+  spearmanTotalPerCapita: number;
+  spearmanFaismunTotal: number;
+  spearmanFaismunExtreme: number;
+  faismunQ4ToQ1Ratio: number;
+  gapThresholds: { minPovertyPct: number; maxPerCapita: number };
+  quartiles: PovertyQuartileStat[];
+  priorityGaps: PriorityGapMuni[];
 }
 
 export interface VeracruzDataset {
@@ -35,13 +67,18 @@ export interface VeracruzDataset {
     p25PerCapita: number;
     p75PerCapita: number;
     stdevPerCapita: number;
+    madPerCapita?: number;
     giniMonto: number;
     giniPerCapita: number;
+    giniWeightedPerCapita?: number;
     top10SharePct: number;
     top20SharePct: number;
+    top10PopSharePct?: number;
+    top20PopSharePct?: number;
   };
   lorenz: Array<{ popPct: number; valPct: number }>;
   histogram: Array<{ label: string; count: number }>;
+  povertyEquity?: PovertyEquitySummary;
   regions: Array<{
     region: string;
     munis: number;
@@ -63,11 +100,17 @@ export function useVeracruzStats() {
     let cancelled = false;
     if (!cachedPromise) {
       cachedPromise = fetch('/data/states/30/stats-2026.json')
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json() as Promise<VeracruzDataset>;
+        })
+        .catch(() => {
+          cachedPromise = null;
+          return null;
+        });
     }
     cachedPromise.then((res) => {
-      if (!cancelled && res) setData(res as VeracruzDataset);
+      if (!cancelled && res) setData(res);
     });
     return () => {
       cancelled = true;

@@ -17,7 +17,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 ```
 
 ### Reglas de límites entre módulos
-1. **Ningún componente UI** (`frontend/src/components/**`) ni hook de estado (`frontend/src/state/**`) debe importar clientes crudos de APIs estatales (`frontend/src/api/orfis.ts`, etc.). Toda consulta externa entra por `frontend/src/providers/registry.ts` usando el contrato `StateAuditProvider` en `frontend/src/domain/types.ts`.
+1. **Ningún componente UI** (`frontend/src/components/**`), hook de estado (`frontend/src/state/**`) ni `App.tsx` debe importar clientes crudos (`frontend/src/api/orfis.ts`) ni proveedores concretos (`frontend/src/providers/orfisProvider.ts`). Toda consulta externa entra por `frontend/src/providers/registry.ts` usando `StateAuditProvider` en `frontend/src/domain/types.ts`, sin re-exports crudos desde el proveedor.
 2. **Sin dependencias inversas hacia UI:** los hooks de datos viven en `frontend/src/state/` (nunca dentro de `components/`), y ningún archivo en `state/`, `providers/` o `api/` debe hacer imports runtime desde `components/`.
 3. **Datos estáticos sin duplicar en el bundle:** los datasets del estado 30 van bajo `frontend/public/data/states/30/` (`munis.json`, `topology.json`, `zones-2026.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) y el catálogo en `frontend/public/data/states/index.json`, para carga bajo demanda (`fetch`) sin duplicarlos en `frontend/src/data/` ni inflar el bundle JS.
 4. **Cartografía bajo demanda cacheada por estado:** `frontend/src/utils/cartography.ts` descarga `/data/states/{code}/topology.json` y cachea el resultado en `Map<string, PreparedCartography>` (limpiando la promesa cacheada si el `fetch` falla para permitir reintento).
@@ -29,6 +29,8 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 
 - **Tamaño de archivo:** todo archivo de código (`.ts`, `.tsx`, `.css`, `.py`) debe mantenerse **< 500 líneas** (y estrictamente **< 1,000 líneas**, sin excepciones).
 - **TypeScript estricto en app y tests:** `npm run typecheck` debe compilar con **0 errores** tanto `tsconfig.json` como `tsconfig.test.json` (este último debe conservar `"types": ["vite/client", "node"]` para módulos transitivos que usan `import.meta.env`). Evita `any` salvo en límites explícitos de librerías externas sin tipado.
+- **Extracción de hooks y helpers:** al mover lógica fuera de un componente, revisa todas las referencias en JSX y confirma que no queden parámetros sin usar (`noUnusedParameters: true`) ni variables huérfanas antes de empujar.
+- **Uso de `openspec/`:** reservar `openspec/` para cambios grandes o ambiguos de producto (ej. issue `#10` multiestatal), convirtiendo sus escenarios `WHEN/THEN` en tests ejecutables en CI. Para fixes pequeños o refactors internos, usar `/plan` y `npm run check` sin acumular specs congeladas.
 - **Cero código muerto o andamiaje sin conectar:** no dejes hooks, proveedores o utilidades "preparadas para después" sin al menos un consumidor real en `src/` o `tests/` (`noUnusedLocals` de `tsc` no detecta archivos exportados huérfanos). Si se recorta o difiere alcance, elimina los archivos sin consumidores en el mismo cambio.
 - **Sin duplicación:** extrae helpers o componentes compartidos en lugar de copiar lógica.
 - **Búsqueda y filtros en español:** normaliza diacríticos (`NFD` sin tildes) mediante `normalizeSearchText()` para que `"panuco"`, `"cordoba"` o `"pavimentacion"` coincidan aunque el usuario omita acentos.
@@ -59,9 +61,9 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 
 ---
 
-## 5. Comandos de Desarrollo y Verificación (Windows PowerShell)
+## 5. Comandos de Desarrollo y Verificación (Linux / macOS / Windows)
 
-```powershell
+```bash
 # Desarrollo local
 npm run dev -- --port 5173
 
@@ -75,7 +77,7 @@ npm run check
 python data-pipeline/validate_state.py --state 30
 ```
 
-Antes de hacer `git push origin main`:
-1. Verifica que `npm run build` termine con código `0`.
-2. Verifica que `validate_state.py` reporte `0` errores.
+Flujo de integración en `main` (rama protegida con `CI / verify` y `REVIEW_REQUIRED`):
+1. Trabaja en rama + Pull Request; nunca te saltes la protección de `main` con `--admin` desde un agente.
+2. Verifica que `npm run check` y `npm run build` terminen con código `0` (o supervisa CI en el PR con `gh run watch` / `gh run view --log-failed` si el entorno local no tiene acceso a npm).
 3. Si tocaste UI o mapa, valida en navegador (escritorio `1440×900` y móvil `390×844`) con **0 errores en consola**.

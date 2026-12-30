@@ -89,6 +89,44 @@ def main() -> int:
     if sum_fisicas != summary_fisicas:
         errors.append(f"Suma obras físicas ({sum_fisicas}) != summary ({summary_fisicas})")
 
+    summary = stats.get("summary", {})
+    gini_w = summary.get("giniWeightedPerCapita", -1)
+    if not check_finite(gini_w) or not (0 <= float(gini_w) <= 1):
+        errors.append(f"giniWeightedPerCapita inválido: {gini_w}")
+    top10_pop = summary.get("top10PopSharePct", -1)
+    if not check_finite(top10_pop) or not (0 <= float(top10_pop) <= 100):
+        errors.append(f"top10PopSharePct inválido: {top10_pop}")
+
+    lorenz = stats.get("lorenz", [])
+    if not isinstance(lorenz, list) or len(lorenz) < 2:
+        errors.append("lorenz debe contener al menos 2 puntos")
+    else:
+        if lorenz[0].get("popPct") != 0 or lorenz[0].get("valPct") != 0:
+            errors.append("lorenz debe iniciar en (0, 0)")
+        if lorenz[-1].get("popPct") != 100 or lorenz[-1].get("valPct") != 100:
+            errors.append("lorenz debe terminar en (100, 100)")
+        for i in range(len(lorenz) - 1):
+            if lorenz[i]["popPct"] > lorenz[i + 1]["popPct"] or lorenz[i]["valPct"] > lorenz[i + 1]["valPct"]:
+                errors.append(f"lorenz no monótona en índice {i}")
+                break
+
+    hist = stats.get("histogram", [])
+    hist_sum = sum(int(b.get("count", 0)) for b in hist) if isinstance(hist, list) else -1
+    if hist_sum != int(summary.get("reportingMunicipalities", 0)):
+        errors.append(f"Suma histogram ({hist_sum}) != reportingMunicipalities")
+
+    peq = stats.get("povertyEquity", {})
+    for corr_key in ("spearmanTotalPerCapita", "spearmanFaismunTotal", "spearmanFaismunExtreme"):
+        val = peq.get(corr_key, 99)
+        if not check_finite(val) or not (-1 <= float(val) <= 1):
+            errors.append(f"povertyEquity.{corr_key} inválido: {val}")
+    quartiles = peq.get("quartiles", [])
+    if len(quartiles) != 4 or sum(int(q.get("munis", 0)) for q in quartiles) != len(munis):
+        errors.append("povertyEquity.quartiles debe tener 4 grupos que sumen todos los municipios")
+    for gap in peq.get("priorityGaps", []):
+        if gap.get("id") not in muni_ids:
+            errors.append(f"priorityGaps referencia municipio desconocido: {gap.get('id')}")
+
     for mid, row in pov_by_muni.items():
         p_tot = row.get("pobreza", -1)
         p_mod = row.get("moderada", -1)
