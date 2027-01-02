@@ -9,6 +9,7 @@ export type SearchableMunicipality = Pick<
 export function normalizeSearchText(value: string): string {
   return value
     .normalize('NFD')
+    // biome-ignore lint/suspicious/noMisleadingCharacterClass: explicit \u escapes for the Combining Diacritical Marks block, stripped after NFD.
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim();

@@ -71,8 +71,11 @@ npm run dev -- --port 5173
 # Verificación de tipos y build de producción
 npm run build
 
-# Verificación de arquitectura, tipos y datos
+# Verificación de arquitectura, tipos, lint (Biome) y datos
 npm run check
+
+# Smoke test de interfaz (Playwright, escritorio y móvil; requiere build)
+npm run build && npm run test:e2e
 
 # Auditoría directa de datasets estatales
 python data-pipeline/validate_state.py --state 30
@@ -81,4 +84,4 @@ python data-pipeline/validate_state.py --state 30
 Flujo de integración en `main` (rama protegida con `CI / verify` y `REVIEW_REQUIRED`):
 1. Trabaja en rama + Pull Request; nunca te saltes la protección de `main` con `--admin` desde un agente.
 2. Verifica que `npm run check` y `npm run build` terminen con código `0` (o supervisa CI en el PR con `gh run watch` / `gh run view --log-failed` si el entorno local no tiene acceso a npm).
-3. Si tocaste UI o mapa, valida en navegador (escritorio `1440×900` y móvil `390×844`) con **0 errores en consola**.
+3. Si tocaste UI o mapa, corre `npm run test:e2e` (escritorio `1440×900` y móvil `390×844`, **0 errores en consola**; spec `openspec/specs/quality-gates`) y revisa a ojo el cambio en navegador.

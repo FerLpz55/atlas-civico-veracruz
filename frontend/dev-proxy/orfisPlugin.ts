@@ -30,10 +30,9 @@ function parseOrfisDetailHtml(html: string): { photos: OrfisPhoto[] } {
   const itemRegex =
     /<div class="item[^"]*">\s*<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>[\s\S]*?<p class="small">([^<]*)<\/p>/gi;
 
-  let match: RegExpExecArray | null;
-  while ((match = itemRegex.exec(html)) !== null) {
+  for (const match of html.matchAll(itemRegex)) {
     const url = match[1]?.trim();
-    if (url && url.startsWith('https://sim.orfis.gob.mx/')) {
+    if (url?.startsWith('https://sim.orfis.gob.mx/')) {
       photos.push({
         url,
         caption: decodeHtmlEntities(match[2] || ''),

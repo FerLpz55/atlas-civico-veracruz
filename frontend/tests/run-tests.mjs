@@ -17,6 +17,7 @@ const testFiles = [
   'orfis-resumen.test.ts',
   'coords.test.ts',
   'state-catalog.test.ts',
+  'orfis-client.test.ts',
 ];
 
 try {

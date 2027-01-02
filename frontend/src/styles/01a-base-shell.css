@@ -262,3 +262,11 @@ body,
   font-size: 0.86rem;
   color: var(--gm-ink-sub);
 }
+
+/* Control groups use <fieldset> for semantics; drop the UA box so component classes define the look. */
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}

@@ -232,7 +232,7 @@ export function buildBaseMapStyle(showContours: boolean): maplibregl.StyleSpecif
   };
 }
 
-export const smoothEaseOut = (t: number) => 1 - Math.pow(1 - t, 3);
+export const smoothEaseOut = (t: number) => 1 - (1 - t) ** 3;
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&

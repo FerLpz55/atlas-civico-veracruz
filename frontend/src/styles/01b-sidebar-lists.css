@@ -223,6 +223,29 @@
 
 .gm-table tbody tr {
   cursor: pointer;
+  position: relative;
+}
+
+/* The row action is a real button in the first cell; ::after stretches its hit area over the row. */
+.gm-row-btn {
+  all: unset;
+  cursor: pointer;
+}
+
+.gm-row-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Scoped to .gm-table so it outranks the global :focus-visible outline loaded later. */
+.gm-table .gm-row-btn:focus-visible {
+  outline: none;
+}
+
+.gm-table .gm-row-btn:focus-visible::after {
+  outline: 2px solid #1E3A5F;
+  outline-offset: -2px;
 }
 
 .gm-table tbody tr:hover td {

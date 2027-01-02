@@ -131,10 +131,10 @@ export function OrfisSection({
         </div>
 
         {orfisLoading && (
-          <div className="orfis-loading" role="status">
+          <output className="orfis-loading">
             <progress className="orfis-progress" aria-label="Cargando datos del ORFIS" />
             <span>Consultando registro oficial del ORFIS…</span>
-          </div>
+          </output>
         )}
 
         {orfisError && (
@@ -198,12 +198,11 @@ export function OrfisSection({
                     Cargando fotografías de avance físico…
                   </p>
                 ) : orfisObraPhotos.length > 0 ? (
-                  <div className="orfis-photo-strip" role="list">
+                  <div className="orfis-photo-strip">
                     {orfisObraPhotos.map((ph, idx) => (
                       <button
                         key={`${ph.url}-${idx}`}
                         type="button"
-                        role="listitem"
                         className="orfis-photo-item"
                         onClick={() => onOpenLightbox(idx)}
                         aria-label={`Ampliar foto ${idx + 1} (${ph.month}): ${ph.caption}`}
@@ -318,10 +317,10 @@ export function OrfisSection({
         </div>
 
         {orfisHistoryLoading && (
-          <div className="orfis-loading" role="status">
+          <output className="orfis-loading">
             <progress className="orfis-progress" aria-label="Cargando histórico ORFIS" />
             <span>Consultando 12 ejercicios fiscales en ORFIS (2015–2026)…</span>
-          </div>
+          </output>
         )}
 
         {orfisHistoryRows.length > 0 && (
@@ -342,10 +341,18 @@ export function OrfisSection({
                 {orfisHistoryRows.map((row) => (
                   <tr
                     key={row.ejercicioId}
-                    onClick={() => onChangeOrfisEjercicio(row.ejercicioId)}
                     style={{ fontWeight: row.ejercicioId === orfisEjercicioId ? 600 : 400 }}
                   >
-                    <td className="tabular-nums">{row.year}</td>
+                    <td className="tabular-nums">
+                      <button
+                        type="button"
+                        className="gm-row-btn"
+                        aria-pressed={row.ejercicioId === orfisEjercicioId}
+                        onClick={() => onChangeOrfisEjercicio(row.ejercicioId)}
+                      >
+                        {row.year}
+                      </button>
+                    </td>
                     <td className="num tabular-nums">{row.fisicas}</td>
                     <td className="num tabular-nums">{row.total}</td>
                     <td className="num tabular-nums">${decFmt.format(row.monto / 1e6)}M</td>
@@ -383,8 +390,16 @@ export function OrfisSection({
                   const c = orfisCountsByMuni[m.id];
                   if (!c) return null;
                   return (
-                    <tr key={m.id} onClick={() => onSelectMunicipality(m)}>
-                      <td>{m.name}</td>
+                    <tr key={m.id}>
+                      <td>
+                        <button
+                          type="button"
+                          className="gm-row-btn"
+                          onClick={() => onSelectMunicipality(m)}
+                        >
+                          {m.name}
+                        </button>
+                      </td>
                       <td className="num tabular-nums">{c.fisicas}</td>
                       <td className="num tabular-nums">{c.total}</td>
                       <td className="num tabular-nums">${decFmt.format(c.monto / 1e6)}M</td>

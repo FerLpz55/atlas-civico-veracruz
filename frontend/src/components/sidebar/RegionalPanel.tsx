@@ -174,8 +174,16 @@ export function RegionalPanel({
               </thead>
               <tbody>
                 {veracruzStats.regions.map((r) => (
-                  <tr key={r.region} onClick={() => handleJumpToRegion(r.region)}>
-                    <td>{r.region}</td>
+                  <tr key={r.region}>
+                    <td>
+                      <button
+                        type="button"
+                        className="gm-row-btn"
+                        onClick={() => handleJumpToRegion(r.region)}
+                      >
+                        {r.region}
+                      </button>
+                    </td>
                     <td className="num tabular-nums">{r.munis}</td>
                     <td className="num tabular-nums">${intFmt.format(Math.round(r.perCapita))}</td>
                     <td className="num tabular-nums">${oneDecFmt.format(r.monto / 1e6)}M</td>
@@ -267,7 +275,7 @@ export function RegionalPanel({
           <div className="gm-section-head" style={{ marginBottom: '10px' }}>
             <h2 className="gm-section-title" style={{ margin: 0 }}>
               {regionFilter === 'todos'
-                ? `Los 212 municipios`
+                ? 'Los 212 municipios'
                 : `${regionFilter} (${sortedFilteredMunis.length})`}
             </h2>
             <label className="gm-sort-control">
@@ -285,7 +293,7 @@ export function RegionalPanel({
             </label>
           </div>
 
-          <div className="gm-event-filters" role="group" aria-label="Filtrar por región">
+          <fieldset className="gm-event-filters" aria-label="Filtrar por región">
             {VERACRUZ_REGIONS.map((region) => (
               <button
                 key={region}
@@ -300,7 +308,7 @@ export function RegionalPanel({
                 {region === 'todos' ? `Todos (${catalog.municipalities.length})` : region}
               </button>
             ))}
-          </div>
+          </fieldset>
 
           <ul className="gm-place-list">
             {visibleMunis.map((m) => {

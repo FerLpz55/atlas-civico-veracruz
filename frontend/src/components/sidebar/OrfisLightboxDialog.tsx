@@ -28,6 +28,7 @@ export function OrfisLightboxDialog({
     lightboxIdx !== null && photos[lightboxIdx] ? photos[lightboxIdx] : null;
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is a mouse shortcut; <dialog> already closes with Escape.
     <dialog
       ref={dialogRef}
       className="orfis-lightbox"

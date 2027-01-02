@@ -271,10 +271,10 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
           </div>
 
           {searchFocused && query.trim().length > 0 && (
-            <ul className="gm-autocomplete" role="listbox" aria-label="Resultados en Veracruz">
+            <ul className="gm-autocomplete" aria-label="Resultados en Veracruz">
               {searchResults.length === 0 ? (
-                <li className="gm-auto-empty" role="status">
-                  Sin resultados para &ldquo;{query.trim()}&rdquo;
+                <li className="gm-auto-empty">
+                  <output>Sin resultados para &ldquo;{query.trim()}&rdquo;</output>
                 </li>
               ) : (
                 searchResults.map((item) => (

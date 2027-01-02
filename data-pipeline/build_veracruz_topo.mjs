@@ -28,6 +28,7 @@ const ALTAS_MONTANAS_INEGI = new Set([
 const slugify = (str) =>
   String(str ?? '')
     .normalize('NFD')
+    // biome-ignore lint/suspicious/noMisleadingCharacterClass: explicit \u escapes for the Combining Diacritical Marks block, stripped after NFD.
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -36,6 +37,7 @@ const slugify = (str) =>
 const norm = (s) =>
   String(s ?? '')
     .normalize('NFD')
+    // biome-ignore lint/suspicious/noMisleadingCharacterClass: explicit \u escapes for the Combining Diacritical Marks block, stripped after NFD.
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
     .replace(/\s+/g, ' ')
@@ -48,7 +50,7 @@ const orfisEntes = await fetch(
 const orfisByAgem = new Map();
 const orfisByName = new Map();
 for (const e of orfisEntes) {
-  if (e.Agem) orfisByAgem.set('30' + String(e.Agem).padStart(3, '0'), e);
+  if (e.Agem) orfisByAgem.set(`30${String(e.Agem).padStart(3, '0')}`, e);
   orfisByName.set(norm(e.Ds), e);
 }
 console.log('ORFIS entes loaded:', orfisEntes.length);
@@ -67,7 +69,7 @@ const munis = [];
 
 for (const f of geo.features || []) {
   const p = f.properties || {};
-  const inegi = String(p.cvegeo || ('30' + String(p.cve_agem || '').padStart(3, '0')));
+  const inegi = String(p.cvegeo || (`30${String(p.cve_agem || '').padStart(3, '0')}`));
   const officialName = String(p.nom_agem || '').trim();
   const id = CORE_SLUG_BY_INEGI[inegi] || slugify(officialName);
   const orfis = orfisByAgem.get(inegi) || orfisByName.get(norm(officialName));

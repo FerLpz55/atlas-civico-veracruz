@@ -42,9 +42,11 @@ Todos se corren desde la raíz:
 | `npm run dev` | Levanta el frontend en desarrollo. |
 | `npm run build` | Compila TypeScript y arma el sitio de producción en `dist/`. |
 | `npm run preview` | Sirve `dist/` para probar el build. |
-| `npm run check` | Corre `typecheck`, `check:arch`, `test` y `validate:data`. |
+| `npm run check` | Corre `typecheck`, `lint`, `check:arch`, `test`, `test:analytics` y `validate:data`. |
 | `npm run typecheck` | Revisa tipos con `tsc --noEmit`. |
-| `npm test` | Pruebas unitarias de seguridad y deep-links. |
+| `npm run lint` | Lint con Biome (incluye reglas de accesibilidad); debe dar 0 errores. |
+| `npm test` | Pruebas unitarias (seguridad, deep-links, búsqueda, catálogo y caché ORFIS). |
+| `npm run test:e2e` | Smoke test con Playwright en escritorio y móvil sobre el build (`npm run build` antes). |
 | `npm run check:arch` | Revisa fronteras entre módulos, iconos y tamaño de archivos. |
 | `npm run validate:data` | Valida los datos de Veracruz; debe dar 0 errores. |
 | `npm run pipeline:topo` | Regenera el TopoJSON y `munis.json` desde el Marco Geoestadístico. |
@@ -89,7 +91,7 @@ No hay `backend/` ni base de datos. Los datos se procesan offline y se publican 
 
 ## Calidad y despliegue
 
-En cada push y PR, GitHub Actions corre `typecheck`, `check:arch`, las pruebas, `npm audit --omit=dev`, la validación de datos y el build. El build se hace con `frontend/vite.config.ts` directo a `dist/`; la configuración de Amplify está en `amplify.yml`, `amplify.jsonc` y `customHttp.yml` (cabeceras y CSP). La política de seguridad se genera desde `frontend/security/cspPolicy.mjs`.
+En cada push y PR, GitHub Actions corre `typecheck`, `lint`, `check:arch`, las pruebas, `npm audit --omit=dev`, la validación de datos y el build (job `verify`), y el smoke test de Playwright en escritorio y móvil (job `e2e`). El build se hace con `frontend/vite.config.ts` directo a `dist/`; la configuración de Amplify está en `amplify.yml`, `amplify.jsonc` y `customHttp.yml` (cabeceras y CSP). La política de seguridad se genera desde `frontend/security/cspPolicy.mjs`.
 
 Si encuentras una vulnerabilidad, no la publiques en un issue: sigue [SECURITY.md](SECURITY.md).
 
@@ -109,7 +111,7 @@ El proyecto está abierto a contribuciones de datos, accesibilidad, documentaci�
 Antes de mandar un PR:
 
 1. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).
-2. Corre `npm run check` y `npm run build` en local; el PR necesita el check `verify` en verde.
+2. Corre `npm run check` y `npm run build` en local (y `npm run test:e2e` si tocaste interfaz); el PR necesita los checks `verify` y `e2e` en verde.
 3. Si tocas interfaz o mapa, pruébalo en escritorio y móvil con la consola limpia.
 4. Si agregas dominios externos, actualiza la CSP en `frontend/security/cspPolicy.mjs` y `customHttp.yml`.
 

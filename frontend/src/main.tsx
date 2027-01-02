@@ -4,7 +4,8 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
 
-const rootEl = document.getElementById('root')!;
+const rootEl = document.getElementById('root');
+if (!rootEl) throw new Error('Falta el elemento #root en index.html.');
 
 let isFramed = false;
 try {

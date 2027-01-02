@@ -104,8 +104,8 @@ export function usePlacePhotos(
     const target = municipalities.find((m) => m.id === targetId);
     if (!target) return;
 
-    if (memoryCache.has(target.id)) {
-      const cached = memoryCache.get(target.id)!;
+    const cached = memoryCache.get(target.id);
+    if (cached) {
       setPhotos((prev) => (prev[target.id] ? prev : { ...prev, [target.id]: cached }));
       return;
     }

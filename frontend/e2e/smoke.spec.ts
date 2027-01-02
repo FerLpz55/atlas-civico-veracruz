@@ -1,15 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { STORAGE_KEYS } from '../src/utils/storage';
 
-async function dismissIntroDialogs(page: import('@playwright/test').Page) {
-  const acceptLegal = page.getByRole('button', { name: /entendido|aceptar|continuar/i }).first();
-  if (await acceptLegal.isVisible({ timeout: 3_000 }).catch(() => false)) {
-    await acceptLegal.click();
-  }
-  const closeHelp = page.getByRole('button', { name: /cerrar|entendido|comenzar/i }).first();
-  if (await closeHelp.isVisible({ timeout: 2_000 }).catch(() => false)) {
-    await closeHelp.click();
-  }
-}
+// Scenarios from openspec/specs/quality-gates/spec.md. The intro dialogs are modal and out of
+// scope here, so mark them as seen before the app boots instead of racing to dismiss them.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((keys: string[]) => {
+    for (const key of keys) window.localStorage.setItem(key, '1');
+  }, [STORAGE_KEYS.legalAccepted, STORAGE_KEYS.tutorialSeen]);
+});
 
 test('carga los datasets de Veracruz 30 y busca sin acentos sin errores en consola', async ({
   page,
@@ -29,14 +27,14 @@ test('carga los datasets de Veracruz 30 y busca sin acentos sin errores en conso
   });
 
   await page.goto('/');
-  await dismissIntroDialogs(page);
 
-  await expect(page.getByRole('searchbox')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('textbox', { name: 'Buscar municipio o zona' })).toBeVisible({ timeout: 10_000 });
   expect(staticOk.has('/data/states/30/munis.json')).toBe(true);
   expect(staticOk.has('/data/states/30/topology.json')).toBe(true);
 
-  await page.getByRole('searchbox').fill('cordoba');
-  await expect(page.getByText('Córdoba').first()).toBeVisible();
+  await page.getByRole('textbox', { name: 'Buscar municipio o zona' }).fill('cordoba');
+  const results = page.getByRole('list', { name: 'Resultados en Veracruz' });
+  await expect(results.getByRole('button', { name: /Córdoba/ })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -46,7 +44,6 @@ test('deep-link directo a municipio abre su ficha sin errores', async ({ page })
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 
   await page.goto('/?m=xalapa&y=2026');
-  await dismissIntroDialogs(page);
 
   await expect(page.getByRole('heading', { name: /Xalapa/i }).first()).toBeVisible({
     timeout: 10_000,
