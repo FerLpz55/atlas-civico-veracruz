@@ -15,12 +15,9 @@ import {
 } from './components/RegionMap3D';
 import { getAuditProvider } from './providers/registry';
 import { obraLngLat, type OrfisObra } from './domain/types';
-import {
-  MUNICIPALITIES,
-  type MappedZone,
-  type MunicipalityRecord,
-} from './data/veracruzCatalog';
+import type { MappedZone, MunicipalityRecord } from './data/veracruzCatalog';
 import { useVeracruzCatalog } from './state/useVeracruzCatalog';
+import { CatalogProvider, useCatalog } from './state/CatalogContext';
 import { useOrfisData } from './state/useOrfisData';
 import { usePlacePhotos } from './state/usePlacePhotos';
 import { useWeatherData } from './state/useWeatherData';
@@ -60,7 +57,8 @@ function readBootUrlState(validMuniIds: ReadonlySet<string>) {
 
 function AtlasApp() {
   const auditProvider = useMemo(() => getAuditProvider('30'), []);
-  const validMuniIds = useMemo(() => new Set(MUNICIPALITIES.map((m) => m.id)), []);
+  const catalog = useCatalog();
+  const validMuniIds = useMemo(() => new Set(catalog.byId.keys()), [catalog]);
   const bootUrlRef = useRef<ReturnType<typeof readBootUrlState> | null>(null);
   if (bootUrlRef.current === null) {
     bootUrlRef.current = readBootUrlState(validMuniIds);
@@ -70,9 +68,9 @@ function AtlasApp() {
   const initialMuni = useMemo(
     () =>
       bootUrl.municipalityId
-        ? MUNICIPALITIES.find((m) => m.id === bootUrl.municipalityId) ?? null
+        ? catalog.byId.get(bootUrl.municipalityId) ?? null
         : null,
-    [bootUrl.municipalityId]
+    [bootUrl.municipalityId, catalog]
   );
 
   const [panelOpen, setPanelOpen] = useState(true);
@@ -122,8 +120,8 @@ function AtlasApp() {
     setStorageFlag(STORAGE_KEYS.tutorialSeen);
   }, []);
 
-  const { getPhoto } = usePlacePhotos(MUNICIPALITIES, selectedMunicipality);
-  const { weatherByMuni, rainTileUrl } = useWeatherData(showRainRadar, selectedMunicipality);
+  const { getPhoto } = usePlacePhotos(catalog.municipalities, selectedMunicipality);
+  const { weatherByMuni, rainTileUrl } = useWeatherData(catalog.municipalities, showRainRadar, selectedMunicipality);
   const veracruzStats = useVeracruzStats();
   const povertyStats = usePovertyData();
   const orfisState = useOrfisData(
@@ -151,6 +149,7 @@ function AtlasApp() {
     orfisResumen: orfisState.resumen,
     orfisLoading: orfisState.loading,
     validMuniIds,
+    municipalitiesById: catalog.byId,
     setSelectedMunicipality,
     setSelectedEjercicioId: orfisState.setSelectedEjercicioId,
     setSelectedOrfisObra,
@@ -181,14 +180,14 @@ function AtlasApp() {
         setLayerMode('zones');
       }
       setSelectedZone(zone);
-      const muni = MUNICIPALITIES.find((m) => m.id === zone.municipalityId) ?? null;
+      const muni = catalog.byId.get(zone.municipalityId) ?? null;
       if (muni) {
         setSelectedMunicipality(muni);
         setMunicipalTab('resumen');
       }
       requestFocus('zone', zone.id);
     },
-    [layerMode, requestFocus]
+    [catalog, layerMode, requestFocus]
   );
 
   const handleSelectOrfisObra = useCallback(
@@ -199,7 +198,7 @@ function AtlasApp() {
       if (!obra) return;
       const slug = auditProvider.getMunicipalitySlugByExternalId(obra.MunicipioId);
       if (slug) {
-        const muni = MUNICIPALITIES.find((m) => m.id === slug) ?? null;
+        const muni = catalog.byId.get(slug) ?? null;
         if (muni) setSelectedMunicipality(muni);
       }
       setMunicipalTab('informe');
@@ -211,7 +210,7 @@ function AtlasApp() {
         requestFocus('point', String(obra.Id), coords);
       }
     },
-    [auditProvider, requestFocus]
+    [auditProvider, catalog, requestFocus]
   );
 
   const handleChangeOrfisEjercicio = useCallback(
@@ -392,7 +391,7 @@ function AtlasApp() {
 }
 
 export function App() {
-  const { ready, error, retry } = useVeracruzCatalog('30');
+  const { catalog, error, retry } = useVeracruzCatalog('30');
 
   if (error) {
     return (
@@ -410,7 +409,7 @@ export function App() {
     );
   }
 
-  if (!ready) {
+  if (!catalog) {
     return (
       <main className="error-boundary-shell" aria-busy="true">
         <div className="error-boundary-card">
@@ -420,7 +419,11 @@ export function App() {
     );
   }
 
-  return <AtlasApp />;
+  return (
+    <CatalogProvider catalog={catalog}>
+      <AtlasApp />
+    </CatalogProvider>
+  );
 }
 
 export default App;

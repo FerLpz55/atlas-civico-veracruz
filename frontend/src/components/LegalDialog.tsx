@@ -20,6 +20,7 @@ export function LegalDialog({ open, onClose }: LegalDialogProps) {
   }, [open]);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is a mouse shortcut; <dialog> already closes with Escape.
     <dialog
       ref={dialogRef}
       className="tutorial-dialog legal-dialog"

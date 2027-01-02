@@ -1,3 +1,5 @@
+import type { MultiPolygon, Polygon } from 'geojson';
+
 export type ZoneTheme = 'hidraulica' | 'vialidad' | 'patrimonio' | 'industria' | 'turismo';
 
 export interface SourceCitation {
@@ -19,6 +21,7 @@ export interface MappedZone {
   keyFigure: string;
   summary: string;
   sourceIds: string[];
+  geometry: Polygon | MultiPolygon;
 }
 
 export interface EmergencyContact {
@@ -27,13 +30,6 @@ export interface EmergencyContact {
   phone: string;
   detail: string;
   municipalityIds: string[] | 'all';
-}
-
-export interface ReportSection {
-  heading: string;
-  body: string;
-  figures?: Array<{ label: string; value: string }>;
-  sourceIds: string[];
 }
 
 export interface MunicipalityRecord {
@@ -47,20 +43,7 @@ export interface MunicipalityRecord {
   lng: number;
   lat: number;
   population2020: number;
-  urbanHeadquartersPop: number;
-  areaKm2: number;
-  densityHabKm2: number;
-  altitudeM: number;
-  budget2026Mxn: number;
-  budget2026Note: string;
-  povertyPct: number;
-  extremePovertyPct: number;
-  moderatePovertyPct: number;
-  avgSchoolingYears: string;
-  economicProfile: string;
   executiveOverview: string;
-  reportSections: ReportSection[];
-  documentedChallenges: string;
   sourceIds: string[];
 }
 
@@ -71,3 +54,13 @@ export const THEME_META: Record<ZoneTheme, { label: string; color: string }> = {
   industria: { label: 'Zona industrial', color: '#9E6224' },
   turismo: { label: 'Reserva y turismo', color: '#2E5E4E' },
 };
+
+/** Immutable state catalog, loaded once from /data/states/{code}/ and shared through React. */
+export interface StateCatalog {
+  municipalities: readonly MunicipalityRecord[];
+  byId: ReadonlyMap<string, MunicipalityRecord>;
+  zones: readonly MappedZone[];
+  zonesById: ReadonlyMap<string, MappedZone>;
+  telefericoLine: ReadonlyArray<[number, number]>;
+  totalPopulation: number;
+}

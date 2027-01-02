@@ -14,14 +14,14 @@ import {
   buildSelectedObraPinGeoJson,
   flyToFocusRequest,
   getMapPadding,
+  INITIAL_BEARING,
+  INITIAL_PITCH,
   type FocusRequest,
 } from './map/mapStyle';
 import { formatDMS } from '../utils/coords';
-import {
-  REGION_BOUNDS,
-  type MappedZone,
-  type MunicipalityRecord,
-} from '../data/veracruzCatalog';
+import type { MappedZone, MunicipalityRecord } from '../data/veracruzCatalog';
+import { getStateConfig } from '../providers/registry';
+import { useCatalog } from '../state/CatalogContext';
 import { loadPreparedCartography, type PreparedCartography } from '../utils/cartography';
 
 export type { FocusRequest, MapLayerMode };
@@ -81,6 +81,7 @@ export function RegionMap3D({
   onSelectZone,
   onSelectOrfisObra,
 }: RegionMap3DProps) {
+  const catalog = useCatalog();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const readyRef = useRef(false);
@@ -108,18 +109,19 @@ export function RegionMap3D({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     let disposed = false;
-    const cartoPromise = loadPreparedCartography('30');
+    const cartoPromise = loadPreparedCartography('30', catalog);
+    const stateConfig = getStateConfig('30');
 
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: buildBaseMapStyle(showContours),
-      center: REGION_BOUNDS.center,
-      zoom: REGION_BOUNDS.initialZoom,
-      minZoom: REGION_BOUNDS.minZoom,
-      maxZoom: REGION_BOUNDS.maxZoom,
-      maxBounds: REGION_BOUNDS.maxBounds,
-      pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
-      bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
+      center: stateConfig.center,
+      zoom: stateConfig.initialZoom,
+      minZoom: stateConfig.minZoom,
+      maxZoom: stateConfig.maxZoom,
+      maxBounds: stateConfig.maxBounds,
+      pitch: is3D ? INITIAL_PITCH : 0,
+      bearing: is3D ? INITIAL_BEARING : 0,
       maxPitch: 68,
       dragPan: { linearity: 0.28, maxSpeed: 1800, deceleration: 2200 },
       dragRotate: true,
@@ -199,6 +201,7 @@ export function RegionMap3D({
             carto: loadedCarto,
             popup,
             initialLayerMode: layerMode,
+            catalog,
             hoveredMuniIdRef,
             hoveredZoneIdRef,
             orfisObrasRef,
@@ -210,8 +213,8 @@ export function RegionMap3D({
           if (!initialFocusRef.current) {
             map.fitBounds(loadedCarto.regionBbox, {
               padding: getMapPadding(panelOpen),
-              pitch: is3D ? REGION_BOUNDS.initialPitch : 0,
-              bearing: is3D ? REGION_BOUNDS.initialBearing : 0,
+              pitch: is3D ? INITIAL_PITCH : 0,
+              bearing: is3D ? INITIAL_BEARING : 0,
               duration: 0,
             });
           }
@@ -243,7 +246,7 @@ export function RegionMap3D({
       map.remove();
       mapRef.current = null;
     };
-  }, [cartoRetryKey]);
+  }, [cartoRetryKey, catalog]);
 
   // Sync live ORFIS SIMVERP GPS points onto the map
   useEffect(() => {
@@ -403,8 +406,8 @@ export function RegionMap3D({
       if (is3D) map.setTerrain({ source: 'terrain-dem', exaggeration: 1.3 });
       else map.setTerrain(null);
       map.easeTo({
-        pitch: is3D ? (map.getZoom() > 8.5 ? 44 : REGION_BOUNDS.initialPitch) : 0,
-        bearing: is3D && map.getZoom() > 8.5 ? -8 : REGION_BOUNDS.initialBearing,
+        pitch: is3D ? (map.getZoom() > 8.5 ? 44 : INITIAL_PITCH) : 0,
+        bearing: is3D && map.getZoom() > 8.5 ? -8 : INITIAL_BEARING,
         duration: 520,
       });
     } catch {

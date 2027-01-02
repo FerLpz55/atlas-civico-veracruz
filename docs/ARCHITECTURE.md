@@ -30,12 +30,20 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 - `data-pipeline/check_architecture.mjs` impide que `components/`, `state/` o `App.tsx` importen clientes crudos de `api/`.
 - El mismo script prohíbe `lucide-react`, módulos huérfanos e imports directos a `providers/orfisProvider`, y vigila el límite de tamaño por archivo (`< 500` líneas recomendado, `< 1,000` estricto, sin excepciones).
 
+### Catálogo estatal inmutable
+
+- `loadStateCatalog(stateCode)` (`frontend/src/data/veracruzCatalog.ts`) descarga una sola vez `munis.json` y `zones-2026.json` y arma con `buildStateCatalog()` un `StateCatalog` congelado: `municipalities`, `byId`, `zones`, `zonesById`, `telefericoLine` y `totalPopulation` (derivada, nunca fija). Si falla, limpia la promesa para permitir reintento.
+- `App` monta la aplicación solo cuando el catálogo existe y lo entrega con `CatalogProvider` (`frontend/src/state/CatalogContext.tsx`). Los componentes y hooks lo leen con `useCatalog()`, y los módulos no React (`utils/cartography.ts`, `components/map/mapLayers.ts`) lo reciben por parámetro.
+- `zones-2026.json` es una lista de zonas completas (`id`, `name`, `municipalityId`, `municipalityName`, `theme`, `status2026`, `keyFigure`, `summary`, `sourceIds`, `geometry`). No hay datos de zonas en el bundle JS.
+- La configuración del mapa (centro, zooms, `maxBounds`) sale de `getStateConfig()` en `providers/registry.ts`.
+- `check_architecture.mjs` rechaza `.splice(` y `export let` en `frontend/src/data/`. El comportamiento está especificado en `openspec/specs/state-catalog/spec.md` y se prueba en `frontend/tests/state-catalog.test.ts`.
+
 ## 3. Alcance actual: solo el estado de Veracruz (clave 30, 212 municipios)
 
 Decisión de producto: el visor atiende **exclusivamente el estado de Veracruz** (`cve_ent = 30`) con **todos sus municipios (212)**; no incluye otras entidades federativas. El contrato `StateAuditProvider` y la carpeta `frontend/public/data/states/30/` dejan espacio para crecer, pero la implementación actual **no es multiestatal** y no debe presentarse como tal:
 
 - `frontend/src/providers/registry.ts` solo registra el estado `30` (`DEFAULT_STATE_CODE = '30'`).
-- Hay rutas `/data/states/30/...` fijas en `frontend/src/api/orfis.ts`, `frontend/src/state/useOrfisData.ts`, `frontend/src/state/usePovertyData.ts`, `frontend/src/state/useStateCatalog.ts`, `frontend/src/utils/cartography.ts` y `frontend/src/components/VeracruzAnalytics.tsx`.
+- Hay rutas `/data/states/30/...` fijas en `frontend/src/api/orfis.ts`, `frontend/src/state/useOrfisData.ts`, `frontend/src/state/usePovertyData.ts`, `frontend/src/data/veracruzCatalog.ts`, `frontend/src/state/useVeracruzCatalog.ts`, `frontend/src/utils/cartography.ts` y `frontend/src/components/VeracruzAnalytics.tsx`.
 - `munis.json`, `topology.json`, `zones-2026.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json` y `photos-2026.json` se cargan bajo demanda desde `/data/states/30/` sin duplicarlos en `frontend/src/data/`.
 - `frontend/src/components/sidebar/OrfisSection.tsx` invoca `getAuditProvider('30')` de forma explícita.
 - `data-pipeline/validate_state.py` valida únicamente el esquema de los archivos de Veracruz (`--state 30`).

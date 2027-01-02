@@ -7,7 +7,8 @@
   },
   "files": {
     "include": [
-      "frontend/src/**/*.{ts,tsx}",
+      "frontend/src/**/*.ts",
+      "frontend/src/**/*.tsx",
       "frontend/tests/**/*.ts",
       "frontend/dev-proxy/**/*.ts",
       "frontend/e2e/**/*.ts",

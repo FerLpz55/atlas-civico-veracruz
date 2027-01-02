@@ -2,11 +2,10 @@ import type { MutableRefObject } from 'react';
 import type maplibregl from 'maplibre-gl';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { OrfisObra } from '../../domain/types';
-import {
-  MAPPED_ZONES_2026,
-  MUNICIPALITIES,
-  type MappedZone,
-  type MunicipalityRecord,
+import type {
+  MappedZone,
+  MunicipalityRecord,
+  StateCatalog,
 } from '../../data/veracruzCatalog';
 import type { PreparedCartography } from '../../utils/cartography';
 import type { MapLayerMode } from './MapOverlays';
@@ -23,6 +22,7 @@ interface RegisterMapLayersOptions {
   carto: PreparedCartography;
   popup: maplibregl.Popup;
   initialLayerMode: MapLayerMode;
+  catalog: StateCatalog;
   hoveredMuniIdRef: MutableRefObject<string>;
   hoveredZoneIdRef: MutableRefObject<string>;
   orfisObrasRef: MutableRefObject<OrfisObra[]>;
@@ -36,6 +36,7 @@ export function registerMapLayers({
   carto,
   popup,
   initialLayerMode,
+  catalog,
   hoveredMuniIdRef,
   hoveredZoneIdRef,
   orfisObrasRef,
@@ -342,7 +343,7 @@ export function registerMapLayers({
   map.on('click', 'zones-fill', (e) => {
     clearHoverAndPopup();
     const id = String(e.features?.[0]?.properties?.id ?? '');
-    const found = MAPPED_ZONES_2026.find((z) => z.id === id);
+    const found = catalog.zonesById.get(id);
     if (found) onSelectZoneRef.current(found);
   });
 
@@ -366,11 +367,7 @@ export function registerMapLayers({
         0.015,
       ]);
     }
-    const budget = Number(p.budget2026Mxn ?? 0);
-    const statText =
-      budget > 0
-        ? `Presupuesto 2026: $${budget.toFixed(2)}M MXN`
-        : `Clave INEGI ${String(p.inegiCode ?? '')}`;
+    const statText = `Clave INEGI ${String(p.inegiCode ?? '')}`;
     popup
       .setLngLat(e.lngLat)
       .setDOMContent(
@@ -404,7 +401,7 @@ export function registerMapLayers({
     }
     clearHoverAndPopup();
     const id = String(e.features?.[0]?.properties?.id ?? '');
-    const found = MUNICIPALITIES.find((m) => m.id === id);
+    const found = catalog.byId.get(id);
     if (found) onSelectMuniRef.current(found);
   };
 
@@ -417,7 +414,7 @@ export function registerMapLayers({
   map.on('click', 'zone-labels-layer', (e) => {
     clearHoverAndPopup();
     const id = String(e.features?.[0]?.properties?.id ?? '');
-    const found = MAPPED_ZONES_2026.find((z) => z.id === id);
+    const found = catalog.zonesById.get(id);
     if (found) onSelectZoneRef.current(found);
   });
 

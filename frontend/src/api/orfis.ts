@@ -61,9 +61,10 @@ export const ORFIS_EJERCICIOS_HISTORICOS: OrfisEjercicio[] = [
 
 const cache = new Map<string, Promise<unknown>>();
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+// Promises are shared by every caller of the same path, so no single caller may abort them.
+async function get<T>(path: string): Promise<T> {
   if (!cache.has(path)) {
-    const p = fetch(ORFIS_API + path, { signal, headers: { Accept: 'application/json' } }).then(
+    const p = fetch(ORFIS_API + path, { headers: { Accept: 'application/json' } }).then(
       (r) => {
         if (!r.ok) throw new Error(`ORFIS ${r.status}: ${path}`);
         return r.json();

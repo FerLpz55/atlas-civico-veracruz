@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getAuditProvider } from '../providers/registry';
 import { obraLngLat, type OrfisEjercicio, type OrfisObra, type OrfisResumen } from '../domain/types';
-import { MUNICIPALITIES, type MunicipalityRecord } from '../data/veracruzCatalog';
+import type { MunicipalityRecord } from '../data/veracruzCatalog';
 import type { MunicipalTab } from '../components/AtlasSidebar';
 import type { FocusRequest } from '../components/RegionMap3D';
 import { buildCanonicalUrl, parseInitialUrlState } from '../utils/urlState';
@@ -17,6 +17,7 @@ interface UseUrlSyncOptions {
   orfisResumen: OrfisResumen | null;
   orfisLoading: boolean;
   validMuniIds: ReadonlySet<string>;
+  municipalitiesById: ReadonlyMap<string, MunicipalityRecord>;
   setSelectedMunicipality: (muni: MunicipalityRecord | null) => void;
   setSelectedEjercicioId: (id: number) => void;
   setSelectedOrfisObra: (obra: OrfisObra | null) => void;
@@ -36,6 +37,7 @@ export function useUrlSync({
   orfisResumen,
   orfisLoading,
   validMuniIds,
+  municipalitiesById,
   setSelectedMunicipality,
   setSelectedEjercicioId,
   setSelectedOrfisObra,
@@ -113,7 +115,7 @@ export function useUrlSync({
     if (!selectedMunicipality) {
       const slug = getAuditProvider('30').getMunicipalitySlugByExternalId(match.MunicipioId);
       if (slug) {
-        const muni = MUNICIPALITIES.find((m) => m.id === slug) ?? null;
+        const muni = municipalitiesById.get(slug) ?? null;
         if (muni) setSelectedMunicipality(muni);
       }
     }
@@ -125,6 +127,7 @@ export function useUrlSync({
     if (coords) requestFocus('point', String(match.Id), coords);
   }, [
     allObras,
+    municipalitiesById,
     orfisLoading,
     orfisResumen,
     requestFocus,
@@ -181,7 +184,7 @@ export function useUrlSync({
         setSelectedOrfisObra(null);
       }
       if (parsed.municipalityId) {
-        const muni = MUNICIPALITIES.find((m) => m.id === parsed.municipalityId) ?? null;
+        const muni = municipalitiesById.get(parsed.municipalityId) ?? null;
         setSelectedMunicipality(muni);
         if (muni) {
           setPanelOpen(true);
@@ -200,6 +203,7 @@ export function useUrlSync({
     return () => window.removeEventListener('popstate', onPopState);
   }, [
     ejercicios,
+    municipalitiesById,
     requestFocus,
     setMunicipalTab,
     setPanelOpen,

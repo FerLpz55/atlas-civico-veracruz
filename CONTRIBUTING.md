@@ -51,7 +51,7 @@ Por eso:
 
 ## 5. Checklist obligatorio antes de abrir un Pull Request
 
-1. `npm run check` termina con **0 errores** (`typecheck`, `check:arch`, `test` y `validate:data`).
+1. `npm run check` termina con **0 errores** (`typecheck`, `lint`, `check:arch`, `test`, `test:analytics` y `validate:data`). Si tocaste interfaz, corre también `npm run build && npm run test:e2e`.
 2. `npm run build` termina con código `0`.
 3. Si modificaste interfaz o mapa, probaste el build (`npm run preview`) en escritorio (`1440×900`) y móvil (`390×844`) con **0 errores en consola**.
 4. Si integraste dominios externos nuevos (tiles, APIs o imágenes), actualizaste la `Content-Security-Policy` en `frontend/security/cspPolicy.mjs` y `customHttp.yml`.

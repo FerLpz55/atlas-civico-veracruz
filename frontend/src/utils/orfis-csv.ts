@@ -63,5 +63,5 @@ export function buildOrfisCsvWithBom(
   obras: readonly OrfisObra[],
   getWorkUrl: (id: number) => string
 ): string {
-  return '\uFEFF' + buildOrfisCsv(obras, getWorkUrl);
+  return `\uFEFF${buildOrfisCsv(obras, getWorkUrl)}`;
 }

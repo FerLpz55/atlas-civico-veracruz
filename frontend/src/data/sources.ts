@@ -81,14 +81,6 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     year: '2026',
     url: 'https://mendoza.gob.mx/',
   },
-  ayto_nogales_transp: {
-    id: 'ayto_nogales_transp',
-    shortName: 'Transparencia Nogales',
-    institution: 'H. Ayuntamiento de Nogales, Veracruz · Portal de Transparencia',
-    documentTitle: 'Estados financieros trimestrales, LDF y obligaciones de transparencia',
-    year: '2026',
-    url: 'https://transparencia.nogales.gob.mx/',
-  },
   orfis_simver: {
     id: 'orfis_simver',
     shortName: 'ORFIS SIMVERP',
@@ -104,22 +96,6 @@ export const SOURCES_CATALOG: Record<string, SourceCitation> = {
     documentTitle: 'Solicitudes de acceso a la información y obligaciones públicas',
     year: 'Vigente',
     url: 'https://www.plataformadetransparencia.org.mx/',
-  },
-  prensa_oem: {
-    id: 'prensa_oem',
-    shortName: 'El Sol de Orizaba',
-    institution: 'Organización Editorial Mexicana · El Sol de Orizaba',
-    documentTitle: 'Cobertura documental de informes municipales, obras hídricas y turismo 2026',
-    year: '2026',
-    url: 'https://oem.com.mx/elsoldeorizaba/',
-  },
-  prensa_alcalor: {
-    id: 'prensa_alcalor',
-    shortName: 'Al Calor Político',
-    institution: 'Al Calor Político',
-    documentTitle: 'Seguimiento a licitaciones viales 150D, movilidad ferroviaria e informes 2026',
-    year: '2026',
-    url: 'https://www.alcalorpolitico.com/',
   },
   inegi_atus: {
     id: 'inegi_atus',

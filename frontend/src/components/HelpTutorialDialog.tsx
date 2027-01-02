@@ -120,6 +120,7 @@ export function HelpTutorialDialog({ open, onClose }: HelpTutorialDialogProps) {
   const isLast = stepIdx === TUTORIAL_STEPS.length - 1;
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is a mouse shortcut; <dialog> already closes with Escape.
     <dialog
       ref={dialogRef}
       className="tutorial-dialog"

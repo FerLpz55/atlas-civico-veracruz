@@ -49,15 +49,14 @@ export function MapOverlays({
   return (
     <>
       <div className={`gm-chips-bar ${panelOpen ? 'is-shifted' : ''}`}>
-        <div className="gm-segmented" role="radiogroup" aria-label="Capas cartográficas">
+        <fieldset className="gm-segmented" aria-label="Capas cartográficas">
           {LAYER_CHIPS.map((chip) => {
             const active = layerMode === chip.id;
             return (
               <button
                 key={chip.id}
                 type="button"
-                role="radio"
-                aria-checked={active}
+                aria-pressed={active}
                 className={`gm-seg-btn ${active ? 'is-active' : ''}`}
                 onClick={() => onChangeLayerMode(chip.id)}
               >
@@ -65,9 +64,9 @@ export function MapOverlays({
               </button>
             );
           })}
-        </div>
+        </fieldset>
 
-        <div className="gm-chip-group" role="group" aria-label="Capas opcionales">
+        <fieldset className="gm-chip-group" aria-label="Capas opcionales">
           <button
             type="button"
             className={`gm-chip gm-chip-topo ${showContours ? 'is-active' : ''}`}
@@ -99,7 +98,7 @@ export function MapOverlays({
             <Icon name="help" size={16} />
             <span>Ayuda</span>
           </button>
-        </div>
+        </fieldset>
       </div>
 
       {layerMode !== 'boundaries' && (
@@ -165,7 +164,7 @@ export function MapOverlays({
         </span>
       </div>
 
-      <div className={`gm-camera-stack ${panelOpen ? 'is-panel-open' : ''}`} role="group" aria-label="Controles de cámara">
+      <fieldset className={`gm-camera-stack ${panelOpen ? 'is-panel-open' : ''}`} aria-label="Controles de cámara">
         <button
           type="button"
           className="gm-cam-card gm-mode-toggle"
@@ -223,7 +222,7 @@ export function MapOverlays({
             <Icon name="remove" size={20} />
           </button>
         </div>
-      </div>
+      </fieldset>
     </>
   );
 }

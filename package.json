@@ -24,17 +24,20 @@
     "build": "npm --workspace frontend run build",
     "preview": "npm --workspace frontend run preview",
     "typecheck": "npm --workspace frontend run typecheck",
+    "lint": "biome lint .",
     "test": "node frontend/tests/run-tests.mjs",
+    "test:e2e": "npm --workspace frontend run test:e2e",
     "test:analytics": "python data-pipeline/test_analytics.py",
     "check:arch": "node data-pipeline/check_architecture.mjs",
     "validate:data": "python data-pipeline/validate_state.py --state 30",
-    "check": "npm run typecheck && npm run check:arch && npm run test && npm run test:analytics && npm run validate:data",
+    "check": "npm run typecheck && npm run lint && npm run check:arch && npm run test && npm run test:analytics && npm run validate:data",
     "pipeline:topo": "node data-pipeline/build_veracruz_topo.mjs",
     "pipeline:stats": "python data-pipeline/build_veracruz_stats.py",
     "pipeline:stats:recompute": "python data-pipeline/build_veracruz_stats.py --recompute",
     "sync:photos": "node data-pipeline/fetch_orfis_photos.mjs"
   },
   "devDependencies": {
+    "@biomejs/biome": "1.9.4",
     "esbuild": "^0.25.12",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3"

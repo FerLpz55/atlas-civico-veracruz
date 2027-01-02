@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MUNICIPALITIES } from '../data/veracruzCatalog';
+import type { MunicipalityRecord } from '../data/veracruzCatalog';
 import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
 
 export interface MunicipalityWeather {
@@ -73,7 +73,21 @@ function parseEntry(item: OpenMeteoResponse): MunicipalityWeather | null {
   };
 }
 
+/** Open-Meteo accepts comma-separated coordinate lists, so one call can cover many places. */
+function buildOpenMeteoUrl(latitude: string, longitude: string): string {
+  const params = new URLSearchParams({
+    latitude,
+    longitude,
+    current: 'temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,visibility',
+    hourly: 'precipitation_probability',
+    forecast_hours: '3',
+    timezone: 'America/Mexico_City',
+  });
+  return `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+}
+
 export function useWeatherData(
+  municipalities: readonly MunicipalityRecord[],
   showRainRadar: boolean,
   selectedMunicipality?: { id: string; lat: number; lng: number } | null
 ) {
@@ -83,13 +97,10 @@ export function useWeatherData(
   // Single batched Open-Meteo call for all 6 municipalities (free, no API key, CORS open)
   useEffect(() => {
     let cancelled = false;
-    const targetMunis = MUNICIPALITIES.filter((m) => (m.tier ?? 'core') === 'core');
+    const targetMunis = municipalities.filter((m) => (m.tier ?? 'core') === 'core');
     const lats = targetMunis.map((m) => m.lat.toFixed(4)).join(',');
     const lngs = targetMunis.map((m) => m.lng.toFixed(4)).join(',');
-    const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}` +
-      `&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,visibility` +
-      `&hourly=precipitation_probability&forecast_hours=3&timezone=America/Mexico_City`;
+    const url = buildOpenMeteoUrl(lats, lngs);
 
     fetch(url)
       .then((r) => (r.ok ? r.json() : null))
@@ -110,17 +121,17 @@ export function useWeatherData(
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [municipalities]);
 
   // Fetch live Open-Meteo weather on demand for ANY of the 212 Veracruz municipalities
   useEffect(() => {
     if (!selectedMunicipality) return;
     if (weatherByMuni[selectedMunicipality.id]) return;
     let cancelled = false;
-    const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${selectedMunicipality.lat.toFixed(4)}&longitude=${selectedMunicipality.lng.toFixed(4)}` +
-      `&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,visibility` +
-      `&hourly=precipitation_probability&forecast_hours=3&timezone=America/Mexico_City`;
+    const url = buildOpenMeteoUrl(
+      selectedMunicipality.lat.toFixed(4),
+      selectedMunicipality.lng.toFixed(4)
+    );
 
     fetch(url)
       .then((r) => (r.ok ? r.json() : null))
