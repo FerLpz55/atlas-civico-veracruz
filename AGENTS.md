@@ -35,7 +35,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 - **Sin duplicación:** extrae helpers o componentes compartidos en lugar de copiar lógica.
 - **Búsqueda y filtros en español:** normaliza diacríticos (`NFD` sin tildes) mediante `normalizeSearchText()` para que `"panuco"`, `"cordoba"` o `"pavimentacion"` coincidan aunque el usuario omita acentos.
 - **Claves únicas en mapas multi-entidad:** nunca uses el `slug` del municipio solo como clave global (`actopan`, `acatlan`, `emiliano-zapata` se repiten entre estados); usa `inegiCode` o `${stateCode}:${id}`.
-- **Propiedades completas en etiquetas MapLibre:** si un handler de `hover`/`click` escucha sobre `muni-labels-layer`, incluye `population`, `inegiCode`, `subregion` y `budget2026Mxn` en los puntos de etiqueta, no solo en los polígonos.
+- **Propiedades completas en etiquetas MapLibre:** si un handler de `hover`/`click` escucha sobre `muni-labels-layer`, incluye `population`, `inegiCode` y `subregion` en los puntos de etiqueta, no solo en los polígonos.
 - **Comentarios y copy:**
   - En la interfaz de usuario usa **español claro para usuario final** (sin jerga técnica como `z-score`, `Lorenz`, `Gini`, `P25–P75`, `ciencia de datos` ni citas a artículos de ley en el aviso legal).
   - En el código, escribe comentarios sobrios explicando el *porqué*, sin etiquetas promocionales ni ruido de desarrollo.
@@ -56,6 +56,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 ## 4. Veracidad de Datos
 
 - **Solo fuentes oficiales verificables:** ORFIS (SIMVERP), INEGI (Censo 2020 / Marco Geoestadístico), CONEVAL (Pobreza Municipal 2020), SEFIPLAN, SIOP, IMT/SICT, CAPUFE, Open-Meteo y RainViewer.
+- **Sin prensa como fuente:** notas periodísticas no respaldan cifras ni zonas; `frontend/tests/data-sources.test.ts` rechaza `sourceIds` de prensa o inexistentes.
 - **Prohibido inventar datos o geometrías:** nunca generar polígonos ficticios, presupuestos estimados ni eventos no verificables para rellenar municipios faltantes.
 - **Validación obligatoria antes de publicar datos nuevos:** ejecutar `python data-pipeline/validate_state.py --state 30` y confirmar **0 errores**.
 

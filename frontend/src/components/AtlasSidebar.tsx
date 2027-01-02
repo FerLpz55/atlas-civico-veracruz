@@ -359,9 +359,7 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
             </div>
             <p className="gm-place-sub">
               {selectedMunicipality
-                ? selectedMunicipality.altitudeM > 0
-                  ? `Veracruz · ${intFmt.format(selectedMunicipality.altitudeM)} m s.n.m.`
-                  : `Veracruz · ${selectedMunicipality.subregion ?? 'Atlas estatal'}`
+                ? `Veracruz · ${selectedMunicipality.subregion ?? 'Atlas estatal'}`
                 : CORRIDOR_SUMMARY.subtitle}
             </p>
             {wx ? (

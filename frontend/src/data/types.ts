@@ -29,13 +29,6 @@ export interface EmergencyContact {
   municipalityIds: string[] | 'all';
 }
 
-export interface ReportSection {
-  heading: string;
-  body: string;
-  figures?: Array<{ label: string; value: string }>;
-  sourceIds: string[];
-}
-
 export interface MunicipalityRecord {
   id: string;
   inegiCode: string;
@@ -47,20 +40,7 @@ export interface MunicipalityRecord {
   lng: number;
   lat: number;
   population2020: number;
-  urbanHeadquartersPop: number;
-  areaKm2: number;
-  densityHabKm2: number;
-  altitudeM: number;
-  budget2026Mxn: number;
-  budget2026Note: string;
-  povertyPct: number;
-  extremePovertyPct: number;
-  moderatePovertyPct: number;
-  avgSchoolingYears: string;
-  economicProfile: string;
   executiveOverview: string;
-  reportSections: ReportSection[];
-  documentedChallenges: string;
   sourceIds: string[];
 }
 

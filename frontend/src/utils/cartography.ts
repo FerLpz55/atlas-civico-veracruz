@@ -63,9 +63,6 @@ export function buildPreparedCartography(
       subregion: rec.subregion ?? 'Veracruz',
       tier: rec.tier ?? 'core',
       population: rec.population2020,
-      budget2026Mxn: rec.budget2026Mxn,
-      povertyPct: rec.povertyPct,
-      altitudeM: rec.altitudeM,
       choroplethColor: '#dce6f1',
       areaHa: Math.round(turf.area(feat) / 10000),
     });
@@ -88,8 +85,6 @@ export function buildPreparedCartography(
         subregion: rec.subregion ?? 'Veracruz',
         tier: rec.tier ?? 'core',
         population: rec.population2020,
-        budget2026Mxn: rec.budget2026Mxn,
-        altitudeM: rec.altitudeM,
         populationLabel: `${(rec.population2020 / 1000).toFixed(1)}k hab.`,
       })
     );

@@ -16,6 +16,7 @@ const testFiles = [
   'orfis-csv.test.ts',
   'orfis-resumen.test.ts',
   'coords.test.ts',
+  'data-sources.test.ts',
 ];
 
 try {

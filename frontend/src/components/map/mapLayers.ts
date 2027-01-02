@@ -366,11 +366,7 @@ export function registerMapLayers({
         0.015,
       ]);
     }
-    const budget = Number(p.budget2026Mxn ?? 0);
-    const statText =
-      budget > 0
-        ? `Presupuesto 2026: $${budget.toFixed(2)}M MXN`
-        : `Clave INEGI ${String(p.inegiCode ?? '')}`;
+    const statText = `Clave INEGI ${String(p.inegiCode ?? '')}`;
     popup
       .setLngLat(e.lngLat)
       .setDOMContent(
