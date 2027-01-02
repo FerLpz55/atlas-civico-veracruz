@@ -10,10 +10,8 @@ import {
   type OrfisPgiTecho,
   type OrfisResumen,
 } from '../../domain/types';
-import {
-  MUNICIPALITIES,
-  type MunicipalityRecord,
-} from '../../data/veracruzCatalog';
+import type { MunicipalityRecord } from '../../data/veracruzCatalog';
+import { useCatalog } from '../../state/CatalogContext';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
 import { decFmt, intFmt } from './types';
 
@@ -62,6 +60,7 @@ export function OrfisSection({
   onSelectOrfisObra,
   onOpenLightbox,
 }: OrfisSectionProps) {
+  const catalog = useCatalog();
   const [orfisFilter, setOrfisFilter] = useState('');
   const [showAllOrfis, setShowAllOrfis] = useState(false);
   const selectedCardRef = useRef<HTMLDivElement | null>(null);
@@ -377,7 +376,7 @@ export function OrfisSection({
               </tr>
             </thead>
             <tbody>
-              {[...MUNICIPALITIES]
+              {[...catalog.municipalities]
                 .filter((m) => orfisCountsByMuni[m.id])
                 .sort((a, b) => (orfisCountsByMuni[b.id]?.fisicas ?? 0) - (orfisCountsByMuni[a.id]?.fisicas ?? 0))
                 .map((m) => {

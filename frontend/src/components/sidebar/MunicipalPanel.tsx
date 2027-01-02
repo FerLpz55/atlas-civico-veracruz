@@ -8,12 +8,12 @@ import type {
 } from '../../domain/types';
 import {
   EMERGENCY_CONTACTS,
-  MAPPED_ZONES_2026,
   SOURCES_CATALOG,
   THEME_META,
   type MappedZone,
   type MunicipalityRecord,
 } from '../../data/veracruzCatalog';
+import { useCatalog } from '../../state/CatalogContext';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../../state/useOrfisData';
 import type { VeracruzDataset } from '../../state/useVeracruzStats';
 import type { VeracruzPovertyDataset } from '../../state/usePovertyData';
@@ -81,7 +81,8 @@ export function MunicipalPanel({
   onSelectOrfisObra,
   onOpenLightbox,
 }: MunicipalPanelProps) {
-  const muniZones = MAPPED_ZONES_2026.filter((z) => z.municipalityId === municipality.id);
+  const catalog = useCatalog();
+  const muniZones = catalog.zones.filter((z) => z.municipalityId === municipality.id);
   const verStat = veracruzStats?.byMunicipality[municipality.id];
   const verRank =
     verStat && veracruzStats

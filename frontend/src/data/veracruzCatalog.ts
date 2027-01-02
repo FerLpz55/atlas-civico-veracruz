@@ -1,31 +1,12 @@
-import type { MunicipalityRecord } from './types';
+import type { MappedZone, MunicipalityRecord, StateCatalog } from './types';
 
 export * from './types';
 export { SOURCES_CATALOG } from './sources';
 export { EMERGENCY_CONTACTS } from './emergency';
-export { MAPPED_ZONES_2026 } from './zones2026';
 
-export const REGION_BOUNDS = {
-  center: [-96.45, 19.6] as [number, number],
-  initialZoom: 6.2,
-  initialPitch: 0,
-  initialBearing: 0,
-  minZoom: 5.2,
-  maxZoom: 17.8,
-  maxBounds: [
-    [-101.5, 15.8],
-    [-91.5, 23.4],
-  ] as [[number, number], [number, number]],
-};
-
-export const CORRIDOR_SUMMARY = {
+export const STATE_SUMMARY_COPY = {
   name: 'Atlas Cívico Veracruz',
   subtitle: '2015–2026 · 212 municipios · Datos abiertos ORFIS e INEGI',
-  corridorPop: 8062579,
-  metroPop: 8062579,
-  metroCount: 212,
-  corridorAreaKm2: 71820.0,
-  vacbRegionalMxnMillions: 49000,
   overview:
     'Mapa interactivo de consulta pública para los 212 municipios de Veracruz. Reúne límites oficiales del INEGI, obras y presupuestos del ORFIS (2015–2026), inversión por habitante y radar de lluvia en vivo.',
 };
@@ -65,12 +46,32 @@ export function buildMunicipalitiesCatalog(rows: VeracruzMuniRow[]): Municipalit
   }));
 }
 
-/** Catálogo activo de municipios (se completa con los 212 al resolver loadVeracruzCatalog). */
-export const MUNICIPALITIES: MunicipalityRecord[] = [];
+export interface StaticZonesPayload {
+  telefericoLine?: Array<[number, number]>;
+  zones?: MappedZone[];
+}
 
+/** Pure assembly of the immutable catalog; population total is derived, never hardcoded. */
+export function buildStateCatalog(
+  rows: VeracruzMuniRow[],
+  zonesPayload: StaticZonesPayload
+): StateCatalog {
+  const municipalities = Object.freeze(buildMunicipalitiesCatalog(rows));
+  const zones = Object.freeze([...(zonesPayload.zones ?? [])]);
+  return Object.freeze({
+    municipalities,
+    byId: new Map(municipalities.map((m) => [m.id, m])),
+    zones,
+    zonesById: new Map(zones.map((z) => [z.id, z])),
+    telefericoLine: Object.freeze([...(zonesPayload.telefericoLine ?? [])]),
+    totalPopulation: municipalities.reduce((sum, m) => sum + m.population2020, 0),
+  });
+}
+
+// Slug <-> ORFIS id index consumed by the audit provider, whose contract is synchronous.
 const orfisIdBySlug = new Map<string, number>();
 const slugByOrfisId = new Map<number, string>();
-let catalogPromise: Promise<MunicipalityRecord[]> | null = null;
+const catalogPromises = new Map<string, Promise<StateCatalog>>();
 
 export function getOrfisEntityId(slug: string): number | null {
   return orfisIdBySlug.get(slug) ?? null;
@@ -80,15 +81,22 @@ export function getMunicipalitySlugByOrfisId(orfisId: number): string | null {
   return slugByOrfisId.get(orfisId) ?? null;
 }
 
-/** Descarga /data/states/{code}/munis.json una sola vez y puebla catálogo + índice ORFIS. */
-export function loadVeracruzCatalog(stateCode = '30'): Promise<MunicipalityRecord[]> {
-  if (catalogPromise) return catalogPromise;
-  catalogPromise = fetch(`/data/states/${stateCode}/munis.json`)
-    .then((res) => {
-      if (!res.ok) throw new Error(`Error ${res.status} al cargar munis.json (${stateCode})`);
-      return res.json() as Promise<VeracruzMuniRow[]>;
-    })
-    .then((rows) => {
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Error ${res.status} al cargar ${url}`);
+  return (await res.json()) as T;
+}
+
+/** Downloads munis.json + zones-2026.json once per state; a failed load can be retried. */
+export function loadStateCatalog(stateCode = '30'): Promise<StateCatalog> {
+  const cached = catalogPromises.get(stateCode);
+  if (cached) return cached;
+  const base = `/data/states/${stateCode}`;
+  const promise = Promise.all([
+    fetchJson<VeracruzMuniRow[]>(`${base}/munis.json`),
+    fetchJson<StaticZonesPayload>(`${base}/zones-2026.json`),
+  ])
+    .then(([rows, zonesPayload]) => {
       orfisIdBySlug.clear();
       slugByOrfisId.clear();
       for (const row of rows) {
@@ -97,13 +105,12 @@ export function loadVeracruzCatalog(stateCode = '30'): Promise<MunicipalityRecor
           slugByOrfisId.set(row.orfisId, row.id);
         }
       }
-      const full = buildMunicipalitiesCatalog(rows);
-      MUNICIPALITIES.splice(0, MUNICIPALITIES.length, ...full);
-      return MUNICIPALITIES;
+      return buildStateCatalog(rows, zonesPayload);
     })
     .catch((err) => {
-      catalogPromise = null;
+      catalogPromises.delete(stateCode);
       throw err;
     });
-  return catalogPromise;
+  catalogPromises.set(stateCode, promise);
+  return promise;
 }

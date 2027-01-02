@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MUNICIPALITIES } from '../data/veracruzCatalog';
+import type { MunicipalityRecord } from '../data/veracruzCatalog';
 import { ALLOWED_MEDIA_HOSTS, isAllowedHttpsUrl } from '../utils/security';
 
 export interface MunicipalityWeather {
@@ -74,6 +74,7 @@ function parseEntry(item: OpenMeteoResponse): MunicipalityWeather | null {
 }
 
 export function useWeatherData(
+  municipalities: readonly MunicipalityRecord[],
   showRainRadar: boolean,
   selectedMunicipality?: { id: string; lat: number; lng: number } | null
 ) {
@@ -83,7 +84,7 @@ export function useWeatherData(
   // Single batched Open-Meteo call for all 6 municipalities (free, no API key, CORS open)
   useEffect(() => {
     let cancelled = false;
-    const targetMunis = MUNICIPALITIES.filter((m) => (m.tier ?? 'core') === 'core');
+    const targetMunis = municipalities.filter((m) => (m.tier ?? 'core') === 'core');
     const lats = targetMunis.map((m) => m.lat.toFixed(4)).join(',');
     const lngs = targetMunis.map((m) => m.lng.toFixed(4)).join(',');
     const url =
@@ -110,7 +111,7 @@ export function useWeatherData(
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [municipalities]);
 
   // Fetch live Open-Meteo weather on demand for ANY of the 212 Veracruz municipalities
   useEffect(() => {

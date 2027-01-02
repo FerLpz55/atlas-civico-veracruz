@@ -19,7 +19,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 ### Reglas de límites entre módulos
 1. **Ningún componente UI** (`frontend/src/components/**`), hook de estado (`frontend/src/state/**`) ni `App.tsx` debe importar clientes crudos (`frontend/src/api/orfis.ts`) ni proveedores concretos (`frontend/src/providers/orfisProvider.ts`). Toda consulta externa entra por `frontend/src/providers/registry.ts` usando `StateAuditProvider` en `frontend/src/domain/types.ts`, sin re-exports crudos desde el proveedor.
 2. **Sin dependencias inversas hacia UI:** los hooks de datos viven en `frontend/src/state/` (nunca dentro de `components/`), y ningún archivo en `state/`, `providers/` o `api/` debe hacer imports runtime desde `components/`.
-3. **Datos estáticos sin duplicar en el bundle:** los datasets del estado 30 van bajo `frontend/public/data/states/30/` (`munis.json`, `topology.json`, `zones-2026.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) y el catálogo en `frontend/public/data/states/index.json`, para carga bajo demanda (`fetch`) sin duplicarlos en `frontend/src/data/` ni inflar el bundle JS.
+3. **Datos estáticos sin duplicar en el bundle:** los datasets del estado 30 van bajo `frontend/public/data/states/30/` (`munis.json`, `topology.json`, `zones-2026.json`, `stats-2026.json`, `pobreza-2020.json`, `obras-2026.json`, `photos-2026.json`) y el catálogo en `frontend/public/data/states/index.json`, para carga bajo demanda (`fetch`) sin duplicarlos en `frontend/src/data/` ni inflar el bundle JS. Municipios y zonas llegan como `StateCatalog` inmutable vía `CatalogProvider`/`useCatalog()` (`frontend/src/state/CatalogContext.tsx`); no exportes arreglos mutables ni uses `splice` en `frontend/src/data/`.
 4. **Cartografía bajo demanda cacheada por estado:** `frontend/src/utils/cartography.ts` descarga `/data/states/{code}/topology.json` y cachea el resultado en `Map<string, PreparedCartography>` (limpiando la promesa cacheada si el `fetch` falla para permitir reintento).
 5. **Hosting estático en producción (AWS Amplify):** en `PROD`, no hagas `fetch` a rutas de proxy local (`/api/...`) que en Amplify devuelven `200 text/html` (`index.html`); lee directo el snapshot estático en `frontend/public/data/states/30/photos-2026.json`. Al integrar APIs o tiles externos nuevos (Open-Meteo, RainViewer, etc.), actualiza en el mismo cambio tanto `frontend/security/cspPolicy.mjs` como `customHttp.yml`.
 
@@ -56,7 +56,7 @@ frontend/src/components/*  ──▶  frontend/src/state/*  ──▶  frontend/
 ## 4. Veracidad de Datos
 
 - **Solo fuentes oficiales verificables:** ORFIS (SIMVERP), INEGI (Censo 2020 / Marco Geoestadístico), CONEVAL (Pobreza Municipal 2020), SEFIPLAN, SIOP, IMT/SICT, CAPUFE, Open-Meteo y RainViewer.
-- **Sin prensa como fuente:** notas periodísticas no respaldan cifras ni zonas; `frontend/tests/data-sources.test.ts` rechaza `sourceIds` de prensa o inexistentes.
+- **Sin prensa como fuente:** notas periodísticas no respaldan cifras ni zonas; `frontend/tests/state-catalog.test.ts` rechaza `sourceIds` de prensa o inexistentes (spec `openspec/specs/state-catalog`).
 - **Prohibido inventar datos o geometrías:** nunca generar polígonos ficticios, presupuestos estimados ni eventos no verificables para rellenar municipios faltantes.
 - **Validación obligatoria antes de publicar datos nuevos:** ejecutar `python data-pipeline/validate_state.py --state 30` y confirmar **0 errores**.
 

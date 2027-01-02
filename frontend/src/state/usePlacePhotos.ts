@@ -85,7 +85,7 @@ async function fetchPlacePhoto(muni: MunicipalityRecord): Promise<PlacePhoto> {
 }
 
 export function usePlacePhotos(
-  municipalities: MunicipalityRecord[],
+  municipalities: readonly MunicipalityRecord[],
   selected: MunicipalityRecord | null
 ) {
   hydrateCache();

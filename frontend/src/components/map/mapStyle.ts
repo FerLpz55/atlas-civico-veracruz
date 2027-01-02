@@ -1,8 +1,11 @@
 import maplibregl from 'maplibre-gl';
 import mlcontour from 'maplibre-contour';
 import { obraLngLat, type OrfisObra } from '../../domain/types';
-import { REGION_BOUNDS } from '../../data/veracruzCatalog';
 import type { PreparedCartography } from '../../utils/cartography';
+
+/** The state view opens flat; 3D tilt is applied only when focusing a place. */
+export const INITIAL_PITCH = 0;
+export const INITIAL_BEARING = 0;
 
 export interface FocusRequest {
   type: 'region' | 'municipality' | 'zone' | 'point';
@@ -311,7 +314,7 @@ export function flyToFocusRequest(
     typeof window !== 'undefined' && window.innerWidth <= 860 && panelOpen;
   const targetPitch = is3D
     ? focusRequest.type === 'region'
-      ? REGION_BOUNDS.initialPitch
+      ? INITIAL_PITCH
       : focusRequest.type === 'point'
         ? isNarrowSheet
           ? 0

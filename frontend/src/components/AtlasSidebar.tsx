@@ -8,11 +8,11 @@ import type {
   OrfisResumen,
 } from '../domain/types';
 import {
-  CORRIDOR_SUMMARY,
-  MUNICIPALITIES,
+  STATE_SUMMARY_COPY,
   type MappedZone,
   type MunicipalityRecord,
 } from '../data/veracruzCatalog';
+import { useCatalog } from '../state/CatalogContext';
 import type { PlacePhoto } from '../state/usePlacePhotos';
 import type { OrfisHistoryRow, OrfisMuniCount } from '../state/useOrfisData';
 import type { MunicipalityWeather } from '../state/useWeatherData';
@@ -74,6 +74,7 @@ interface GoogleMapsPanelProps {
 }
 
 export function AtlasSidebar(props: GoogleMapsPanelProps) {
+  const catalog = useCatalog();
   const {
     panelOpen,
     sheetExpanded = false,
@@ -141,7 +142,7 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
   const validPhotoUrl = photo?.imageUrl && photo.imageUrl !== failedUrl ? photo.imageUrl : null;
 
   const searchResults = useMemo(() => {
-    return filterMunicipalities(MUNICIPALITIES, query)
+    return filterMunicipalities(catalog.municipalities, query)
       .map((m) => ({
         kind: 'muni' as const,
         id: m.id,
@@ -150,7 +151,7 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
         record: m,
       }))
       .slice(0, 8);
-  }, [query]);
+  }, [catalog, query]);
 
   const activeTabs = selectedMunicipality ? MUNICIPAL_TABS : REGIONAL_TABS;
   const currentTabId = selectedMunicipality ? municipalTab : regionalTab;
@@ -333,7 +334,7 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
               <img
                 key={validPhotoUrl}
                 src={validPhotoUrl}
-                alt={selectedMunicipality ? selectedMunicipality.officialName : CORRIDOR_SUMMARY.name}
+                alt={selectedMunicipality ? selectedMunicipality.officialName : STATE_SUMMARY_COPY.name}
                 referrerPolicy="no-referrer"
                 decoding="async"
                 onError={() => setFailedUrl(validPhotoUrl)}
@@ -344,7 +345,7 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
           <div className="gm-place-header">
             <div className="gm-place-title-row">
               <h1 className="gm-place-title">
-                {selectedMunicipality ? selectedMunicipality.officialName : CORRIDOR_SUMMARY.name}
+                {selectedMunicipality ? selectedMunicipality.officialName : STATE_SUMMARY_COPY.name}
               </h1>
               <button
                 type="button"
@@ -360,7 +361,7 @@ export function AtlasSidebar(props: GoogleMapsPanelProps) {
             <p className="gm-place-sub">
               {selectedMunicipality
                 ? `Veracruz · ${selectedMunicipality.subregion ?? 'Atlas estatal'}`
-                : CORRIDOR_SUMMARY.subtitle}
+                : STATE_SUMMARY_COPY.subtitle}
             </p>
             {wx ? (
               <p className="gm-weather-line tabular-nums">

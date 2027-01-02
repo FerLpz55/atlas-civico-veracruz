@@ -113,6 +113,11 @@ for (const file of [...walk(FRONTEND_SRC_DIR), ...walk(FRONTEND_PROXY_DIR), ...w
       errors.push(`${rel}: contiene un sink inseguro (innerHTML/eval/new Function/document.write)`);
     }
 
+    // The state catalog is immutable and flows through CatalogContext (spec state-catalog).
+    if (rel.startsWith('frontend/src/data/') && /\.splice\(|^export\s+let\s/m.test(content)) {
+      errors.push(`${rel}: estado mutable en src/data (usa StateCatalog inmutable vía CatalogContext)`);
+    }
+
     if (rel !== 'frontend/src/utils/storage.ts' && LEGACY_KEY_RE.test(content)) {
       errors.push(`${rel}: contiene clave legada (valle-orizaba:/observatorio-orizaba:) fuera de storage.ts`);
     }

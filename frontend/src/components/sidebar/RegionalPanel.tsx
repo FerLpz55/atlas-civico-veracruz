@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../Icon';
 import {
-  CORRIDOR_SUMMARY,
-  MUNICIPALITIES,
+  STATE_SUMMARY_COPY,
   SOURCES_CATALOG,
   type MunicipalityRecord,
 } from '../../data/veracruzCatalog';
+import { useCatalog } from '../../state/CatalogContext';
 import { VeracruzAnalytics } from '../VeracruzAnalytics';
 import type { VeracruzDataset } from '../../state/useVeracruzStats';
 import {
@@ -61,6 +61,7 @@ export function RegionalPanel({
   onSelectMunicipality,
   onOpenLegal,
 }: RegionalPanelProps) {
+  const catalog = useCatalog();
   const [regionFilter, setRegionFilter] = useState<string>('todos');
   const [sortBy, setSortBy] = useState<MuniSortKey>('monto');
   const [showAllMunis, setShowAllMunis] = useState(false);
@@ -75,8 +76,8 @@ export function RegionalPanel({
   const sortedFilteredMunis = useMemo(() => {
     const base =
       regionFilter === 'todos'
-        ? MUNICIPALITIES
-        : MUNICIPALITIES.filter((m) => (m.subregion ?? 'Altas Montañas') === regionFilter);
+        ? catalog.municipalities
+        : catalog.municipalities.filter((m) => (m.subregion ?? 'Altas Montañas') === regionFilter);
 
     const byId = veracruzStats?.byMunicipality;
     return [...base].sort((a, b) => {
@@ -87,7 +88,7 @@ export function RegionalPanel({
       if (sortBy === 'perCapita') return (sb?.perCapita ?? 0) - (sa?.perCapita ?? 0);
       return (sb?.monto ?? 0) - (sa?.monto ?? 0);
     });
-  }, [regionFilter, sortBy, veracruzStats]);
+  }, [catalog, regionFilter, sortBy, veracruzStats]);
 
   const visibleMunis = showAllMunis ? sortedFilteredMunis : sortedFilteredMunis.slice(0, 40);
 
@@ -108,12 +109,12 @@ export function RegionalPanel({
       {/* Resumen */}
       <div role="tabpanel" aria-labelledby="gm-tab-resumen" hidden={regionalTab !== 'resumen'}>
         <div className="gm-section">
-          <p className="gm-copy">{CORRIDOR_SUMMARY.overview}</p>
+          <p className="gm-copy">{STATE_SUMMARY_COPY.overview}</p>
           <div className="gm-facts">
             <div className="gm-fact-row">
               <span>Población estatal (INEGI 2020)</span>
               <strong className="tabular-nums">
-                {intFmt.format(CORRIDOR_SUMMARY.corridorPop)} hab.
+                {intFmt.format(catalog.totalPopulation)} hab.
               </strong>
             </div>
             <div className="gm-fact-row">
@@ -205,7 +206,7 @@ export function RegionalPanel({
             </div>
             <ul className="gm-place-list">
               {topFiveMonto.map((st) => {
-                const muni = MUNICIPALITIES.find((m) => m.id === st.id);
+                const muni = catalog.byId.get(st.id);
                 if (!muni) return null;
                 return (
                   <li key={st.id}>
@@ -249,7 +250,7 @@ export function RegionalPanel({
           <VeracruzAnalytics
             stats={veracruzStats}
             onSelectMuniId={(id) => {
-              const found = MUNICIPALITIES.find((m) => m.id === id);
+              const found = catalog.byId.get(id);
               if (found) onSelectMunicipality(found);
             }}
           />
@@ -296,7 +297,7 @@ export function RegionalPanel({
                   setShowAllMunis(false);
                 }}
               >
-                {region === 'todos' ? `Todos (${MUNICIPALITIES.length})` : region}
+                {region === 'todos' ? `Todos (${catalog.municipalities.length})` : region}
               </button>
             ))}
           </div>

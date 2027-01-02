@@ -155,24 +155,43 @@ def main() -> int:
         if bad_photos > 0:
             errors.append(f"{bad_photos} obras en photos-2026.json con URL inválida")
 
-    zones_map = zones_payload.get("zones", {}) if isinstance(zones_payload, dict) else {}
-    if not isinstance(zones_map, dict) or len(zones_map) == 0:
-        errors.append("zones-2026.json debe declarar un objeto 'zones' no vacío")
-    else:
-        bad_zones = sum(
-            1
-            for geom in zones_map.values()
-            if not isinstance(geom, dict)
+    # zones-2026.json: list of curated zones, metadata and geometry together (spec state-catalog).
+    zone_themes = {"hidraulica", "vialidad", "patrimonio", "industria", "turismo"}
+    zones_list = zones_payload.get("zones", []) if isinstance(zones_payload, dict) else []
+    if not isinstance(zones_list, list) or len(zones_list) == 0:
+        errors.append("zones-2026.json debe declarar una lista 'zones' no vacía")
+        zones_list = []
+    seen_zone_ids = set()
+    for idx, zone in enumerate(zones_list):
+        zid = zone.get("id") if isinstance(zone, dict) else None
+        label = zid or f"#{idx}"
+        if not isinstance(zone, dict) or not zid:
+            errors.append(f"zona {label}: falta 'id'")
+            continue
+        if zid in seen_zone_ids:
+            errors.append(f"zona {zid}: id duplicado")
+        seen_zone_ids.add(zid)
+        if zone.get("theme") not in zone_themes:
+            errors.append(f"zona {zid}: theme '{zone.get('theme')}' no permitido")
+        if zone.get("municipalityId") not in muni_ids:
+            errors.append(f"zona {zid}: municipalityId '{zone.get('municipalityId')}' no existe en munis.json")
+        source_ids = zone.get("sourceIds")
+        if not isinstance(source_ids, list) or len(source_ids) == 0:
+            errors.append(f"zona {zid}: sin sourceIds")
+        elif any(str(sid).startswith("prensa_") for sid in source_ids):
+            errors.append(f"zona {zid}: cita prensa como fuente")
+        geom = zone.get("geometry")
+        if (
+            not isinstance(geom, dict)
             or geom.get("type") not in {"Polygon", "MultiPolygon"}
             or not isinstance(geom.get("coordinates"), list)
             or len(geom.get("coordinates", [])) == 0
-        )
-        if bad_zones > 0:
-            errors.append(f"{bad_zones} geometrías inválidas en zones-2026.json")
+        ):
+            errors.append(f"zona {zid}: geometría inválida")
 
     print(
         f"Estado {args.state} (2026): {len(munis)} municipios, {len(pts)} obras GPS, "
-        f"{len(photos)} obras con fotos, {len(zones_map)} zonas, monto=${sum_monto:,.2f} MXN"
+        f"{len(photos)} obras con fotos, {len(zones_list)} zonas, monto=${sum_monto:,.2f} MXN"
     )
     if errors:
         for err in errors:

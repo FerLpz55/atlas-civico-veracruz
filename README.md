@@ -65,7 +65,7 @@ Los archivos están en `frontend/public/data/states/30/` y se cargan bajo demand
 ```text
 munis.json          212 municipios
 topology.json       límites municipales en TopoJSON
-zones-2026.json     geometrías de zonas curadas (carga bajo demanda)
+zones-2026.json     zonas curadas: metadatos, fuentes y geometría
 stats-2026.json     población, inversión y estadísticas 2026
 pobreza-2020.json   pobreza y carencias (CONEVAL)
 obras-2026.json     4,605 obras georreferenciadas

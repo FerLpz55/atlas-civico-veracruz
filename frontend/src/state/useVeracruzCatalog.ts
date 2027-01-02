@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadVeracruzCatalog } from '../data/veracruzCatalog';
+import { loadStateCatalog, type StateCatalog } from '../data/veracruzCatalog';
 
 export function useVeracruzCatalog(stateCode = '30') {
-  const [ready, setReady] = useState(false);
+  const [catalog, setCatalog] = useState<StateCatalog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    loadVeracruzCatalog(stateCode)
-      .then(() => {
-        if (!cancelled) setReady(true);
+    loadStateCatalog(stateCode)
+      .then((loaded) => {
+        if (!cancelled) setCatalog(loaded);
       })
       .catch(() => {
         if (!cancelled) {
@@ -27,5 +27,5 @@ export function useVeracruzCatalog(stateCode = '30') {
     setAttempt((n) => n + 1);
   }, []);
 
-  return { ready, error, retry };
+  return { catalog, error, retry };
 }

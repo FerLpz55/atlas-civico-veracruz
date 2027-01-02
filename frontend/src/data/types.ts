@@ -1,3 +1,5 @@
+import type { MultiPolygon, Polygon } from 'geojson';
+
 export type ZoneTheme = 'hidraulica' | 'vialidad' | 'patrimonio' | 'industria' | 'turismo';
 
 export interface SourceCitation {
@@ -19,6 +21,7 @@ export interface MappedZone {
   keyFigure: string;
   summary: string;
   sourceIds: string[];
+  geometry: Polygon | MultiPolygon;
 }
 
 export interface EmergencyContact {
@@ -51,3 +54,13 @@ export const THEME_META: Record<ZoneTheme, { label: string; color: string }> = {
   industria: { label: 'Zona industrial', color: '#9E6224' },
   turismo: { label: 'Reserva y turismo', color: '#2E5E4E' },
 };
+
+/** Immutable state catalog, loaded once from /data/states/{code}/ and shared through React. */
+export interface StateCatalog {
+  municipalities: readonly MunicipalityRecord[];
+  byId: ReadonlyMap<string, MunicipalityRecord>;
+  zones: readonly MappedZone[];
+  zonesById: ReadonlyMap<string, MappedZone>;
+  telefericoLine: ReadonlyArray<[number, number]>;
+  totalPopulation: number;
+}
