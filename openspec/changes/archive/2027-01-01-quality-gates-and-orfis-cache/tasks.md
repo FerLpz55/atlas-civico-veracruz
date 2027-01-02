@@ -25,15 +25,22 @@
 
 ## 5. Bot de triage
 
-- [ ] 5.1 Cambiar el trigger a `pull_request` y confirmar que el workflow arranca en el PR. Verificación: `gh run list --workflow triage-bot.yml` sin `startup_failure`.
-- [ ] 5.2 Si sigue con `startup_failure`, borrar el workflow y sus menciones en README y CONTRIBUTING. Verificación: `grep -rn "triage" README.md CONTRIBUTING.md .github`.
+- [x] 5.1 Cambiar el trigger a `pull_request` y confirmar que el workflow arranca en el PR. Verificación: `gh run list --workflow triage-bot.yml` sin `startup_failure`.
+- [x] 5.2 (No aplicó: con `pull_request` el bot arrancó.) Si sigue con `startup_failure`, borrar el workflow y sus menciones en README y CONTRIBUTING. Verificación: `grep -rn "triage" README.md CONTRIBUTING.md .github`.
 
 ## 6. Gates finales y archivo OpenSpec
 
-- [ ] 6.1 `openspec validate quality-gates-and-orfis-cache --strict`. Verificación: "is valid".
+- [x] 6.1 `openspec validate quality-gates-and-orfis-cache --strict`. Verificación: "is valid".
 - [x] 6.2 `npm run check`, `npm run build` y `npm run test:e2e`. Verificación: código 0.
 - [x] 6.3 Actualizar `AGENTS.md`, `README.md` y `CONTRIBUTING.md` (comandos `lint` y `test:e2e`). Verificación: revisión de diff.
-- [ ] 6.4 `openspec archive quality-gates-and-orfis-cache -y`. Verificación: existen `openspec/specs/orfis-client/` y `openspec/specs/quality-gates/`.
+- [x] 6.4 `openspec archive quality-gates-and-orfis-cache -y`. Verificación: existen `openspec/specs/orfis-client/` y `openspec/specs/quality-gates/`.
+
+## Notas de ejecución
+
+- 2.1: los tests de caché pasaron con el código existente; son de caracterización (sin paso rojo). Se comprobó además que el reintento no depende de esperar un tick extra.
+- 3.4: `useSemanticElements` marcaba `role="radio"` en las capas sin navegación por flechas; se cambió a botones con `aria-pressed` en vez de simular un radiogroup incompleto. Los fondos de `<dialog>` llevan `biome-ignore` justificado (Escape ya cierra).
+- 4.1: el smoke test nunca había corrido. Problemas encontrados: `webServer` perdía `--host/--port` entre scripts npm anidados, el locator `searchbox` no coincidía con el input `textbox`, y `isVisible()` no espera, así que el tutorial modal quedaba abierto. Se marcan los diálogos como vistos con `addInitScript` usando `STORAGE_KEYS`.
+- 5.1: en el PR #16, la ejecución `pull_request_target` (workflow de la rama base) volvió a dar `startup_failure`, y la de `pull_request` terminó con `success` y aplicó las etiquetas `data` y `github_actions`.
 
 ## Workflow follow-up
 
