@@ -108,6 +108,8 @@ El proyecto está abierto a contribuciones de datos, accesibilidad, documentaci�
 - **Proponer otro estado:** el visor hoy cubre solo Veracruz; el refactor necesario está en el issue [#10](https://github.com/FerLpz55/atlas-civico-veracruz/issues/10) y se puede discutir con la plantilla de soporte multiestatal.
 - **Código, pruebas o documentación:** busca issues con las etiquetas `good first issue` o `help wanted`, o abre uno antes de trabajar en algo grande.
 
+Las contribuciones salen de la rama `develop` y su PR apunta a `develop`; `main` es lo que está en producción.
+
 Antes de mandar un PR:
 
 1. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).

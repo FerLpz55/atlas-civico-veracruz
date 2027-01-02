@@ -81,7 +81,7 @@ npm run build && npm run test:e2e
 python data-pipeline/validate_state.py --state 30
 ```
 
-Flujo de integración en `main` (rama protegida con `CI / verify` y `REVIEW_REQUIRED`):
-1. Trabaja en rama + Pull Request; nunca te saltes la protección de `main` con `--admin` desde un agente.
+Flujo de integración (`develop` integra, `main` es producción; ambas protegidas con `verify`, `e2e` y 1 revisión):
+1. Crea tu rama desde `develop` y abre el Pull Request hacia `develop`. `main` solo recibe cambios desde `develop`. Nunca te saltes la protección con `--admin` desde un agente.
 2. Verifica que `npm run check` y `npm run build` terminen con código `0` (o supervisa CI en el PR con `gh run watch` / `gh run view --log-failed` si el entorno local no tiene acceso a npm).
 3. Si tocaste UI o mapa, corre `npm run test:e2e` (escritorio `1440×900` y móvil `390×844`, **0 errores en consola**; spec `openspec/specs/quality-gates`) y revisa a ojo el cambio en navegador.

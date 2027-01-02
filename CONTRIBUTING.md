@@ -13,9 +13,26 @@
 ```bash
 git clone https://github.com/FerLpz55/atlas-civico-veracruz.git
 cd atlas-civico-veracruz
+git switch develop
 npm ci
 npm run dev
 ```
+
+### Ramas
+
+- **`develop`**: rama de integración. Las contribuciones salen de aquí y su PR apunta aquí.
+- **`main`**: lo que está en producción. Solo recibe cambios desde `develop`, cuando el mantenedor publica una versión.
+
+Si no tienes permisos de escritura, haz un fork (sin marcar *Copy the main branch only*) y trabaja así:
+
+```bash
+git switch develop && git pull
+git switch -c fix/descripcion-corta
+# cambios y commits
+git push -u origin fix/descripcion-corta
+```
+
+Al abrir el PR cambia la rama base a `develop`, porque GitHub propone `main`. Comenta en el issue antes de empezar para no duplicar trabajo. Los issues se cierran solos cuando el cambio llega a `main`, no al entrar a `develop`.
 
 ## 3. Reglas arquitectónicas y de diseño
 
@@ -50,6 +67,8 @@ Por eso:
 - **Proponer soporte para otra entidad federativa:** es un **refactor de arquitectura**, no solo agregar datos. Abre un issue con la plantilla *Propuesta de soporte multiestatal (refactor)* describiendo la fuente oficial, el esquema de datos y el alcance; el equipo mantenedor evaluará primero la viabilidad.
 
 ## 5. Checklist obligatorio antes de abrir un Pull Request
+
+El PR apunta a `develop` y necesita los checks `verify` y `e2e` en verde.
 
 1. `npm run check` termina con **0 errores** (`typecheck`, `lint`, `check:arch`, `test`, `test:analytics` y `validate:data`). Si tocaste interfaz, corre también `npm run build && npm run test:e2e`.
 2. `npm run build` termina con código `0`.
